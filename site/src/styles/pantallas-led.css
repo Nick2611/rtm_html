@@ -128,7 +128,8 @@ dialog[open]{display:block}
 .partners h3{font-size:1.2rem;letter-spacing:-.035em}
 .ticker{margin-top:28px;overflow:hidden}
 .belt,.belt ul{display:flex;width:max-content}
-.belt{animation:marquee 48s linear infinite}
+/* La animación aísla la cinta: sin fondo propio, multiply no tiene contra qué mezclar y el logo de fondo blanco queda en un recuadro. */
+.belt{animation:marquee 48s linear infinite;background:var(--paper)}
 .belt ul{justify-content:space-around}
 .belt li{display:grid;place-items:center;width:192px}
 .belt img{width:132px;height:58px;object-fit:contain;filter:grayscale(1);mix-blend-mode:multiply}
