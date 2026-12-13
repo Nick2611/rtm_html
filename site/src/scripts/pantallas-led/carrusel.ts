@@ -51,12 +51,8 @@ export function iniciarCarrusel(section: HTMLElement) {
   });
 }
 
-/** Cinta de logos: se pausa con su botón y fuera de pantalla. El loop es CSS sobre dos listas iguales. */
+/** Cinta de logos: se detiene con el puntero encima (CSS), con un toque y fuera de pantalla. El loop es CSS sobre dos listas iguales. */
 export function iniciarLogos(partners: HTMLElement) {
-  const pause = partners.querySelector<HTMLButtonElement>('#marquee-btn')!;
-  pause.addEventListener('click', () => {
-    const paused = partners.classList.toggle('still');
-    pause.setAttribute('aria-label', paused ? 'Reanudar logos' : 'Pausar logos');
-  });
+  partners.querySelector('.ticker')!.addEventListener('click', () => partners.classList.toggle('still'));
   new IntersectionObserver(([entry]) => partners.classList.toggle('off', !entry.isIntersecting)).observe(partners);
 }

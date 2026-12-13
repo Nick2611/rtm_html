@@ -9,6 +9,10 @@
  * El ángulo no tiene límites: 0 es el frente y cada múltiplo de 180 es una cara. Arrastrar a la
  * derecha lo aumenta. Al soltar, la velocidad proyectada elige la cara (nunca queda de canto) y un
  * resorte con esa velocidad la lleva hasta ahí. El culling lo hace backface-visibility en CSS.
+ *
+ * Encima del ángulo va un vaivén suave (`hint`) que avisa que la pantalla gira, sin cambiar de cara.
+ * Corre en reposo y a la vista. Al arrastrar, girar o usar las flechas se suma al ángulo (lo que se
+ * ve no salta) y vuelve a arrancar unos segundos después de quedar quieta.
  */
 type Mode = 'rest' | 'drag' | 'settle';
 
@@ -19,6 +23,8 @@ const SAMPLE_MS = 80;                      // ventana para medir la velocidad al
 const PROJECTION = 0.99 / (1 - 0.99) / 1000; // desaceleración de Apple (0.99 por ms): v · 0.099 s
 const RESPONSE = 0.5, DAMPING = 0.86;      // resorte: respuesta en segundos y amortiguamiento
 const K = (2 * Math.PI / RESPONSE) ** 2, C = 4 * Math.PI * DAMPING / RESPONSE;
+const SWAY_AMP = 12, SWAY_PERIOD = 7, SWAY_RAMP = 1.5; // vaivén: grados, segundos por ida y vuelta, segundos hasta la amplitud plena
+const SWAY_IDLE = 3000;                    // ms quieta antes de volver al vaivén
 
 const KEY_STEP: Record<string, number> = { ArrowRight: 15, ArrowUp: 15, ArrowLeft: -15, ArrowDown: -15, PageUp: 45, PageDown: -45 };
 
@@ -36,10 +42,11 @@ export function iniciarPared(stage: HTMLElement) {
 
   let angle = 0, velocity = 0, mode: Mode = 'rest';
   let target = 0, speak = false, frame = 0, last = 0;
+  let hint = 0, swayT = 0, swayFrame = 0, swayLast = 0, swayTimer = 0, visible = false;
   let grab: { id: number; x0: number; angle0: number; width: number; moved: boolean; fromRest: boolean; samples: [number, number][] } | null = null;
 
   function render() {
-    rotor.style.setProperty('--ry', `${angle - OFFSET}deg`);
+    rotor.style.setProperty('--ry', `${angle + hint - OFFSET}deg`);
     const n = normal(angle);
     if (stage.getAttribute('aria-valuenow') !== String(n)) {
       stage.setAttribute('aria-valuenow', String(n));
@@ -63,6 +70,8 @@ export function iniciarPared(stage: HTMLElement) {
     render();
     if (speak) announce();
     speak = false;
+    clearTimeout(swayTimer);
+    swayTimer = window.setTimeout(playSway, SWAY_IDLE);
   }
   function step(now: number) {
     const dt = Math.min(1 / 30, (now - last) / 1000);
@@ -88,6 +97,34 @@ export function iniciarPared(stage: HTMLElement) {
     }
   }
 
+  function sway(now: number) {
+    swayT += Math.min(1 / 30, (now - swayLast) / 1000);
+    swayLast = now;
+    hint = SWAY_AMP * Math.min(1, swayT / SWAY_RAMP) * Math.sin(2 * Math.PI * swayT / SWAY_PERIOD);
+    render();
+    swayFrame = requestAnimationFrame(sway);
+  }
+  function playSway() {
+    if (swayFrame || !visible || mode !== 'rest' || reduce.matches) return;
+    swayLast = performance.now();
+    swayFrame = requestAnimationFrame(sway);
+  }
+  function pauseSway() {
+    cancelAnimationFrame(swayFrame);
+    swayFrame = 0;
+  }
+  /** El usuario toma el control: el vaivén queda sumado al ángulo (lo que se ve no salta) y se reinicia. */
+  function absorbSway() {
+    clearTimeout(swayTimer);
+    pauseSway();
+    angle += hint;
+    hint = swayT = 0;
+  }
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    if (visible) playSway(); else pauseSway();
+  }).observe(stage);
+
   function toggleJoin() {
     const expanded = stage.classList.toggle('expanded');
     separate.querySelector('span')!.textContent = expanded ? 'Unir paneles' : 'Separar';
@@ -111,6 +148,8 @@ export function iniciarPared(stage: HTMLElement) {
       if (Math.abs(dx) < SLOP) return;
       grab.moved = true;
       stage.classList.add('dragging');
+      absorbSway();
+      grab.angle0 = angle;
     }
     angle = grab.angle0 + dx * DEG_PER_STAGE / grab.width;
     grab.samples.push([e.timeStamp, angle]);
@@ -125,6 +164,7 @@ export function iniciarPared(stage: HTMLElement) {
     // Un toque sobre la pantalla quieta une o separa los paneles. Un toque durante un giro solo lo frena.
     if (!moved && fromRest && e.type === 'pointerup') {
       mode = 'rest';
+      playSway();
       return toggleJoin();
     }
     const recent = samples.filter(([t]) => e.timeStamp - t <= SAMPLE_MS);
@@ -138,9 +178,13 @@ export function iniciarPared(stage: HTMLElement) {
   stage.addEventListener('lostpointercapture', release);
 
   // Girar sigue siempre para el mismo lado: la cara siguiente a la más cercana.
-  turn.addEventListener('click', () => settle(nearest(angle, 180) + 180, { announce: true }));
+  turn.addEventListener('click', () => {
+    absorbSway();
+    settle(nearest(angle, 180) + 180, { announce: true });
+  });
 
   stage.addEventListener('keydown', e => {
+    if (e.key in KEY_STEP || e.key === 'Home' || e.key === 'End') absorbSway();
     const from = mode === 'settle' ? target : angle;
     const to = e.key in KEY_STEP ? from + KEY_STEP[e.key]
       : e.key === 'Home' ? nearest(from, 360)

@@ -16,12 +16,10 @@ const items = await Promise.all(instalaciones.map(i => visorFoto(i.src, { alt: i
 ---
 <section id="proyectos" aria-labelledby="works-title" class="works">
   <div class="partners limit" id="clientes">
-    <div class="heading"><h3>Clientes de RTM</h3>
-      <button type="button" id="marquee-btn" aria-label="Pausar logos"><Icon name="pause" /><Icon name="play" /></button>
-    </div>
+    <h2>Clientes de RTM</h2>
     <div class="ticker"><div class="belt">
-      <ul>{clientes.map(c => <li><Image src={c.src} alt={c.alt} height={58} densities={[1, 2]} /></li>)}</ul>
-      <ul aria-hidden="true">{clientes.map(c => <li><Image src={c.src} alt="" height={58} densities={[1, 2]} /></li>)}</ul>
+      <ul>{clientes.map(c => <li><Image src={c.src} alt={c.alt} height={68} densities={[1, 2]} /></li>)}</ul>
+      <ul aria-hidden="true">{clientes.map(c => <li><Image src={c.src} alt="" height={68} densities={[1, 2]} /></li>)}</ul>
     </div></div>
   </div>
   <div class="limit">

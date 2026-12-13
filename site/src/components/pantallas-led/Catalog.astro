@@ -64,7 +64,6 @@ const fichas: FichaData[] = await Promise.all(modelos.map(async m => ({
         <p>Es la distancia entre dos píxeles. Por ejemplo, P2 indica 2 mm. Cuanto más cerca se mira la pantalla, menor suele ser la distancia que conviene dejar entre píxeles. Para cotizar, contanos desde dónde se va a mirar.</p>
       </details>
     </details>
-    <button type="button" id="videos" aria-haspopup="dialog">Ver videos de armado y curvas <Icon name="play" /></button>
   </div>
   <script type="application/json" data-fichas set:html={jsonScript(fichas)} />
 </section>
@@ -90,21 +89,6 @@ const fichas: FichaData[] = await Promise.all(modelos.map(async m => ({
 
 <script>
   import { iniciarCatalogo } from '../../scripts/pantallas-led/catalogo';
-  import { openVisor } from '../../scripts/pantallas-led/visor';
-
-  const opener = document.getElementById('videos')!;
-  opener.addEventListener('click', () => openVisor([
-    {
-      kind: 'video', video: '/background_hero/video_2.mp4', poster: '', w: 1280, h: 720,
-      title: 'Armado de paneles', alt: 'Video sin sonido del armado de una pantalla LED',
-      text: 'Los gabinetes se unen por detrás. La pantalla gira y muestra una imagen azul en el frente.',
-    },
-    {
-      kind: 'video', video: '/background_hero/video_1.mp4', poster: '', w: 960, h: 544,
-      title: 'Pantallas curvas', alt: 'Video sin sonido de una pantalla LED circular',
-      text: 'Los paneles forman un anillo y se encienden con una escena azul.',
-    },
-  ], 0, { opener, label: 'Armado y pantallas curvas' }));
 
   iniciarCatalogo(document.getElementById('modelos')!, document.getElementById('sheet') as HTMLDialogElement);
 </script>

@@ -109,7 +109,7 @@ dialog[open]{display:block}
 }
 .stage:focus-visible{outline:3px solid var(--ink);outline-offset:6px}
 .arrows{display:flex;gap:8px}
-.arrows button,#marquee-btn,.bar button,#menu-btn{width:48px;height:48px;justify-content:center;flex:none}
+.arrows button,.bar button,#menu-btn{width:48px;height:48px;justify-content:center;flex:none}
 .arrows button{border-radius:50%;border:1px solid #888}
 .arrows button[aria-disabled=true]{opacity:.45;cursor:default}
 .arrows button:first-child .icon{transform:rotate(180deg)}
@@ -124,19 +124,17 @@ dialog[open]{display:block}
 #projects button:focus-visible .caption{padding-left:12px}
 .works{overflow:hidden}
 .partners{margin-top:clamp(52px,6vw,104px)}
-.partners .heading{border-bottom:1px solid var(--rule);padding-bottom:8px}
-.partners h3{font-size:1.2rem;letter-spacing:-.035em}
+.partners h2{font-size:clamp(1.5rem,2.2vw,2.25rem);letter-spacing:-.045em}
 .ticker{margin-top:28px;overflow:hidden}
 .belt,.belt ul{display:flex;width:max-content}
 /* La animación aísla la cinta: sin fondo propio, multiply no tiene contra qué mezclar y el logo de fondo blanco queda en un recuadro. */
-.belt{animation:marquee 48s linear infinite;background:var(--paper)}
+.belt{animation:marquee 55s linear infinite;background:var(--paper)}
 .belt ul{justify-content:space-around}
-.belt li{display:grid;place-items:center;width:192px}
-.belt img{width:132px;height:58px;object-fit:contain;filter:grayscale(1);mix-blend-mode:multiply}
+.belt li{display:grid;place-items:center;width:220px}
+.belt img{width:156px;height:68px;object-fit:contain;filter:grayscale(1);mix-blend-mode:multiply}
 @keyframes marquee{to{transform:translate3d(-50%,0,0)}}
 .still .belt,html:has(dialog[open]) .belt,.off .belt{animation-play-state:paused}
-#marquee-btn .icon:last-child,.still #marquee-btn .icon:first-child{display:none}
-.still #marquee-btn .icon:last-child{display:block}
+@media(hover:hover){.ticker:hover .belt{animation-play-state:paused}}
 .service,.contact{display:grid;grid-template-columns:1fr 1fr;gap:48px}
 .service h3{font-size:clamp(1.3rem,2vw,2.3rem);letter-spacing:-.045em;line-height:1.2}
 .service p{max-width:53ch;margin-top:13px;color:var(--muted);text-wrap:pretty}
@@ -239,10 +237,9 @@ dd{font-weight:600}
  .arrows button{width:44px;height:44px}
  .works .heading{align-items:center;gap:10px}
  .caption{font-size:1rem}
- .partners h3{font-size:1.05rem}
- .belt li{width:140px}
- .belt{animation-duration:35s}
- .belt img{width:96px;height:48px}
+ .belt li{width:156px}
+ .belt{animation-duration:39s}
+ .belt img{width:112px;height:54px}
  .service,.contact{display:block}
  .contact h2{max-width:100%}
  .contact p{margin:20px 0 30px}
@@ -295,7 +292,7 @@ dd{font-weight:600}
  .belt li{width:clamp(105px,20vw,155px);padding:10px}
  .belt img{max-width:90%}
  .belt ul{flex-wrap:wrap}
- .belt ul[aria-hidden],#marquee-btn{display:none}
+ .belt ul[aria-hidden]{display:none}
  .belt{animation:none}
 }
 @media(forced-colors:active){
@@ -419,9 +416,8 @@ header .logo{flex-shrink:0}
 .case-photo figcaption{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;padding-right:3px;cursor:zoom-in}
 .case-photo figcaption .icon{width:18px}
 #modelos.catalog{padding-block:0}
-#videos{width:100%;justify-content:space-between;text-align:left;font-weight:600;letter-spacing:-.025em}
 #modelos .details-main{padding:0;border:0}
-#modelos .details-main>summary,#videos{min-height:82px;border-top:1px solid var(--rule);font-size:clamp(1rem,1.4vw,1.25rem);gap:20px}
+#modelos .details-main>summary{min-height:82px;border-top:1px solid var(--rule);font-size:clamp(1rem,1.4vw,1.25rem);gap:20px}
 #modelos .details-main[open]{padding-bottom:40px}
 #modelos .details-main[open]>summary{margin-bottom:22px}
 #modelos details[open] .icon{transform:none}
@@ -431,8 +427,6 @@ header .logo{flex-shrink:0}
 #list .open .icon{width:22px}
 #proyectos{display:flex;flex-direction:column;padding-top:0}
 #proyectos .partners{order:-1;margin-top:0;padding:34px 0 46px}
-#proyectos .partners .heading{border:none;padding:0}
-#proyectos .partners h3{font-size:1.1rem}
 #proyectos .ticker{margin-top:18px}
 #proyectos .limit:not(.partners){border-top:1px solid var(--rule);padding-top:54px}
 #proyectos .limit:not(.partners) h2{font-size:clamp(2rem,3.65vw,4rem)}
@@ -460,7 +454,6 @@ header .logo{flex-shrink:0}
 .by-form{font-size:.94rem;font-weight:600}
 #modelos .details-main[open]{padding-bottom:54px}
 #proyectos .ticker{margin-bottom:10px}
-#proyectos .partners .heading{padding:0;border:none}
 #cotizar{background:var(--paper);color:var(--ink)}
 .contact{display:grid;grid-template-columns:minmax(0,.83fr) minmax(0,1.17fr);gap:clamp(36px,7vw,128px)}
 .contact h2{max-width:10ch}
@@ -522,7 +515,7 @@ header .logo{flex-shrink:0}
  .case-photo #zoom-work img{aspect-ratio:1.8}
  .case-photo figcaption{font-size:.83rem;margin-top:10px}
  .case-actions{margin-top:18px}
- #modelos .details-main>summary,#videos{min-height:70px}
+ #modelos .details-main>summary{min-height:70px}
  #proyectos .partners{padding:22px 0 28px}
  #proyectos .ticker{margin-top:8px}
  #proyectos .limit:not(.partners){padding-top:30px}
