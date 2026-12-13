@@ -549,7 +549,8 @@ header .logo{flex-shrink:0}
  header:before{content:"";position:absolute;z-index:-1;inset:0 calc(-1 * var(--edge));background:#fff;opacity:0;pointer-events:none;transition:opacity .16s var(--ease)}
  #menu{position:fixed;z-index:4;inset:var(--menu-top,68px) 0 0;display:block;padding:0 var(--edge) max(32px,env(safe-area-inset-bottom));background:#fff;overflow-y:auto;overscroll-behavior:contain;opacity:0;visibility:hidden;transition:opacity .16s var(--ease),visibility 0s .16s}
  #menu>*{transform:translateY(8px);transition:transform .16s var(--ease)}
- .menu-open{overflow:hidden}
+ /* Fondo blanco también detrás de la barra de estado: Safari la tiñe con el fondo de la página. */
+ .menu-open{overflow:hidden;background:#fff}
  .menu-open header:before{opacity:1;transition-duration:.2s}
  .menu-open #menu{opacity:1;visibility:visible;transition:opacity .2s var(--ease),visibility 0s}
  .menu-open #menu>*{transform:none;transition-duration:.24s}
