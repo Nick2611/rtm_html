@@ -1,14 +1,13 @@
 import type { ImageMetadata } from 'astro';
 import { image } from '../../lib/landing';
 
-/** "Más instalaciones": el carrusel. El ancho de cada foto sale de su proporción real. */
+/** "Instalaciones": el carrusel de fotos. Cada foto se amplía en el visor. */
 export interface Instalacion { src: ImageMetadata; titulo: string; alt: string }
 
 export const instalaciones: Instalacion[] = [
-  { src: image('proyectos_imagenes/proyecto_6.webp'), titulo: 'Oficina', alt: 'Dos paneles LED de gran formato encendidos en azul con el logo de M&M Propiedades, a los lados de la entrada de una oficina.' },
-  { src: image('proyectos_imagenes/proyecto_14.webp'), titulo: 'Pantalla de interior', alt: 'Pantalla con hojas y el nombre Enramada sobre fondo oscuro.' },
-  { src: image('proyectos_imagenes/proyecto_15.webp'), titulo: 'Salón de eventos', alt: 'Salón de eventos con una pantalla LED horizontal y dos verticales detrás de la mesa principal.' },
-  { src: image('proyectos_imagenes/proyecto_16.webp'), titulo: 'Local comercial', alt: 'Pantalla LED de pared en un local con piso de mármol, mostrando la foto de un auto deportivo azul.' },
-  { src: image('proyectos_imagenes/proyecto_1.webp'), titulo: 'Vehículo', alt: 'Camión con una pantalla LED en el lateral, con gráfica de Buenos Aires 2018 y una mascota posando al lado.' },
-  { src: image('proyectos_imagenes/conjunto_6_1.webp'), titulo: 'Mostrador con módulos LED', alt: 'Mostrador revestido con pantallas LED en dos caras, encendidas con gráficos azules y violetas, en un ambiente oscuro.' },
+  { src: image('proyectos_imagenes/proyecto_18.webp'), titulo: 'Local nocturno', alt: 'Pantallas a lo largo de una pared bajo luces rojas.' },
+  { src: image('proyectos_imagenes/proyecto_15.webp'), titulo: 'Salón de eventos', alt: 'Pantalla horizontal entre dos paneles verticales en un salón con mesas.' },
+  { src: image('proyectos_imagenes/proyecto_2.webp'), titulo: 'Estación de servicio Shell', alt: 'Pantalla LED de Shell Helix sobre un surtidor.' },
+  { src: image('proyectos_imagenes/conjunto_6_1.webp'), titulo: 'Mostrador LED', alt: 'Gráfica azul y violeta que continúa de un lado al otro del mostrador.' },
+  { src: image('proyectos_imagenes/proyecto_6.webp'), titulo: 'Oficina comercial', alt: 'Dos pantallas verticales junto a la entrada de M&M Propiedades.' },
 ];
