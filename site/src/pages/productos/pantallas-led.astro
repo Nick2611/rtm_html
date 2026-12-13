@@ -9,6 +9,7 @@ import '../../styles/pantallas-led.css';
 import Base from '../../layouts/Base.astro';
 import Sprite from '../../components/pantallas-led/Sprite.astro';
 import Header from '../../components/pantallas-led/Header.astro';
+import Hero from '../../components/pantallas-led/Hero.astro';
 import l from '../../data/pantallas-led';
 
 const path = `/productos/${l.slug}.html`;
@@ -29,6 +30,6 @@ const context = l.slug;
   <Sprite />
   <Header context={context} advice={l.wa.advice} current={path} />
   <main id="contenido" tabindex="-1">
-    <h1>{l.hero.h1[0]} <span>{l.hero.h1[1]}</span></h1>
+    <Hero context={context} h1={l.hero.h1} quote={l.wa.quote} />
   </main>
 </Base>

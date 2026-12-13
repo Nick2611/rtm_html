@@ -59,13 +59,13 @@ h1 span{color:var(--red);display:block}
 .face,.rear{inset:-.1%;overflow:hidden}
 .face{background:#fa392b;transform:translateZ(1.5cqw)}
 .peak{position:absolute;left:calc(-100% * var(--x));top:calc(-100% * var(--y));width:300%;height:200%;background:#f33a2a;overflow:hidden}
-.peak:before{content:"";position:absolute;left:-26%;top:-3%;width:141.5%;height:152%;background:url("modular/fotos/vp960-images-1.webp") center/100% 100%;filter:grayscale(1) contrast(1.4);clip-path:polygon(17.5% 37%,20% 35.4%,23.7% 34%,27.5% 30%,31% 27.3%,38% 25.4%,41% 24.5%,44% 24%,47% 22%,50% 21%,53% 20%,55.5% 18%,58% 18.8%,60% 17.6%,64.8% 20%,68% 23.1%,71% 24%,75% 27%,77% 27.3%,81% 32%,84% 33%,87% 37%,90.5% 39%,90.5% 86%,17.5% 86%)}
+.peak:before{content:"";position:absolute;left:-26%;top:-3%;width:141.5%;height:152%;background:var(--tex-front) center/100% 100%;filter:grayscale(1) contrast(1.4);clip-path:polygon(17.5% 37%,20% 35.4%,23.7% 34%,27.5% 30%,31% 27.3%,38% 25.4%,41% 24.5%,44% 24%,47% 22%,50% 21%,53% 20%,55.5% 18%,58% 18.8%,60% 17.6%,64.8% 20%,68% 23.1%,71% 24%,75% 27%,77% 27.3%,81% 32%,84% 33%,87% 37%,90.5% 39%,90.5% 86%,17.5% 86%)}
 .face:after{content:"";position:absolute;inset:0;background-image:radial-gradient(#0005 .45px,transparent .95px);background-size:3px 3px;box-shadow:inset 0 0 0 1px #151515aa}
-.rear{transform:rotateY(180deg) translateZ(1.5cqw);background:#101011 url("modular/fotos/ri640-images-5.webp") center 63%/121% 121%;filter:brightness(.82)}
-.edge{background:#161618 url("modular/fotos/ri640-images-6.webp") 21% 55%/653% 112%;filter:brightness(.6)}
+.rear{transform:rotateY(180deg) translateZ(1.5cqw);background:#101011 var(--tex-rear) center 63%/121% 121%;filter:brightness(.82)}
+.edge{background:#161618 var(--tex-edge) 21% 55%/653% 112%;filter:brightness(.6)}
 .side{height:100%;width:3.02cqw;top:0;left:calc(50% - 1.51cqw);transform:rotateY(90deg) translateZ(14.33cqw)}
 .left{transform:rotateY(-90deg) translateZ(14.33cqw)}
-.cap{height:3.02cqw;width:100%;top:calc(50% - 1.51cqw);transform:rotateX(90deg) translateZ(14.33cqw);background:#222 url("modular/fotos/ri640-images-4.webp") 50% 12%/122% auto;filter:brightness(.7)}
+.cap{height:3.02cqw;width:100%;top:calc(50% - 1.51cqw);transform:rotateX(90deg) translateZ(14.33cqw);background:#222 var(--tex-cap) 50% 12%/122% auto;filter:brightness(.7)}
 .base{transform:rotateX(-90deg) translateZ(14.33cqw)}
 .controls{display:flex;align-items:center;justify-content:center;gap:clamp(12px,2.2vw,38px);margin-top:clamp(22px,3vw,54px);padding-left:4%}
 .controls button{font-weight:600;font-size:.9rem;letter-spacing:-.02em;gap:9px;position:relative}
