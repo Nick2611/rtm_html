@@ -1,0 +1,58 @@
+---
+/**
+ * Ficha de modelo. Un solo diálogo que pagina.ts llena con los datos de la fila tocada, en el
+ * orden de data/pantallas-led/modelos.ts. Las fotos pasan por astro:assets.
+ * CONTRATO: "Cotizar" es whatsapp_click|landing_modelos, con el mensaje del modelo elegido.
+ */
+import { getImage } from 'astro:assets';
+import Icon from './Icon.astro';
+import { wa } from '../../data/site';
+import { modelos } from '../../data/pantallas-led/modelos';
+import type { Ficha } from '../../scripts/pantallas-led/pagina';
+
+interface Props { context: string; quote: string }
+const { context, quote } = Astro.props;
+
+const fichas: Ficha[] = await Promise.all(modelos.map(async m => ({
+  name: m.name,
+  environment: m.uso,
+  description: m.description,
+  pitch: m.pitch.replaceAll(' / ', ' · '),
+  brightness: m.brillo.replace(' - ', ' a '),
+  refresh: m.refresco.replaceAll(' - ', ' · '),
+  size: m.panel.replaceAll(' x ', ' × '),
+  quote: wa(m.consulta),
+  images: await Promise.all(m.fotos.map(async f => {
+    const [full, thumb] = await Promise.all([
+      getImage({ src: f.src, width: Math.min(f.src.width, 960), format: 'webp' }),
+      getImage({ src: f.src, width: 96, format: 'webp' }),
+    ]);
+    return { src: full.src, alt: f.alt, thumb: thumb.src };
+  })),
+})));
+// JSON dentro de <script>: sin "<" literal no puede cerrar la etiqueta.
+const json = JSON.stringify(fichas).replace(/</g, '\\u003c');
+---
+<dialog id="sheet" aria-labelledby="model-name">
+  <button type="button" class="circle close" aria-label="Cerrar ficha" autofocus><Icon name="close" /></button>
+  <div class="sheet-layout">
+    <div class="photos">
+      <img id="product" alt="">
+      <div id="thumbnails" role="group" aria-label="Fotos del modelo"></div>
+    </div>
+    <div>
+      <small id="environment"></small>
+      <h2 id="model-name"></h2>
+      <p id="description"></p>
+      <dl>
+        <div><dt>Paso de píxel</dt><dd id="pitch"></dd></div>
+        <div><dt>Brillo</dt><dd id="brightness"></dd></div>
+        <div><dt>Refresco</dt><dd id="refresh"></dd></div>
+        <div><dt>Panel</dt><dd id="size"></dd></div>
+      </dl>
+      <a class="button" id="quote-model" href={wa(quote)} target="_blank" rel="noopener noreferrer"
+         data-conversion="whatsapp_click" data-conversion-placement="landing_modelos" data-context={context}><Icon name="whatsapp" /> Cotizar <span></span></a>
+    </div>
+  </div>
+  <script type="application/json" id="sheet-data" set:html={json} />
+</dialog>

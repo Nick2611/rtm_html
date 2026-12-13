@@ -1,0 +1,54 @@
+---
+/**
+ * Modelos: el selector Interior/Exterior, una fila por modelo y el panel suelto que llega desde la
+ * pantalla de la portada (.sample, scripts/pantallas-led/pantalla.ts). Cada fila abre su ficha en
+ * Sheet.astro con el mismo índice de data/pantallas-led/modelos.ts.
+ * CONTRATO: el h2 lleva id="modelos-title" (sitelink de Ads). modelos-indoor y modelos-outdoor son
+ * las anclas del menú del resto del sitio: al cargar con #modelos-outdoor se muestra Exterior.
+ */
+import { Image } from 'astro:assets';
+import Icon from './Icon.astro';
+import { modelos } from '../../data/pantallas-led/modelos';
+
+interface Props { title: string }
+const { title } = Astro.props;
+
+const ambientes = [
+  { env: 'indoor', label: 'Interior' },
+  { env: 'outdoor', label: 'Exterior' },
+] as const;
+const envOf = (uso: string) => ambientes.find(a => a.label === uso)!.env;
+// Las series de un mismo ambiente comparten el brillo: se resume el del primer modelo.
+const brillo = (env: string) => `Brillo de ${modelos.find(m => envOf(m.uso) === env)!.brillo.replace(' - ', ' a ')}.`;
+const rango = (pitch: string) => { const p = pitch.split(' / '); return `${p[0]} a ${p.at(-1)}`; };
+---
+<section class="chapter models" id="modelos" aria-labelledby="modelos-title">
+  <div class="model-head">
+    <div class="model-copy">
+      <h2 id="modelos-title">{title}<span>.</span></h2>
+      <p id="brightness-summary">{brillo('indoor')}</p>
+      <div class="switch" role="group" aria-label="Ambiente de instalación">
+        {ambientes.map((a, i) => (
+          <button type="button" aria-pressed={String(i === 0)} data-env={a.env} data-summary={brillo(a.env)} id={`modelos-${a.env}`}>{a.label}</button>
+        ))}
+      </div>
+    </div>
+    <div class="sample" role="slider" aria-keyshortcuts="P" aria-describedby="motion-help" tabindex="0" aria-label="Girar panel. Tocá, arrastrá o usá las flechas." title="Tocá para girar el panel" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0" aria-valuetext="Frente" hidden></div>
+  </div>
+  <div class="model-body">
+    <div id="series">
+      {modelos.map((m, i) => (
+        <button type="button" class="model" aria-haspopup="dialog" data-env={envOf(m.uso)} data-model={i} hidden={envOf(m.uso) !== 'indoor'}>
+          <Image src={m.fotos[0].src} alt="" widths={[80, 160]} sizes="80px" loading="lazy" fetchpriority="low" />
+          <span><strong>{m.name}</strong><small>{rango(m.pitch)}</small></span>
+          <span>Ver ficha <Icon name="away" /></span>
+        </button>
+      ))}
+    </div>
+    <p class="sr" id="model-status" role="status"></p>
+    <details class="pitch">
+      <summary>¿Qué es el paso de píxel? <Icon name="more" /></summary>
+      <p>Es la distancia entre dos píxeles. P2 equivale a 2 mm. Cuanto más cerca se mira la pantalla, menor conviene que sea ese espacio.</p>
+    </details>
+  </div>
+</section>

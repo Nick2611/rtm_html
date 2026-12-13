@@ -1,25 +1,20 @@
 ---
 /**
- * CONTRATO: la sección es #cotizar (ancla de "Usar el formulario" y de los anuncios). El formulario
- * es ContactForm.astro con /js/contact-form.js, sincronizado con backend/lambda/send-email.
- * "Prefiero WhatsApp" es whatsapp_click|landing_final.
+ * CONTRATO: la sección es #cotizar (sitelink de Ads). El formulario es ContactForm.astro con
+ * /js/contact-form.js, sincronizado con backend/lambda/send-email; pantallas-led.css le da el
+ * aspecto del prototipo con el prefijo #cotizar.
  */
 import ContactForm from '../ContactForm.astro';
-import Icon from './Icon.astro';
-import WhatsApp from './WhatsApp.astro';
-import { wa } from '../../data/site';
 
-interface Props { context: string; title: string; lead: string; quote: string }
-const { context, title, lead, quote } = Astro.props;
+interface Props { title: string; lead: string }
+const { title, lead } = Astro.props;
+// La última palabra del título va en su propia línea: "Cotizá tu / pantalla."
+const words = title.split(' ');
 ---
-<section id="cotizar" aria-labelledby="chat-title">
-  <div class="limit contact">
-    <div class="contact-intro">
-      <h2 id="chat-title">{title}</h2>
-      <p>{lead}</p>
-      <a class="plain wa-contact" href={wa(quote)} target="_blank" rel="noopener noreferrer"
-         data-conversion="whatsapp_click" data-conversion-placement="landing_final" data-context={context}><WhatsApp /> Prefiero WhatsApp <Icon name="away" /></a>
-    </div>
-    <ContactForm />
+<section class="wrap contact" id="cotizar" aria-labelledby="contacto">
+  <div>
+    <h2 id="contacto">{words.slice(0, -1).join(' ')}<br>{words.at(-1)}<span>.</span></h2>
+    <p>{lead}</p>
   </div>
+  <ContactForm />
 </section>

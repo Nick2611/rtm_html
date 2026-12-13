@@ -1,0 +1,14 @@
+---
+/**
+ * Acceso persistente a WhatsApp: un círculo de 44 px abajo a la derecha, con el fondo de la página
+ * y sólo el ícono en verde. Las columnas de contenido le dejan lugar (--clearance en el CSS).
+ * CONTRATO: whatsapp_click|landing_persistent.
+ */
+import Icon from './Icon.astro';
+import { wa } from '../../data/site';
+
+interface Props { context: string; advice: string }
+const { context, advice } = Astro.props;
+---
+<a class="dock" aria-label="Consultar por WhatsApp" href={wa(advice)} target="_blank" rel="noopener noreferrer"
+   data-conversion="whatsapp_click" data-conversion-placement="landing_persistent" data-context={context}><Icon name="whatsapp" /></a>
