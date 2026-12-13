@@ -1,0 +1,284 @@
+// Prueba de regresión de la landing de Pantallas LED (prototipo Continuo v7) sobre el build de Astro.
+// Ejecutar después de `npx astro build`, con Playwright, Google Chrome y WebKit disponibles:
+//   node site/scripts/check-continuo.cjs [ruta de la página, por defecto /productos/pantallas-led.html]
+// Sirve site/dist en un puerto local, corta toda solicitud externa e intercepta el endpoint del
+// formulario: ninguna consulta sale del navegador.
+const assert = require('node:assert/strict');
+const { chromium, webkit } = require('playwright');
+const { createServer } = require('node:http');
+const { readFileSync } = require('node:fs');
+const { readFile, stat } = require('node:fs/promises');
+const { extname, join, normalize, resolve } = require('node:path');
+
+const root = resolve(__dirname, '..', 'dist');
+const pagePath = process.argv[2] || '/productos/pantallas-led.html';
+// El mismo endpoint que usa el formulario real, leído del script publicado.
+const formEndpoint = /API_ENDPOINT = '([^']+)'/.exec(readFileSync(join(root, 'js/contact-form.js'), 'utf8'))[1];
+const types = {
+  '.html':'text/html; charset=utf-8', '.css':'text/css', '.js':'text/javascript', '.json':'application/json',
+  '.webp':'image/webp', '.png':'image/png', '.jpg':'image/jpeg', '.svg':'image/svg+xml', '.ico':'image/x-icon',
+  '.woff2':'font/woff2', '.mp4':'video/mp4'
+};
+
+function serve() {
+  const server = createServer(async (request, response) => {
+    const path = normalize(decodeURIComponent(new URL(request.url, 'http://local').pathname)).replace(/^(\.\.[/\\])+/, '');
+    try {
+      const file = join(root, path);
+      const body = await readFile((await stat(file)).isDirectory() ? join(file, 'index.html') : file);
+      response.writeHead(200, { 'content-type':types[extname(file)] || 'application/octet-stream' });
+      response.end(body);
+    } catch {
+      response.writeHead(404);
+      response.end();
+    }
+  });
+  return new Promise(ready => server.listen(0, '127.0.0.1', () => ready(server)));
+}
+
+async function inspectScroll() {
+  await document.fonts.ready;
+  const selectors = [
+    'h1', '.intro p', '.actions a', '.tools button', '#modelos-title', '#brightness-summary',
+    '.switch button', '.model', '.heading h2', '.arrows', '.contact-link', '#menu'
+  ];
+  const dock = document.querySelector('.dock');
+  const first = dock.getBoundingClientRect();
+  const pageColor = getComputedStyle(document.documentElement).backgroundColor;
+  const panels = [...document.querySelectorAll('.wall .panel, .sample .panel')];
+  const camera = document.querySelector('.camera');
+  const poses = new Set();
+  const controls = [...document.querySelectorAll(selectors.join(','))];
+  const besideDock = [...document.querySelectorAll([
+    '.pitch summary', '.rail', '.clients', '.services li',
+    '.contact input', '.contact textarea', '.contact select', '.contact summary',
+    '#submit-btn', '.privacy-notice a', 'footer a'
+  ].join(','))];
+  const failures = new Map();
+  const label = node => node.id || node.className || node.tagName;
+  function fail(reason) {
+    if (!failures.has(reason)) failures.set(reason, Math.round(scrollY));
+  }
+  if (first.width > 48 || first.left < innerWidth * .65 || getComputedStyle(dock).backgroundColor !== pageColor) fail('WhatsApp perdió su formato compacto a la derecha');
+  if (getComputedStyle(dock.querySelector('svg')).color === getComputedStyle(dock).color) fail('Falta el acento del ícono de WhatsApp');
+  // Una franja con pointer-events:none puede ocultar la ficha aunque el toque llegue al botón.
+  for (const el of [document.documentElement, document.body, dock]) {
+    for (const pseudo of ['::before', '::after']) {
+      const style = getComputedStyle(el, pseudo);
+      if (style.content !== 'none' && style.position === 'fixed' && parseFloat(style.width) > first.width)
+        fail('Franja fija sobre el contenido en ' + label(el) + pseudo);
+    }
+  }
+
+  function inspect() {
+    if (document.documentElement.scrollWidth > innerWidth + 1) fail('Desborde horizontal');
+    const pill = dock.getBoundingClientRect();
+    const hit = document.elementFromPoint(pill.x + pill.width / 2, pill.y + pill.height / 2);
+    if (!dock.contains(hit) || pill.width < 40 || pill.height < 44 || pill.bottom > innerHeight ||
+        Math.abs(pill.top - first.top) > 1 || getComputedStyle(dock).position !== 'fixed') fail('WhatsApp perdió su posición o su área táctil');
+    for (const node of besideDock) {
+      const rect = node.getBoundingClientRect();
+      if (!rect.width || !rect.height || rect.bottom <= pill.top || rect.top >= pill.bottom) continue;
+      if (rect.right > pill.left && rect.left < pill.right && getComputedStyle(node).visibility === 'visible')
+        fail('WhatsApp tapa ' + label(node));
+    }
+    const visible = [[dock, pill]];
+    for (const node of controls) {
+      if (getComputedStyle(node).visibility === 'hidden') continue;
+      const rect = node.getBoundingClientRect();
+      if (!rect.width || !rect.height || rect.bottom <= 0 || rect.top >= innerHeight) continue;
+      for (const [other, box] of visible) {
+        const width = Math.min(rect.right, box.right) - Math.max(rect.left, box.left);
+        const height = Math.min(rect.bottom, box.bottom) - Math.max(rect.top, box.top);
+        if (width > 1 && height > 1) fail(label(other) + ' se cruza con ' + label(node));
+      }
+      visible.push([node, rect]);
+    }
+    if (scrollY > end) return;
+    poses.add(getComputedStyle(camera).transform);
+    for (const panel of panels) {
+      const style = getComputedStyle(panel);
+      if (style.visibility === 'hidden' || +style.opacity < .25) continue;
+      if (getComputedStyle(panel.querySelector('.front')).visibility !== 'visible') fail('El giro automático muestra el dorso');
+      const rect = panel.getBoundingClientRect();
+      if (!rect.width || !rect.height || rect.bottom < 0 || rect.top > innerHeight) continue;
+      for (const [node, box] of visible) {
+        const width = Math.min(rect.right, box.right) - Math.max(rect.left, box.left);
+        const height = Math.min(rect.bottom, box.bottom) - Math.max(rect.top, box.top);
+        if (width > 3 && height > 3) fail('El panel se cruza con ' + label(node));
+      }
+    }
+  }
+  const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+  const end = Math.ceil(document.querySelector('#modelos').getBoundingClientRect().top + scrollY);
+  const positions = [0, Math.round(.465 * innerHeight)];
+  for (let y = 0; y <= end; y += 16) positions.push(y);
+  for (let y = end; y >= 0; y -= 41) positions.push(y);
+  const bottom = document.documentElement.scrollHeight - innerHeight;
+  for (const node of [...controls, ...besideDock]) {
+    const rect = node.getBoundingClientRect();
+    if (rect.height) positions.push(Math.round(scrollY + rect.top + rect.height / 2 - first.top - first.height / 2));
+  }
+  for (let y = end; y < bottom; y += 100) positions.push(y);
+  positions.push(bottom, 0);
+  for (const top of positions) {
+    scrollTo({ top, behavior:'instant' });
+    await frame();
+    await frame();
+    inspect();
+  }
+  if (poses.size < 10) fail('No hay recorrido continuo de la cámara');
+  return { frames:positions.length, failures:Object.fromEntries(failures) };
+}
+
+async function checkRotation(page) {
+  for (const [section, target] of [['#inicio', '.tools'], ['#modelos', '.sample']]) {
+    await page.locator(section).evaluate(el => el.scrollIntoView({ behavior:'instant' }));
+    for (const [width,height] of [[844,390],[390,844]]) {
+      await page.setViewportSize({width,height});
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      await page.waitForFunction(({selector, width, height}) => {
+        if (innerWidth !== width || innerHeight !== height) return false;
+        const box = document.querySelector(selector).getBoundingClientRect();
+        return box.height && box.top >= 0 && box.bottom <= document.querySelector('.dock').getBoundingClientRect().top;
+      }, {selector:target, width, height}, {timeout:2500}).catch(async () => {
+        const box = await page.locator(target).boundingBox();
+        throw new Error(target + ' fuera de ' + width + 'x' + height + ' ' + JSON.stringify(box));
+      });
+    }
+  }
+}
+
+async function checkInteraction(page, posts) {
+  const go = selector => page.locator(selector).evaluate(el => el.scrollIntoView({ behavior:'instant' }));
+  assert.equal(await page.locator('.stepper, #medidas, .dimensions, #total').count(), 0);
+  assert.equal(await page.locator('.dock').count(), 1);
+  const chat = new URL(await page.locator('.dock').getAttribute('href'));
+  assert.equal(chat.origin + chat.pathname, 'https://wa.me/5491151531530');
+  assert.match(chat.searchParams.get('text'), /pantallas? LED/);
+  await go('#inicio');
+  const angle = () => page.locator('.camera').evaluate(el => getComputedStyle(el).transform);
+  const initial = await angle();
+  await page.waitForTimeout(180);
+  assert.notEqual(await angle(), initial, 'La cámara queda congelada en la portada');
+  await page.locator('.stage').press('p');
+  const frozen = await angle();
+  await page.waitForTimeout(180);
+  assert.equal(await angle(), frozen, 'No se detuvo la cámara');
+  await page.locator('.stage').press('p');
+  await go('#modelos');
+  await page.waitForSelector('.sample .panel', { state:'visible' });
+  assert.equal(await page.locator('.wall .panel:visible').count(), 0);
+  assert.equal(await page.locator('.sample').getAttribute('aria-valuetext'), 'Frente');
+  const sampleAngle = () => page.locator('.sample .panel').evaluate(el => getComputedStyle(el).transform);
+  const start = await sampleAngle();
+  await page.waitForTimeout(240);
+  assert.notEqual(await sampleAngle(), start, 'Se detuvo el giro del panel individual');
+  await page.locator('.sample').tap();
+  assert.equal(await page.locator('.sample').getAttribute('aria-valuetext'), 'Dorso');
+  await page.waitForSelector('.sample.flipped', { state:'visible' });
+  await page.locator('.sample').tap();
+  assert.equal(await page.locator('.sample').getAttribute('aria-valuetext'), 'Frente');
+  await page.waitForSelector('.sample:not(.flipped) .front', { state:'visible' });
+  const detail = page.locator('.model').first().locator('span:last-child');
+  await detail.evaluate(el => {
+    const rect = el.getBoundingClientRect();
+    const dock = document.querySelector('.dock').getBoundingClientRect();
+    scrollBy({top:rect.top + rect.height / 2 - dock.top - dock.height / 2, behavior:'instant'});
+  });
+  await detail.tap();
+  assert.match(await page.locator('#quote-model').getAttribute('href'), /IFI960/);
+  await page.keyboard.press('Escape');
+  await page.emulateMedia({ reducedMotion:'reduce' });
+  await page.waitForSelector('.clients:not([aria-describedby])', {state:'attached', timeout:2500});
+  await go('#inicio');
+  await page.waitForTimeout(80);
+  const reduced = await angle();
+  await page.waitForTimeout(160);
+  assert.equal(await angle(), reduced);
+  await page.locator('#join').click();
+  assert.match(await page.locator('#join').textContent(), /Unir/);
+  await page.locator('#turn').click();
+  assert.equal(await page.locator('.stage').getAttribute('aria-valuetext'), 'Dorso');
+  await go('#cotizar');
+  await page.locator('#nombre').click();
+  await page.locator('.form-optional summary').click();
+  assert(await page.locator('.form-optional').evaluate(d => d.open), 'El primer clic se perdió');
+  // El formulario real valida antes de enviar: vacío no sale ninguna solicitud.
+  await page.locator('#submit-btn').click();
+  assert.equal(await page.locator('#telefono').getAttribute('aria-invalid'), 'true', 'No marcó el teléfono vacío');
+  assert.equal(await page.locator('#mensaje').getAttribute('aria-invalid'), 'true', 'No marcó la consulta vacía');
+  assert.equal(posts.length, 0, 'Envió un formulario inválido');
+  await page.fill('#nombre', 'Prueba local');
+  await page.fill('#telefono', '1100000000');
+  await page.fill('#mensaje', 'Consulta de prueba sin envío.');
+  await page.locator('#submit-btn').click();
+  await page.waitForFunction(() => /enviada/.test(document.querySelector('[data-form-status]').textContent));
+  assert.equal(posts.length, 1, 'El formulario no hizo un único POST');
+  assert.deepEqual([posts[0].nombre, posts[0].telefono, posts[0].consulta],
+    ['Prueba local', '1100000000', 'Consulta de prueba sin envío.']);
+
+  await page.setViewportSize({width:844, height:390});
+  await go('#proyectos');
+  const photo = page.locator('.rail img').first();
+  const preview = await photo.boundingBox();
+  await photo.click();
+  const full = page.locator('#lightbox img');
+  await full.evaluate(img => img.decode());
+  const enlarged = await full.boundingBox();
+  const close = await page.locator('#lightbox .close').boundingBox();
+  assert(enlarged.width * enlarged.height > preview.width * preview.height, 'La ampliación achica la foto');
+  assert(close.y + close.height <= enlarged.y, 'El cierre tapa la foto ampliada');
+  await page.keyboard.press('Escape');
+}
+
+async function run(engine, origin) {
+  const browser = await engine.launch(engine === chromium ? { channel:'chrome' } : {});
+  try {
+    for (const [width, height] of [[393,852], [320,568], [844,390], [768,1024], [260,563], [223,482], [667,320], [932,430], [1366,768], [1440,900]]) {
+      const page = await browser.newPage({
+        viewport:{width, height}, colorScheme:'dark', isMobile:width < 1000, hasTouch:width < 1000
+      });
+      page.setDefaultTimeout(4000);
+      const errors = [];
+      const posts = [];
+      page.on('pageerror', error => errors.push(error.message));
+      await page.route(url => url.origin !== origin, route => {
+        const request = route.request();
+        if (request.url() !== formEndpoint) {
+          errors.push('Solicitud externa inesperada: ' + request.url());
+          return route.abort();
+        }
+        if (request.method() === 'POST') posts.push(request.postDataJSON());
+        return route.fulfill({
+          status:200, contentType:'application/json', body:JSON.stringify({ success:true }),
+          headers:{ 'access-control-allow-origin':'*', 'access-control-allow-headers':'content-type' }
+        });
+      });
+      await page.goto(origin + pagePath);
+      await page.waitForSelector('.wall canvas');
+      const {frames, failures} = await page.evaluate(inspectScroll);
+      if (width === 393) {
+        await checkRotation(page).catch(error => errors.push(error.message));
+        await checkInteraction(page, posts).catch(error => errors.push(error.message));
+      }
+      console.log(engine.name(), width, height, frames, 'posiciones', failures, errors);
+      if (errors.length || Object.keys(failures).length) process.exitCode = 1;
+      await page.close();
+    }
+  } finally {
+    await browser.close();
+  }
+}
+
+serve().then(async server => {
+  const origin = 'http://127.0.0.1:' + server.address().port;
+  try {
+    await Promise.all([run(webkit, origin), run(chromium, origin)]);
+  } catch (error) {
+    console.error(error);
+    process.exitCode = 1;
+  } finally {
+    server.close();
+  }
+});
