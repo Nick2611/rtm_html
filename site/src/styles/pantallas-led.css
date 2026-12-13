@@ -505,6 +505,8 @@ header .logo{flex-shrink:0}
 #cotizar .contact-form .form-status{font-size:1rem;margin:0}
 #cotizar .contact-form .form-status.success{padding-left:12px;border-left:3px solid var(--ink);font-weight:600}
 #cotizar .contact-form a{display:inline;min-height:0;color:var(--ink);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+/* ContactForm sale compactado sin espacio entre "consulta." y el enlace. */
+#cotizar .privacy-notice a{margin-left:.3em}
 .foot-main{display:grid;grid-template-columns:1.1fr .96fr .92fr 1.15fr;gap:3.5vw;padding:58px 0 42px}
 .foot-brand p{max-width:25ch;color:#ccc;margin-top:18px;font-size:.92rem}
 .foot-list{display:flex;align-items:flex-start;flex-direction:column;font-size:.91rem;color:#e1e1e3;min-width:0}

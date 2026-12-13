@@ -13,6 +13,8 @@ import Hero from '../../components/pantallas-led/Hero.astro';
 import Casos from '../../components/pantallas-led/Casos.astro';
 import Catalog from '../../components/pantallas-led/Catalog.astro';
 import Installations from '../../components/pantallas-led/Installations.astro';
+import Services from '../../components/pantallas-led/Services.astro';
+import Contact from '../../components/pantallas-led/Contact.astro';
 import l from '../../data/pantallas-led';
 
 const path = `/productos/${l.slug}.html`;
@@ -37,5 +39,7 @@ const context = l.slug;
     <Casos context={context} />
     <Catalog context={context} quote={l.wa.quote} />
     <Installations />
+    <Services steps={l.process.steps} />
+    <Contact context={context} title={l.closing.title} lead={l.closing.lead} quote={l.wa.quote} />
   </main>
 </Base>

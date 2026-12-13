@@ -26,9 +26,9 @@ export default defineLanding({
   },
   process: {
     steps: [
-      { title: 'Relevamiento', text: 'Medidas, distancia de visión y consumo.' },
-      { title: 'Fabricación e instalación', text: 'Estructura y puesta en marcha a cargo nuestro.' },
-      { title: 'Repuestos y service', text: 'Módulos, fuentes y placas después de instalar.' },
+      { title: 'Relevamiento', text: 'Antes de cotizar, evaluamos las medidas del espacio, la distancia de visión y el consumo eléctrico.' },
+      { title: 'Fabricación e instalación', text: 'Armamos la pantalla a medida y nos ocupamos de la estructura, el montaje y la puesta en marcha.' },
+      { title: 'Repuestos y servicio técnico', text: 'Después de la instalación, contamos con módulos, fuentes y placas de repuesto.' },
     ],
   },
   projects: {
@@ -42,8 +42,8 @@ export default defineLanding({
     ],
   },
   closing: {
-    title: 'Contanos dónde va',
-    lead: 'Ubicación, medida y uso. Te respondemos con una propuesta.',
+    title: 'Cotizá tu proyecto',
+    lead: 'Contanos dónde va la pantalla, qué querés mostrar y para cuándo la necesitás. Te respondemos con el modelo, la medida y el precio.',
   },
   wa: {
     quote: 'Hola, quiero cotizar una pantalla LED.\n\nDónde va: \nMedida aproximada: \nUso previsto: ',
