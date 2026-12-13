@@ -1,0 +1,5 @@
+---
+type Name = 'chevron' | 'away' | 'down' | 'arrow' | 'more' | 'close' | 'expand' | 'turn' | 'split' | 'play' | 'pause' | 'bars';
+const { name } = Astro.props as { name: Name };
+---
+<svg class="icon" width="24" height="24" aria-hidden="true"><use href={`#${name}`} /></svg>
