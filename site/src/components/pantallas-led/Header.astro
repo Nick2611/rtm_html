@@ -1,0 +1,37 @@
+---
+/**
+ * Header de la landing. En escritorio: logo, navegación con el desplegable de productos y
+ * "Contacto". En 800 px o menos el menú es un panel blanco que va del borde del header al pie de la
+ * pantalla (scripts/pantallas-led/menu.ts).
+ * CONTRATO: "Contacto" es el CTA del header, whatsapp_click|landing_header.
+ */
+import { Image } from 'astro:assets';
+import logo from '@repo/rtm_logo/rtmLogo.png';
+import Icon from './Icon.astro';
+import { wa } from '../../data/site';
+import { productos } from '../../data/pantallas-led/enlaces';
+
+interface Props { context: string; advice: string; current: string }
+const { context, advice, current } = Astro.props;
+---
+<header class="limit">
+  <a class="logo" href="/index.html"><Image src={logo} alt="RTM Pantallas LED, inicio" widths={[240, 368]} sizes="(max-width: 800px) 117px, 184px" loading="eager" /></a>
+  <button id="menu-btn" type="button" aria-label="Menú principal" aria-expanded="false" aria-controls="menu"><Icon name="bars" /><Icon name="close" /></button>
+  <nav id="menu" aria-label="Principal">
+    <div class="product-nav">
+      <button id="product-toggle" type="button" aria-expanded="false" aria-controls="product-links">Productos <Icon name="chevron" /></button>
+      <div hidden id="product-links">
+        {productos.map(p => <a href={p.href} aria-current={p.href === current ? 'page' : undefined}>{p.label}</a>)}
+        <a class="all-products" href="/productos.html">Catálogo completo <Icon name="away" /></a>
+      </div>
+    </div>
+    <a href="#casos">Instalaciones</a><a href="#modelos-title">Modelos</a><a href="#proceso-title">Servicios</a>
+  </nav>
+  <a class="contact-link" href={wa(advice)} target="_blank" rel="noopener noreferrer"
+     data-conversion="whatsapp_click" data-conversion-placement="landing_header" data-context={context}>Contacto<span class="sr"> por WhatsApp</span> <Icon name="away" /></a>
+</header>
+
+<script>
+  import { iniciarMenu } from '../../scripts/pantallas-led/menu';
+  iniciarMenu();
+</script>
