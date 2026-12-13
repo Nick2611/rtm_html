@@ -1,4 +1,4 @@
-/** Diálogos modales de la página (ficha y videos): abren desde un botón y le devuelven el foco. */
+/** Diálogos modales de la página: abren desde un botón y le devuelven el foco. */
 export function showFrom(dialog: HTMLDialogElement, source: HTMLElement) {
   dialog.showModal();
   dialog.addEventListener('close', () => source.focus({ preventScroll: true }), { once: true });

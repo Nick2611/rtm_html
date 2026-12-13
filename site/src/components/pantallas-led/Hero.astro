@@ -21,13 +21,6 @@ const textures = [
   `--tex-cap:${await texture('imagenes_productos/pantallas_led/indoor/ri640/ri640-2.webp')}`,
 ].join(';');
 const tiles = [0, 1].flatMap(y => [0, 1, 2].map(x => ({ x, y })));
-
-const clips = [
-  { src: '/background_hero/video_2.mp4', name: 'Paneles', desc: 'Los gabinetes se unen por detrás. La pantalla gira y muestra una imagen azul en el frente.' },
-  { src: '/background_hero/video_1.mp4', name: 'Curvas', desc: 'Los paneles forman un anillo y se encienden con una escena azul.' },
-  { src: '/background_hero/video_3.mp4', name: 'Iluminación', desc: 'Un cabezal de iluminación gira sobre su base y orienta la lente.' },
-  { src: '/background_hero/video_5.mp4', name: 'Equipos', desc: 'Una luminaria junto a un módulo de pantalla flexible que se curva.' },
-];
 ---
 <section class="hero limit" aria-labelledby="title">
   <div class="intro">
@@ -54,28 +47,12 @@ const clips = [
       <div class="controls">
         <button type="button" id="separate"><Icon name="split" /><span>Unir paneles</span></button>
         <button type="button" id="turn-btn"><Icon name="turn" /><span>Girar</span></button>
-        <button type="button" id="videos" aria-haspopup="dialog"><Icon name="play" />Ver videos</button>
       </div>
     </figcaption>
   </figure>
 </section>
 
-<dialog id="media" aria-labelledby="media-title">
-  <div class="media-shell">
-    <div class="bar"><h2 id="media-title">Videos de equipos</h2><button data-close autofocus aria-label="Cerrar visor"><Icon name="close" /></button></div>
-    <div id="player">
-      <video playsinline muted controls preload="none" aria-describedby="video-desc"></video>
-      <p id="video-desc" data-video-desc></p>
-      <div class="clips" role="group" aria-label="Elegir video">
-        {clips.map(c => <button type="button" data-src={c.src} data-desc={c.desc}>{c.name}</button>)}
-      </div>
-    </div>
-  </div>
-</dialog>
-
 <script>
   import { iniciarPared } from '../../scripts/pantallas-led/pared';
-  import { iniciarVideos } from '../../scripts/pantallas-led/videos';
   iniciarPared(document.querySelector<HTMLElement>('.stage')!);
-  iniciarVideos(document.getElementById('videos')!, document.getElementById('media') as HTMLDialogElement);
 </script>
