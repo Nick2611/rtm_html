@@ -1,5 +1,6 @@
 import type { Landing } from './landing';
 import { modelGroups } from './landing';
+import { landings } from './landings';
 
 /**
  * Menú de productos. Antes cada subcategoría llevaba a `productos.html?cat=…&sub=…`, es decir al
@@ -12,10 +13,6 @@ import { modelGroups } from './landing';
  */
 export interface MenuItem { label: string; href: string }
 export interface MenuCategory extends MenuItem { items: MenuItem[] }
-
-const landings = Object.values(
-  import.meta.glob<{ default: Landing }>('../data/landings/*.ts', { eager: true }),
-).map(m => m.default);
 
 // El orden del menú de producción: lo más buscado primero.
 const ORDER = [

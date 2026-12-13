@@ -7,10 +7,9 @@ import Dock from '../components/Dock.astro';
 import Icon from '../components/Icon.astro';
 import Placeholder from '../components/Placeholder.astro';
 import { organization } from '../data/schema';
-import { type Landing } from '../lib/landing';
+import { landings } from '../lib/landings';
 import '@repo/css/products.css';
 import '../styles/catalog.css';
-const landings = Object.values(import.meta.glob<{ default: Landing }>('../data/landings/*.ts', { eager: true })).map(x => x.default);
 const advice = 'Hola, estoy viendo el catálogo de RTM y quiero asesoramiento para elegir un equipo.';
 ---
 <Base title="Productos — RTM Pantallas LED" description="Catálogo completo de productos RTM: Pantallas LED, Tour Series, Totems, Pisos LED, Soluciones especiales, LED Trucks e Iluminación Profesional." path="/productos.html" ogImage="/rtm_logo/rtmLogo.png" breadcrumb={[]} jsonLd={[organization]}>

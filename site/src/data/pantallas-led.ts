@@ -1,4 +1,4 @@
-import { defineLanding } from '../../lib/landing';
+import { defineLanding } from '../lib/landing';
 
 export default defineLanding({
   slug: 'pantallas-led',
@@ -11,7 +11,7 @@ export default defineLanding({
     ogImage: '/proyectos_imagenes/proyecto_2.webp',
   },
   hero: {
-    h1: ['Pantallas LED', 'profesionales'],
+    h1: ['Pantallas', 'LED'],
     accent: 'fabricación, venta e instalación',
     lead: 'A medida, instaladas en todo el país.',
     image: 'proyectos_imagenes/proyecto_18.webp',

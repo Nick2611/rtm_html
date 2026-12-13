@@ -1,0 +1,28 @@
+---
+/**
+ * Landing de Pantallas LED (propuesta A). Página propia, fuera de [slug].astro.
+ * CONTRATO (Google Ads y tracking): title, description, canonical y og salen de data/pantallas-led.ts;
+ * anclas #modelos-title #proceso-title #cotizar; cada CTA lleva data-conversion,
+ * data-conversion-placement y data-context="pantallas-led". Base.astro pone el head y el tracking.
+ */
+import Base from '../../layouts/Base.astro';
+import l from '../../data/pantallas-led';
+
+const path = `/productos/${l.slug}.html`;
+---
+<Base
+  title={l.seo.title}
+  description={l.seo.description}
+  path={path}
+  ogImage={l.seo.ogImage}
+  trackingVersion={l.trackingVersion}
+  breadcrumb={[
+    { name: 'Inicio', path: '/' },
+    { name: 'Productos', path: '/productos.html' },
+    { name: l.product, path },
+  ]}
+>
+  <main id="contenido" tabindex="-1">
+    <h1>{l.hero.h1[0]} <span>{l.hero.h1[1]}</span></h1>
+  </main>
+</Base>
