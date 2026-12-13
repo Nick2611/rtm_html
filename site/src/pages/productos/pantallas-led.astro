@@ -11,6 +11,7 @@ import Sprite from '../../components/pantallas-led/Sprite.astro';
 import Header from '../../components/pantallas-led/Header.astro';
 import Hero from '../../components/pantallas-led/Hero.astro';
 import Casos from '../../components/pantallas-led/Casos.astro';
+import Catalog from '../../components/pantallas-led/Catalog.astro';
 import Installations from '../../components/pantallas-led/Installations.astro';
 import l from '../../data/pantallas-led';
 
@@ -34,6 +35,7 @@ const context = l.slug;
   <main id="contenido" tabindex="-1">
     <Hero context={context} h1={l.hero.h1} quote={l.wa.quote} />
     <Casos context={context} />
+    <Catalog context={context} quote={l.wa.quote} />
     <Installations />
   </main>
 </Base>
