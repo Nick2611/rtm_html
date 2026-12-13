@@ -4,6 +4,7 @@
  *   rest ──pointerdown──▶ drag ──pointerup/cancel──▶ settle ──llega──▶ rest
  *     └──── Girar / teclado ────────────────────────▶ settle
  *   settle ──pointerdown──▶ drag   (el giro se interrumpe donde se ve, sin saltos)
+ *   rest ──toque sin arrastre──▶ une o separa los paneles
  *
  * El ángulo no tiene límites: 0 es el frente y cada múltiplo de 180 es una cara. Arrastrar a la
  * derecha lo aumenta. Al soltar, la velocidad proyectada elige la cara (nunca queda de canto) y un
@@ -35,7 +36,7 @@ export function iniciarPared(stage: HTMLElement) {
 
   let angle = 0, velocity = 0, mode: Mode = 'rest';
   let target = 0, speak = false, frame = 0, last = 0;
-  let grab: { id: number; x0: number; angle0: number; width: number; moved: boolean; samples: [number, number][] } | null = null;
+  let grab: { id: number; x0: number; angle0: number; width: number; moved: boolean; fromRest: boolean; samples: [number, number][] } | null = null;
 
   function render() {
     rotor.style.setProperty('--ry', `${angle - OFFSET}deg`);
@@ -87,13 +88,20 @@ export function iniciarPared(stage: HTMLElement) {
     }
   }
 
+  function toggleJoin() {
+    const expanded = stage.classList.toggle('expanded');
+    separate.querySelector('span')!.textContent = expanded ? 'Unir paneles' : 'Separar';
+    announce();
+  }
+
   stage.addEventListener('pointerdown', e => {
     if (!e.isPrimary || e.button !== 0) return;
+    const fromRest = mode === 'rest';
     stop();
     mode = 'drag';
     velocity = 0;
     speak = false;
-    grab = { id: e.pointerId, x0: e.clientX, angle0: angle, width: stage.clientWidth, moved: false, samples: [[e.timeStamp, angle]] };
+    grab = { id: e.pointerId, x0: e.clientX, angle0: angle, width: stage.clientWidth, moved: false, fromRest, samples: [[e.timeStamp, angle]] };
     stage.setPointerCapture(e.pointerId);
   });
   stage.addEventListener('pointermove', e => {
@@ -111,9 +119,14 @@ export function iniciarPared(stage: HTMLElement) {
   });
   function release(e: PointerEvent) {
     if (!grab || e.pointerId !== grab.id) return;
-    const { samples } = grab;
+    const { samples, moved, fromRest } = grab;
     grab = null;
     stage.classList.remove('dragging');
+    // Un toque sobre la pantalla quieta une o separa los paneles. Un toque durante un giro solo lo frena.
+    if (!moved && fromRest && e.type === 'pointerup') {
+      mode = 'rest';
+      return toggleJoin();
+    }
     const recent = samples.filter(([t]) => e.timeStamp - t <= SAMPLE_MS);
     const [t0, a0] = recent[0] ?? [0, angle], [t1, a1] = recent.at(-1) ?? [0, angle];
     velocity = t1 > t0 ? (a1 - a0) / ((t1 - t0) / 1000) : 0;
@@ -133,16 +146,16 @@ export function iniciarPared(stage: HTMLElement) {
       : e.key === 'Home' ? nearest(from, 360)
       : e.key === 'End' ? nearest(from, 360, 180)
       : null;
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      return toggleJoin();
+    }
     if (to === null) return;
     e.preventDefault();
     settle(to, { announce: true });
   });
 
-  separate.addEventListener('click', () => {
-    const expanded = stage.classList.toggle('expanded');
-    separate.querySelector('span')!.textContent = expanded ? 'Unir paneles' : 'Separar';
-    announce();
-  });
+  separate.addEventListener('click', toggleJoin);
 
   render();
 }
