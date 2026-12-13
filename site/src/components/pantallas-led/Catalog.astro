@@ -17,7 +17,7 @@ import type { FichaData } from '../../scripts/pantallas-led/catalogo';
 interface Props { context: string; quote: string }
 const { context, quote } = Astro.props;
 
-// Fila: rango corto. Ficha: el dato completo.
+// Fila: rango corto, con "a" como el paso de píxel (sin guiones largos). Ficha: el dato completo.
 const rango = (pitch: string) => { const p = pitch.split(' / '); return `${p[0]} a ${p.at(-1)}`; };
 const panelCorto = (panel: string) => { const [a, b] = panel.match(/\d+/g)!; return `${a} × ${b} mm`; };
 
@@ -52,7 +52,7 @@ const fichas: FichaData[] = await Promise.all(modelos.map(async m => ({
               <span class="pic"><Image src={m.fotos[0].src} alt="" widths={[160, 320]} sizes="(max-width: 800px) 24vw, 12vw" /></span>
               <span class="ref"><strong>{m.name}</strong><span>{m.uso}</span></span>
               <span class="pitch"><span class="sr">Paso de píxel </span>{rango(m.pitch)}</span>
-              <span class="luz"><span class="sr">Brillo </span>{m.brillo.replace(' - ', '–')}</span>
+              <span class="luz"><span class="sr">Brillo </span>{m.brillo.replace(' - ', ' a ')}</span>
               <span class="tam"><span class="sr">Panel </span>{panelCorto(m.panel)}</span>
               <span class="open"><span>Ver ficha</span><Icon name="more" /></span>
             </button>

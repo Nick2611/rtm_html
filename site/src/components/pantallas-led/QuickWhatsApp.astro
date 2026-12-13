@@ -1,8 +1,9 @@
 ---
 /**
  * Acceso persistente a WhatsApp: una sola píldora compacta. Aparece después de pasar las acciones
- * del hero y se esconde mientras se ve otra acción de contacto (el cierre, el pie o la consulta de
- * los casos). CONTRATO: whatsapp_click|landing_persistent.
+ * del hero y se esconde mientras se ve el cierre o la consulta de los casos, para no repetir la
+ * acción que ya está en pantalla. CONTRATO: whatsapp_click|landing_persistent, y sigue visible al
+ * final de la página (el QA lo exige: E4-dock-visible).
  */
 import WhatsApp from './WhatsApp.astro';
 import { wa } from '../../data/site';
@@ -16,7 +17,7 @@ const { context, advice } = Astro.props;
 <script>
   const quick = document.querySelector<HTMLAnchorElement>('.quick')!;
   const heroActions = document.querySelector('.intro .actions')!;
-  const watched = [heroActions, ...document.querySelectorAll('#cotizar, footer, .inquiry')];
+  const watched = [heroActions, ...document.querySelectorAll('#cotizar, .inquiry')];
   const visible = new Set<Element>([heroActions]);
   const io = new IntersectionObserver(entries => {
     for (const e of entries) e.isIntersecting ? visible.add(e.target) : visible.delete(e.target);

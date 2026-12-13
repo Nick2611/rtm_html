@@ -516,7 +516,8 @@ header .logo{flex-shrink:0}
 .foot-list .icon{flex:none;width:16px}
 .socials,.foot-base{display:flex;align-items:center;gap:8px 22px;flex-wrap:wrap}
 .socials{margin-top:16px}
-.foot-base{padding:18px 0 58px;border-top:1px solid #454547;justify-content:space-between;font-size:.86rem}
+/* Abajo queda lugar para la píldora de WhatsApp, que sigue visible al final de la página. */
+.foot-base{padding:18px 0 calc(84px + env(safe-area-inset-bottom));border-top:1px solid #454547;justify-content:space-between;font-size:.86rem}
 .foot-base .icon{transform:rotate(180deg)}
 @media(max-width:1080px){
  .contact{gap:32px;grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr)}
