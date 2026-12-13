@@ -11,8 +11,14 @@ interface Props {
   /** Datos estructurados extra. CONTRATO SEO (check D2): la home lleva Organization + WebSite y
    *  el catálogo Organization, igual que producción. */
   jsonLd?: Record<string, unknown>[];
+  /** La landing de Pantallas LED maneja las áreas seguras (viewport-fit=cover) y sigue el tema del sistema. */
+  viewport?: string;
+  themeColor?: string | { light: string; dark: string };
 }
-const { title, description, path, ogImage, breadcrumb, trackingVersion, jsonLd = [] } = Astro.props;
+const {
+  title, description, path, ogImage, breadcrumb, trackingVersion, jsonLd = [],
+  viewport = 'width=device-width, initial-scale=1', themeColor = '#141416',
+} = Astro.props;
 const url = new URL(path, Astro.site).href;
 // Sin migas no se emite BreadcrumbList: un itemListElement vacío no aporta y rompe la paridad con producción.
 const schemas = [
@@ -30,11 +36,16 @@ const schemas = [
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content={viewport}>
   <title>{title}</title>
   <meta name="description" content={description}>
   <link rel="canonical" href={url}>
-  <meta name="theme-color" content="#141416">
+  {typeof themeColor === 'string'
+    ? <meta name="theme-color" content={themeColor}>
+    : <>
+        <meta name="theme-color" media="(prefers-color-scheme: light)" content={themeColor.light}>
+        <meta name="theme-color" media="(prefers-color-scheme: dark)" content={themeColor.dark}>
+      </>}
 
   <meta property="og:type" content="website">
   <meta property="og:url" content={url}>
