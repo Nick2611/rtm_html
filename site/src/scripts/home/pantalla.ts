@@ -170,7 +170,7 @@ export function iniciarPantalla(): void {
   const cabinet = detail.el.querySelector<HTMLElement>('.cabinet')!;
   const intro = $('.intro');
   let layout: Layout, time = saveData ? 2 : 0, lastFrame = 0, frame = 0;
-  let inView = true, sampleVisible = false, arrived = false, solo = false;
+  let inView = true, sampleVisible = false, arrived = false, ready = false, solo = false, toolsHidden = false;
   let progress = 0, gap = 0, mouseX = 0, mouseY = 0, pan = 0, tilt = 0;
 
   // Se leen las dos posiciones sólo cuando cambia el diseño. El scroll no recalcula geometría.
@@ -246,21 +246,27 @@ export function iniciarPantalla(): void {
       el.style.transform = 'translate3d(' + (x * (offset + leave * 32)) + '%,' + (y * offset - leave * 55) +
         '%,' + depth + 'cqw) rotateY(' + (-65 * leave + entry * (x - y) * 11) + 'deg) rotateX(' + (24 * leave - entry * y * 19) + 'deg)';
     }
-    const nextSolo = p > .5;
+    // Cada estado se enciende en su umbral y se apaga .04 antes (unos 24 px en el teléfono): el vaivén de
+    // pocos píxeles de un trackpad o del dedo no lo hace titilar.
+    const past = (on: boolean, edge: number) => p > edge - (on ? .04 : 0);
+    const nextSolo = past(solo, .5);
     if (solo !== nextSolo) {
       solo = nextSolo;
       stage.setAttribute('aria-label', solo ? sample.getAttribute('aria-label')! : wallLabel);
     }
-    const ready = mobile && (motion.matches || p >= .9);
+    ready = mobile && (motion.matches || past(ready, .9));
     arrived = ready && !motion.matches;
     stage.classList.toggle('arrived', arrived);
     sample.classList.toggle('ready', ready);
-    if (sample.inert === ready) sample.inert = !ready;
-    const hideTools = mobile && p > .28;
-    tools.style.opacity = String(mobile ? 1 - ease(.10, .28, p) : 1);
-    tools.style.visibility = hideTools ? 'hidden' : '';
-    if (stage.inert !== hideTools) stage.inert = hideTools;
-    if (join.hidden !== (!mobile && solo)) join.hidden = !mobile && solo;
+    // Un control enfocado no se oculta con el scroll: el foco caería al body.
+    const focused = document.activeElement;
+    const keep = focused === stage || tools.contains(focused);
+    toolsHidden = mobile && !keep && past(toolsHidden, .28);
+    tools.style.opacity = String(mobile && !keep ? 1 - ease(.10, .28, p) : 1);
+    tools.style.visibility = toolsHidden ? 'hidden' : '';
+    if (stage.inert !== toolsHidden) stage.inert = toolsHidden;
+    // En escritorio Separar se oculta sin dejar su lugar: Girar no se corre.
+    join.style.visibility = !mobile && solo && focused !== join ? 'hidden' : '';
   }
 
   function orientation(pitch: number, yaw: number, roll: number) {
@@ -298,6 +304,8 @@ export function iniciarPantalla(): void {
   });
   stage.addEventListener('pointerleave', () => { mouseX = mouseY = 0; });
   motion.addEventListener('change', () => { paused = motion.matches; wake(); });
+  // Al salir el foco, pose() vuelve a ocultar lo que el scroll ya pasó.
+  $('.scene').addEventListener('focusout', wake);
   function syncMotion() {
     cancelAnimationFrame(frame);
     frame = 0;
