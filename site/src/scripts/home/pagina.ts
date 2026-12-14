@@ -62,7 +62,8 @@ export function iniciarPagina(): void {
   $<HTMLButtonElement>('.prev').onclick = () => slide(-1);
   $<HTMLButtonElement>('.next').onclick = () => slide(1);
   rail.onkeydown = e => {
-    if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+    // Alt+← y Cmd+← son del navegador.
+    if (e.altKey || e.ctrlKey || e.metaKey || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
     e.preventDefault();
     slide(e.key === 'ArrowLeft' ? -1 : 1);
     if (e.target !== rail) projects[current].querySelector('a')!.focus({ preventScroll:true });

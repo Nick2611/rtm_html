@@ -144,7 +144,8 @@ export function iniciarPantalla(): void {
     control.onpointerdown = e => {
       if (!e.isPrimary || e.button !== 0) return;
       const next: Drag = { start:e.clientX, id:e.pointerId, angle:state.angle, width:control.clientWidth };
-      next.timer = window.setTimeout(() => { next.held = true; toggleMotion(); }, 550);
+      // 800 ms: apoyar el dedo antes de deslizar no llega a pausar.
+      next.timer = window.setTimeout(() => { next.held = true; toggleMotion(); }, 800);
       drag = next;
       control.setPointerCapture(e.pointerId);
     };
@@ -166,6 +167,8 @@ export function iniciarPantalla(): void {
       drag = null;
     };
     control.onkeydown = e => {
+      // Cmd/Ctrl+P, Alt+← y Cmd+← son del navegador.
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
       const steps: Record<string, number> = { ArrowUp:15, ArrowRight:15, ArrowLeft:-15, ArrowDown:-15 };
       if (e.key in steps) rotate(state.target + steps[e.key]);
       else if (e.key === 'Home' || e.key === 'End') rotate(e.key === 'Home' ? 0 : 180);
@@ -299,8 +302,11 @@ export function iniciarPantalla(): void {
     gap = damp(gap, +spread, 125);
     pan = damp(pan, mouseX, 160);
     tilt = damp(tilt, mouseY, 160);
-    screen.angle = damp(screen.angle, screen.target, 142);
-    model.angle = damp(model.angle, model.target, 142);
+    for (const turn of [screen, model]) {
+      turn.angle = damp(turn.angle, turn.target, 142);
+      // Al asentarse, el ángulo vuelve a 0–360: Inicio después de varias vueltas no las desanda.
+      if (!turn.dragging && turn.angle === turn.target) turn.angle = turn.target = (turn.target % 360 + 360) % 360;
+    }
     if (!paused) time += dt / 1000;
     pose(progress);
     cabinet.style.transform = 'rotateY(' + model.angle + 'deg)';
