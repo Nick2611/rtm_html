@@ -1,5 +1,12 @@
 'use strict';
 
+/**
+ * Las opciones de los selectores del formulario de la home (para qué es, inversión estimada y para
+ * cuándo). Es la única lista: la home la importa para dibujar los selectores y esta Lambda acepta sólo
+ * esos valores. Cambiar una opción pide volver a generar send-email.zip y publicar el sitio.
+ */
+const QUOTE_OPTIONS = require('./opciones-cotizacion.json');
+
 const FIELD_LIMITS = Object.freeze({
     nombre: 80,
     apellido: 80,
@@ -95,11 +102,19 @@ function validatePhone(value, errors) {
     }
 }
 
-function validateMessage(value, errors) {
+// Opcional: el formulario de la home lo exige y las demás páginas no lo tienen.
+function validateOption(value, field, errors) {
+    if (errors[field] || !value) return;
+
+    if (!QUOTE_OPTIONS[field].includes(value)) errors[field] = 'Elegí una opción de la lista.';
+}
+
+// Con "para qué es" elegido el mensaje es opcional: la home lo pide como "Contanos más".
+function validateMessage(value, required, errors) {
     if (errors.consulta) return;
 
     if (!value) {
-        errors.consulta = 'La consulta es obligatoria.';
+        if (required) errors.consulta = 'La consulta es obligatoria.';
         return;
     }
 
@@ -276,6 +291,9 @@ function validateSubmission(body) {
         tipoCliente: readText(body, 'tipoCliente', errors, { collapseWhitespace: true }),
         otroTipoCliente: readText(body, 'otroTipoCliente', errors, { collapseWhitespace: true }),
         telefono: readText(body, 'telefono', errors, { collapseWhitespace: true }),
+        tipoProyecto: readText(body, 'tipoProyecto', errors, { collapseWhitespace: true }),
+        inversion: readText(body, 'inversion', errors, { collapseWhitespace: true }),
+        plazo: readText(body, 'plazo', errors, { collapseWhitespace: true }),
         tipoSolucion: readText(body, 'tipoSolucion', errors, { collapseWhitespace: true }),
         consulta: readText(body, 'consulta', errors)
     };
@@ -290,10 +308,13 @@ function validateSubmission(body) {
     });
     validateText(value.otroTipoCliente, 'otroTipoCliente', errors);
     validatePhone(value.telefono, errors);
+    validateOption(value.tipoProyecto, 'tipoProyecto', errors);
+    validateOption(value.inversion, 'inversion', errors);
+    validateOption(value.plazo, 'plazo', errors);
     validateText(value.tipoSolucion, 'tipoSolucion', errors, {
         invalidMessage: 'Ingresá una solución válida.'
     });
-    validateMessage(value.consulta, errors);
+    validateMessage(value.consulta, !value.tipoProyecto, errors);
 
     return { value, errors };
 }
@@ -323,6 +344,7 @@ function parseEmailList(value) {
 }
 
 module.exports = {
+    QUOTE_OPTIONS,
     hasValidationErrors,
     isValidEmailAddress,
     parseEmailList,

@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 
 const { buildEmail } = require('./email-template');
 const {
+    QUOTE_OPTIONS,
     hasValidationErrors,
     parseEmailList,
     sanitizeCommercialContext,
@@ -23,11 +24,50 @@ const validPayload = Object.freeze({
     consulta: 'Necesito cotizar una pantalla para exterior.'
 });
 
+// La consulta de la home: dice para qué es y la inversión, y puede no traer mensaje.
+const homePayload = Object.freeze({
+    nombre: 'Laura Gómez',
+    telefono: '11 4555-1234',
+    tipoProyecto: 'Local o empresa',
+    inversion: 'USD 15.000 a 50.000',
+    plazo: '',
+    consulta: ''
+});
+// Los campos que el formulario de la home exige; check-form.cjs comprueba que el marcado sea este.
+const HOME_REQUIRED = new Set(['nombre', 'telefono', 'tipoProyecto', 'inversion']);
+
 test('acepta y normaliza una consulta válida', () => {
     const result = validateSubmission(validPayload);
 
     assert.equal(hasValidationErrors(result.errors), false);
-    assert.deepEqual(result.value, validPayload);
+    assert.deepEqual(result.value, { ...validPayload, tipoProyecto: '', inversion: '', plazo: '' });
+});
+
+test('acepta la consulta de la home sin mensaje porque dice para qué es', () => {
+    const result = validateSubmission(homePayload);
+
+    assert.equal(hasValidationErrors(result.errors), false);
+    assert.equal(result.value.inversion, 'USD 15.000 a 50.000');
+    assert.equal(result.value.consulta, '');
+});
+
+test('sin para qué es, el mensaje sigue siendo obligatorio', () => {
+    for (const body of [{ ...validPayload, consulta: '' }, { ...homePayload, tipoProyecto: '' }]) {
+        assert.equal(validateSubmission(body).errors.consulta, 'La consulta es obligatoria.');
+    }
+    assert.match(validateSubmission({ ...homePayload, consulta: 'corta' }).errors.consulta, /entre 10 y 2000/);
+});
+
+test('acepta sólo las opciones de la lista para qué es, inversión y plazo', () => {
+    for (const [field, options] of Object.entries(QUOTE_OPTIONS)) {
+        for (const option of options) {
+            assert.equal(validateSubmission({ ...homePayload, [field]: option }).errors[field], undefined, `${field} ${option}`);
+        }
+        for (const other of ['x', options[0].toLowerCase(), `${options[0]} `.repeat(2), 'USD 1.000.000']) {
+            assert.equal(validateSubmission({ ...homePayload, [field]: other }).errors[field], 'Elegí una opción de la lista.', `${field} ${other}`);
+        }
+        assert.equal(validateSubmission({ ...homePayload, [field]: ['x'] }).errors[field], 'El valor ingresado no es válido.');
+    }
 });
 
 test('rechaza letras y cantidades inválidas de dígitos en el teléfono', () => {
@@ -120,6 +160,32 @@ test('el formulario y la Lambda aceptan los mismos valores reales', () => {
     }
 });
 
+/**
+ * El formulario de la home exige para qué es y la inversión, y deja opcional el mensaje. Lo que deja
+ * pasar, la Lambda lo acepta, y lo que frena por un campo vacío la Lambda también lo rechaza. Un valor
+ * fuera de la lista no sale de un selector: sólo llega en una solicitud armada a mano, y la Lambda lo
+ * rechaza (prueba de arriba).
+ */
+test('el formulario de la home y la Lambda coinciden en los campos obligatorios', () => {
+    const verdicts = body => {
+        const front = Object.keys(body).filter(field =>
+            frontendValidation.validateFieldValue(field, body[field], HOME_REQUIRED.has(field)) !== '');
+        return { front, back: Object.keys(validateSubmission(body).errors) };
+    };
+    for (const [field, options] of Object.entries(QUOTE_OPTIONS)) {
+        for (const option of options) {
+            const body = { ...homePayload, [field]: frontendValidation.normalizeFieldValue(field, option) };
+            assert.deepEqual(verdicts(body), { front: [], back: [] }, `${field} ${option}`);
+        }
+    }
+    assert.deepEqual(verdicts({ ...homePayload, consulta: 'Va en la vidriera, unos 3 x 2 m.' }), { front: [], back: [] });
+    assert.deepEqual(verdicts({ ...homePayload, consulta: 'corta' }), { front: ['consulta'], back: ['consulta'] });
+    // Sin para qué es el formulario no envía; la Lambda tampoco lo acepta, porque falta el mensaje.
+    const empty = verdicts({ ...homePayload, tipoProyecto: '' });
+    assert.deepEqual(empty.front, ['tipoProyecto']);
+    assert.notDeepEqual(empty.back, []);
+});
+
 test('el formulario manda la consulta con saltos de línea en vez de U+000B y U+000C', () => {
     assert.equal(
         frontendValidation.normalizeFieldValue('consulta', ' Pantalla\u000BMedida\u000CMarzo\r\nGracias '),
@@ -195,6 +261,26 @@ test('valida la solución y los límites del mensaje', () => {
 
     assert.match(result.errors.tipoSolucion, /solución válida/i);
     assert.match(result.errors.consulta, /entre 10 y 2000/i);
+});
+
+test('el correo muestra para qué es, la inversión y el plazo junto al nombre', () => {
+    const { value, errors } = validateSubmission({ ...homePayload, plazo: 'Este mes' });
+    assert.equal(hasValidationErrors(errors), false);
+    const email = buildEmail(value, new Date('2026-08-01T15:00:00Z'));
+
+    assert.match(email.text, /Nombre: Laura Gómez\nPara qué es: Local o empresa\nInversión estimada: USD 15\.000 a 50\.000\nPara cuándo: Este mes\n/);
+    assert.match(email.html, />Inversión estimada<\/td>[\s\S]*?>USD 15\.000 a 50\.000</);
+    // Sin mensaje no queda un recuadro de consulta vacío.
+    assert.doesNotMatch(email.html, />Consulta</);
+    assert.doesNotMatch(email.text, /Consulta:/);
+    assert.doesNotMatch(email.html, /undefined|null/);
+});
+
+test('el correo de las demás páginas no suma filas vacías', () => {
+    const email = buildEmail(validateSubmission(validPayload).value, new Date('2026-08-01T15:00:00Z'));
+
+    assert.doesNotMatch(email.html, /Para qué es|Inversión estimada|Para cuándo/);
+    assert.match(email.text, /Teléfono: \+54 9 11 5153-1530\n\nConsulta:\nNecesito cotizar/);
 });
 
 test('escapa los valores antes de incorporarlos al correo HTML', () => {

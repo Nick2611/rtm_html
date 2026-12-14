@@ -1,0 +1,5 @@
+{
+  "tipoProyecto": ["Local o empresa", "Eventos y shows", "Calle y rutas", "Otro proyecto"],
+  "inversion": ["Menos de USD 5.000", "USD 5.000 a 15.000", "USD 15.000 a 50.000", "Más de USD 50.000", "Todavía no lo sé"],
+  "plazo": ["Este mes", "En 1 a 3 meses", "Estoy averiguando"]
+}
