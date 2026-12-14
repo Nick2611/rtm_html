@@ -143,8 +143,11 @@ async function inspectScroll() {
         fail('WhatsApp tapa ' + label(node));
     }
     const visible = [[dock, pill]];
+    // Un control que se está desvaneciendo (Separar y Girar al bajar) no tapa nada: cuenta su opacidad
+    // efectiva, no sólo visibility, o el resultado depende de cuántos cuadros tardó la animación.
+    const opacity = node => node === document.documentElement ? 1 : +getComputedStyle(node).opacity * opacity(node.parentElement);
     for (const node of controls) {
-      if (getComputedStyle(node).visibility === 'hidden') continue;
+      if (getComputedStyle(node).visibility === 'hidden' || opacity(node) < .1) continue;
       const rect = node.getBoundingClientRect();
       if (!rect.width || !rect.height || rect.bottom <= 0 || rect.top >= innerHeight) continue;
       for (const [other, box] of visible) {
