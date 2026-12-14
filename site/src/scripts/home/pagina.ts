@@ -57,8 +57,7 @@ export function iniciarPagina(): void {
   function slide(delta: number) {
     current = (current + delta + projects.length) % projects.length;
     const card = projects[current];
-    rail.scrollTo({ left:card.offsetLeft - (rail.clientWidth - card.offsetWidth) / 2,
-      behavior:reduced.matches ? 'instant' : 'smooth' });
+    rail.scrollTo({ left:card.offsetLeft, behavior:reduced.matches ? 'instant' : 'smooth' });
   }
   $<HTMLButtonElement>('.prev').onclick = () => slide(-1);
   $<HTMLButtonElement>('.next').onclick = () => slide(1);

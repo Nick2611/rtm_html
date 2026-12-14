@@ -108,7 +108,11 @@ header nav {display:flex; align-items:center; gap:clamp(24px,3vw,58px); font-siz
   min-height:var(--page);
   padding-block:76px;
 }
-.intro {grid-row:1; padding-top:calc(var(--head) + 32px); padding-bottom:110px}
+.catalog {justify-content:flex-start; padding-top:clamp(40px,6svh,76px)}
+/* La portada mide lo que su texto más un margen ligado al alto: ese alto es el recorrido de la
+   pantalla 3D (pantalla.ts, travel). Con la portada de un alto de pantalla y el texto centrado, el
+   resto del alto quedaba vacío entre los botones y Productos: 697 px a 2000 × 1160. */
+.intro {grid-row:1; min-height:0; padding-top:calc(var(--head) + clamp(32px,14svh,180px)); padding-bottom:clamp(96px,14svh,180px)}
 /* El renglón más largo, "Pantallas LED para eventos,", mide 11,04em: el H1 llena la columna de 45 %. */
 h1 {font-size:calc(min(var(--max), 100vw - 2 * var(--edge)) * .45 / 11.4); letter-spacing:-.052em; line-height:.965; font-weight:610; white-space:nowrap}
 .intro p, .contact p {
@@ -211,21 +215,23 @@ dialog[open] {animation:open .35s var(--ease)}
 
 /* Instalaciones, alcance y contacto */
 #proyectos {--card:min(72vw,1150px); --gap:clamp(14px,2vw,32px); padding-top:5svh}
-#clientes {padding-top:clamp(56px,8vw,140px)}
+#clientes {padding-top:clamp(48px,6vw,96px)}
 .heading, .arrows, .rail span, .clients, .clients ul, .clients li {display:flex; align-items:center}
 .heading, .rail span {justify-content:space-between}
 .heading {margin-bottom:clamp(28px,4vw,68px)}
 .arrows {gap:10px}
 #current {margin-right:10px; font-size:.95rem; font-variant-numeric:tabular-nums; color:var(--gray)}
 .prev .icon, footer .circle .icon {transform:rotate(180deg)}
+/* La primera foto arranca en el borde de la columna de texto y la cinta sigue hasta el acceso a
+   WhatsApp. Centrada, quedaba corrida a la derecha del título en pantallas anchas. */
 .rail {
-  position:relative; margin-inline:var(--dock-space);
+  position:relative; margin-inline:calc((100% - min(var(--max), 100% - 2 * var(--edge))) / 2) var(--dock-space);
   display:grid; grid-auto-flow:column; gap:var(--gap); grid-auto-columns:var(--card);
-  padding:6px calc((100% - var(--card)) / 2 - var(--dock-space));
+  padding:6px 0;
   scroll-snap-type:x mandatory; overflow:auto hidden; scrollbar-width:none; overscroll-behavior-x:contain;
 }
 .rail::-webkit-scrollbar {display:none}
-.rail li {scroll-snap-align:center}
+.rail li {scroll-snap-align:start}
 .rail a {display:block; cursor:zoom-in}
 .rail img {width:100%; height:clamp(360px,41vw,67svh); object-fit:cover; border-radius:12px}
 .rail span {padding-top:16px; font-weight:540; font-size:1.14rem; letter-spacing:-.012em}
@@ -233,7 +239,7 @@ dialog[open] {animation:open .35s var(--ease)}
 #lightbox .close {display:flex; margin:0 0 8px auto}
 #lightbox img {max-width:92vw; max-height:min(86svh,100svh - 76px); object-fit:contain}
 .clients {
-  position:relative; width:min(100% - 2 * var(--dock-space),1750px); margin:0 auto clamp(56px,8vw,140px); overflow:hidden;
+  position:relative; width:min(100% - 2 * var(--dock-space),1750px); margin:0 auto clamp(48px,6vw,96px); overflow:hidden;
   cursor:pointer; user-select:none; -webkit-user-select:none;
 }
 .clients ul {flex:none; animation:logos 43.2s linear infinite}
@@ -244,7 +250,7 @@ dialog[open] {animation:open .35s var(--ease)}
 }
 .clients.paused ul {animation-play-state:paused}
 @keyframes logos {to {transform:translateX(-100%)}}
-.services, .contact {display:grid; grid-template-columns:1fr 45%; padding:clamp(72px,10vw,176px) 0; align-items:start}
+.services, .contact {display:grid; grid-template-columns:1fr 45%; padding:clamp(72px,8vw,128px) 0; align-items:start}
 .services h2 {font-size:min(5.05vw,5.25rem); position:sticky; top:24svh}
 .services ol {counter-reset:service}
 .services li {
@@ -327,7 +333,7 @@ footer address span {color:var(--gray); margin-top:10px}
 }
 @media (min-width:851px) and (max-height:649px) {
   :root {--head:60px; --page:max(400px,100svh)}
-  .intro {padding-block:calc(var(--head) + 16px) 14px}
+  .intro {min-height:var(--page); padding-block:calc(var(--head) + 16px) 14px}
   .intro p {margin-top:14px; font-size:1rem}
   .actions {margin-top:18px}
   .scene {width:min(99%,91svh); padding-top:44px}
