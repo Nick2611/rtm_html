@@ -32,7 +32,7 @@ Do not insert new bands between these sections without demonstrating that they a
 - Do not use scroll-triggered pop-ups, promotional modals, duplicate bars, or messages that follow the user.
 - Do not duplicate the carousel, client logos, testimonials, or benefits.
 - WhatsApp links must contain a short, contextual message.
-- Forms require only name, phone/WhatsApp, and need. All other fields remain optional and grouped.
+- Forms require only name, phone/WhatsApp, and need. On the home quote form, the required fields are name, phone/WhatsApp, project type, and estimated investment. All other fields remain optional and grouped.
 
 ## 4. Visual Language
 
