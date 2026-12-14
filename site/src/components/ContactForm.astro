@@ -1,3 +1,11 @@
+---
+/**
+ * El formulario de /js/contact-form.js. La home cambia el campo del mensaje por sus selectores (slot
+ * "detalle") y el texto del botón; las demás páginas lo usan tal cual.
+ */
+interface Props { submit?: string }
+const { submit = 'Pedir asesoramiento' } = Astro.props;
+---
         <form class="contact-form" id="contact-form" data-contact-form data-clarity-mask="true" novalidate>
           <p class="form-product-context" data-form-product-context hidden></p>
           <div class="form-field">
@@ -11,11 +19,13 @@
             <span class="field-hint">Usamos este número únicamente para responder tu consulta.</span>
             <span class="error-message" aria-live="polite">Ingresá un teléfono válido.</span>
           </div>
+          <slot name="detalle">
           <div class="form-field full">
             <label for="mensaje" class="req">¿Qué necesitás?</label>
             <textarea id="mensaje" name="consulta" placeholder="Por ejemplo: dónde se instalaría, tamaño aproximado y para cuándo lo necesitás." rows="5" minlength="10" maxlength="2000" required></textarea>
             <span class="error-message" aria-live="polite">Describí tu consulta.</span>
           </div>
+          </slot>
 
           <details class="form-optional">
             <summary>Agregar más detalles <span>(opcional)</span></summary>
@@ -53,7 +63,7 @@
           </details>
           <div class="form-actions">
             <button class="btn btn--primary" type="submit" id="submit-btn">
-              <span class="btn-text">Pedir asesoramiento</span>
+              <span class="btn-text">{submit}</span>
               <span class="btn-loading" style="display:none">Enviando...</span>
             </button>
           </div>
@@ -63,7 +73,7 @@
             <a href="/privacidad.html">Ver política de privacidad</a>
           </div>
         </form>
-<script is:inline src="/js/contact-form.js?v=20261213-form1" defer></script>
+<script is:inline src="/js/contact-form.js?v=20261213-form2" defer></script>
 <style>
 .contact-form { display: grid; gap: 24px; min-width: 0; }
 .form-field { display: grid; gap: 8px; }

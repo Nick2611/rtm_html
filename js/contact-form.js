@@ -530,6 +530,10 @@
       tipoCliente: getFormValue(formData, 'tipoCliente'),
       otroTipoCliente: getFormValue(formData, 'otroTipoCliente'),
       telefono: getFormValue(formData, 'telefono'),
+      // Los selectores del formulario de la home; las demás páginas los mandan vacíos.
+      tipoProyecto: getFormValue(formData, 'tipoProyecto'),
+      inversion: getFormValue(formData, 'inversion'),
+      plazo: getFormValue(formData, 'plazo'),
       tipoSolucion: getFormValue(formData, 'tipoSolucion'),
       consulta: getFormValue(formData, 'consulta')
     };
