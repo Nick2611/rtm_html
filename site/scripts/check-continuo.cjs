@@ -39,9 +39,10 @@ const COPY = {
   ],
   // [archivo de la foto, leyenda]
   captions:[
-    ['proyecto_6', 'Oficina. Dos pantallas a los lados de la entrada.'],
-    ['proyecto_14', 'Local. Pantalla de interior con la marca del lugar.'],
+    ['proyecto_2', 'Estación de servicio Shell. Pantalla sobre el surtidor.'],
+    ['proyecto_18', 'Local nocturno. Una línea de pantallas a lo largo de la pared.'],
     ['proyecto_15', 'Salón de eventos. Tres pantallas detrás de la mesa principal.'],
+    ['proyecto_6', 'Oficina. Dos pantallas a los lados de la entrada.'],
     ['proyecto_16', 'Local comercial. Pantalla de pared en el salón de ventas.'],
     ['proyecto_1', 'Campaña. Pantalla en el lateral de un camión.'],
     ['conjunto_6_1', 'Mostrador revestido con pantallas en dos caras.']
