@@ -30,8 +30,11 @@ const CONTEXT_LIMITS = Object.freeze({
 const CLICK_ID_NAMES = Object.freeze(['gclid', 'wbraid', 'gbraid']);
 const CLICK_ID_PATTERN = /^[A-Za-z0-9_-]+$/;
 
-const NAME_PATTERN = /^[\p{L}\p{M}][\p{L}\p{M}'’ -]*$/u;
-const PHONE_PATTERN = /^\+?[0-9][0-9 ()-]*$/;
+// Igual que js/contact-form.js: el punto es para "Ma. Laura" o "Pérez Jr.", y el paréntesis inicial para "(011) 4555-1234".
+const NAME_PATTERN = /^[\p{L}\p{M}][\p{L}\p{M}'’. -]*$/u;
+const PHONE_PATTERN = /^\+?[0-9(][0-9 ()-]*$/;
+// Saltos de línea en cualquiera de sus formas, incluidos U+000B y U+000C que pega PowerPoint.
+const LINE_BREAK_PATTERN = /\r\n?|[\u000B\u000C]/g;
 const CONTROL_CHARACTER_PATTERN = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/;
 const CONTEXT_CONTROL_CHARACTER_PATTERN = /[\u0000-\u001F\u007F]/g;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -47,7 +50,7 @@ function readText(source, field, errors, { collapseWhitespace = false } = {}) {
     }
 
     const trimmed = value.trim();
-    return collapseWhitespace ? trimmed.replace(/\s+/g, ' ') : trimmed.replace(/\r\n?/g, '\n');
+    return collapseWhitespace ? trimmed.replace(/\s+/g, ' ') : trimmed.replace(LINE_BREAK_PATTERN, '\n');
 }
 
 function validateName(value, field, required, errors) {
@@ -59,7 +62,7 @@ function validateName(value, field, required, errors) {
     }
 
     if (value.length < 2 || value.length > FIELD_LIMITS[field] || !NAME_PATTERN.test(value)) {
-        errors[field] = 'Usá entre 2 y 80 caracteres: letras, espacios, apóstrofes o guiones.';
+        errors[field] = 'Usá solo letras (mínimo 2).';
     }
 }
 
@@ -88,7 +91,7 @@ function validatePhone(value, errors) {
     const validFormat = value.length <= FIELD_LIMITS.telefono && PHONE_PATTERN.test(value);
 
     if (!validFormat || digitCount < 8 || digitCount > 15) {
-        errors.telefono = 'Ingresá un teléfono válido de entre 8 y 15 números.';
+        errors.telefono = 'Ingresá entre 8 y 15 números.';
     }
 }
 
@@ -105,7 +108,7 @@ function validateMessage(value, errors) {
         value.length > FIELD_LIMITS.consulta ||
         CONTROL_CHARACTER_PATTERN.test(value)
     ) {
-        errors.consulta = 'La consulta debe tener entre 10 y 2000 caracteres.';
+        errors.consulta = 'Usá entre 10 y 2000 caracteres.';
     }
 }
 

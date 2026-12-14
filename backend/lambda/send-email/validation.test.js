@@ -34,8 +34,47 @@ test('rechaza letras y cantidades inválidas de dígitos en el teléfono', () =>
     const withLetters = validateSubmission({ ...validPayload, telefono: 'once 5153 1530' });
     const tooShort = validateSubmission({ ...validPayload, telefono: '1234567' });
 
-    assert.match(withLetters.errors.telefono, /teléfono válido/i);
-    assert.match(tooShort.errors.telefono, /teléfono válido/i);
+    assert.match(withLetters.errors.telefono, /entre 8 y 15 números/);
+    assert.match(tooShort.errors.telefono, /entre 8 y 15 números/);
+});
+
+test('acepta teléfonos con el código de área entre paréntesis', () => {
+    for (const telefono of ['(011) 4555-1234', '(11) 4555-1234', '+54 (11) 4555-1234']) {
+        assert.equal(validateSubmission({ ...validPayload, telefono }).errors.telefono, undefined, telefono);
+    }
+    for (const telefono of [')011 4555-1234', '-11 4555-1234', '(011) 455']) {
+        assert.match(validateSubmission({ ...validPayload, telefono }).errors.telefono, /entre 8 y 15 números/, telefono);
+    }
+});
+
+test('acepta nombres y apellidos abreviados con punto', () => {
+    for (const nombre of ['Ma. Laura', 'Juan C. Pérez', 'Pérez Jr.']) {
+        const { errors } = validateSubmission({ ...validPayload, nombre, apellido: nombre });
+        assert.equal(errors.nombre, undefined, nombre);
+        assert.equal(errors.apellido, undefined, nombre);
+    }
+    assert.match(validateSubmission({ ...validPayload, nombre: '.Laura' }).errors.nombre, /solo letras/);
+});
+
+test('trata el espacio duro de un nombre como un espacio', () => {
+    const { value, errors } = validateSubmission({ ...validPayload, nombre: 'María\u00A0José' });
+
+    assert.equal(errors.nombre, undefined);
+    assert.equal(value.nombre, 'María José');
+});
+
+test('convierte en saltos de línea los U+000B y U+000C que pega PowerPoint', () => {
+    const { value, errors } = validateSubmission({
+        ...validPayload,
+        consulta: 'Pantalla para vidriera\u000BMedida: 3 x 2 m\u000CPara marzo\r\nGracias'
+    });
+
+    assert.equal(errors.consulta, undefined);
+    assert.equal(value.consulta, 'Pantalla para vidriera\nMedida: 3 x 2 m\nPara marzo\nGracias');
+    assert.match(
+        validateSubmission({ ...validPayload, consulta: 'Pantalla para\u0001 vidriera' }).errors.consulta,
+        /entre 10 y 2000/
+    );
 });
 
 test('el frontend elimina letras del teléfono y conserva formatos permitidos', () => {
@@ -44,7 +83,7 @@ test('el frontend elimina letras del teléfono y conserva formatos permitidos', 
         '+54 11 5153-1530'
     );
     assert.equal(frontendValidation.validatePhone('+54 9 11 5153-1530'), '');
-    assert.match(frontendValidation.validatePhone('11 teléfono'), /teléfono válido/i);
+    assert.match(frontendValidation.validatePhone('11 teléfono'), /8 y 15 números/);
 });
 
 test('rechaza tipos no string sin producir una excepción', () => {
