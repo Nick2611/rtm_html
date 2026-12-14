@@ -486,13 +486,18 @@ footer address span {color:var(--gray); margin-top:10px}
   .tools button {gap:4px}
   .services li {grid-template-columns:1.6rem minmax(0,1fr)}
 }
-/* En em, el ancho sigue a la letra del navegador: 280 px con 16 px, 420 px con 24 px. Ahí Ver producto
-   pasa debajo del texto y las palabras largas se cortan con guion; la fila ya no se desborda. */
+/* En el teléfono Ver producto pasa debajo del texto: la frase de 17 px usa el ancho de la fila. En em, el
+   corte sigue a la letra del navegador: 480 px con 16 px, 720 px con 24 px. La columna auto queda vacía. */
+@media (max-width:30em) {
+  .line {row-gap:2px}
+  .line img {grid-row:span 2}
+  .line>span:last-child {grid-column:2 / -1; justify-content:flex-start}
+}
+/* 280 px con 16 px, 420 px con 24 px: las palabras largas se cortan con guion y la fila no se desborda. */
 @media (max-width:17.5em) {
-  .line {grid-template-columns:54px minmax(0,1fr); row-gap:2px}
-  .line img {grid-row:span 2; height:54px}
+  .line {grid-template-columns:54px minmax(0,1fr)}
+  .line img {height:54px}
   .line>span:not(:last-child) {hyphens:auto; overflow-wrap:anywhere}
-  .line>span:last-child {grid-column:2; justify-content:flex-start}
 }
 @media (max-height:680px) and (max-width:850px) {
   .intro {padding:calc(var(--head) + 1.5svh) 0 3.6svh}
