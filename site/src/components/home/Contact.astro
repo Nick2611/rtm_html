@@ -1,0 +1,20 @@
+---
+/**
+ * CONTRATO: la sección es #cotizar (sitelink de Ads). El formulario es ContactForm.astro con
+ * /js/contact-form.js, sincronizado con backend/lambda/send-email; home.css le da el
+ * aspecto del prototipo con el prefijo #cotizar.
+ */
+import ContactForm from '../ContactForm.astro';
+
+interface Props { title: string; lead: string }
+const { title, lead } = Astro.props;
+// La última palabra del título va en su propia línea: "Cotizá tu / pantalla."
+const words = title.split(' ');
+---
+<section class="wrap contact" id="cotizar" aria-labelledby="contacto">
+  <div>
+    <h2 id="contacto">{words.slice(0, -1).join(' ')}<br>{words.at(-1)}<span>.</span></h2>
+    <p>{lead}</p>
+  </div>
+  <ContactForm />
+</section>

@@ -1,26 +1,22 @@
 ---
 /**
- * Landing de Pantallas LED: el prototipo Continuo v7. Una pantalla modular en 3D se desarma con el
- * scroll hasta dejar un panel junto a Modelos (scripts/pantallas-led/pantalla.ts); pagina.ts maneja
- * el menú, las fichas, el carrusel y los logos.
+ * Landing de Pantallas LED (propuesta A). Página propia, fuera de [slug].astro.
  * CONTRATO (Google Ads y tracking): title, description, canonical y og salen de data/pantallas-led.ts;
  * anclas #modelos-title #proceso-title #cotizar; cada CTA lleva data-conversion,
  * data-conversion-placement y data-context="pantallas-led". Base.astro pone el head y el tracking.
- * La prueba de regresión es site/scripts/check-continuo.cjs.
  */
 import '../../styles/pantallas-led.css';
 import Base from '../../layouts/Base.astro';
 import Sprite from '../../components/pantallas-led/Sprite.astro';
 import Header from '../../components/pantallas-led/Header.astro';
 import Hero from '../../components/pantallas-led/Hero.astro';
-import Models from '../../components/pantallas-led/Models.astro';
+import Casos from '../../components/pantallas-led/Casos.astro';
+import Catalog from '../../components/pantallas-led/Catalog.astro';
 import Installations from '../../components/pantallas-led/Installations.astro';
 import Services from '../../components/pantallas-led/Services.astro';
 import Contact from '../../components/pantallas-led/Contact.astro';
 import Footer from '../../components/pantallas-led/Footer.astro';
-import Dock from '../../components/pantallas-led/Dock.astro';
-import Sheet from '../../components/pantallas-led/Sheet.astro';
-import Lightbox from '../../components/pantallas-led/Lightbox.astro';
+import QuickWhatsApp from '../../components/pantallas-led/QuickWhatsApp.astro';
 import l from '../../data/pantallas-led';
 
 const path = `/productos/${l.slug}.html`;
@@ -32,35 +28,22 @@ const context = l.slug;
   path={path}
   ogImage={l.seo.ogImage}
   trackingVersion={l.trackingVersion}
-  viewport="width=device-width, initial-scale=1, viewport-fit=cover"
-  themeColor={{ light: '#f8f8f7', dark: '#141416' }}
   breadcrumb={[
     { name: 'Inicio', path: '/' },
     { name: 'Productos', path: '/productos.html' },
     { name: l.product, path },
   ]}
 >
-  <noscript><style is:inline>#menu, .arrows {display:none!important}</style></noscript>
   <Sprite />
   <Header context={context} advice={l.wa.advice} current={path} />
   <main id="contenido" tabindex="-1">
-    <div class="story wrap">
-      <Hero context={context} h1={l.hero.h1} quote={l.wa.quote} />
-      <Models title={l.models.title} />
-    </div>
+    <Hero context={context} h1={l.hero.h1} quote={l.wa.quote} />
+    <Casos context={context} />
+    <Catalog context={context} quote={l.wa.quote} />
     <Installations />
     <Services steps={l.process.steps} />
-    <Contact title={l.closing.title} lead={l.closing.lead} />
+    <Contact context={context} title={l.closing.title} lead={l.closing.lead} quote={l.wa.quote} />
   </main>
-  <Footer context={context} />
-  <Dock context={context} advice={l.wa.advice} />
-  <Sheet context={context} quote={l.wa.quote} />
-  <Lightbox />
-  <script>
-    import { iniciarPantalla } from '../../scripts/pantallas-led/pantalla';
-    import { iniciarPagina } from '../../scripts/pantallas-led/pagina';
-
-    iniciarPantalla();
-    iniciarPagina();
-  </script>
+  <Footer context={context} advice={l.wa.advice} />
+  <QuickWhatsApp context={context} advice={l.wa.advice} />
 </Base>

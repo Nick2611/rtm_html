@@ -69,6 +69,6 @@ export const modelos: Modelo[] = category.subcategories.flatMap(sub => sub.model
     refresco: m.specs.frecuenciaDeRefresco,
     panel: m.specs.tamañoDelPanel,
     fotos: paths.map((p, i) => ({ src: image(p), alt: extra.alts[i] })),
-    consulta: `Hola, quiero cotizar el modelo ${m.name} para ${uso[sub.slug].toLowerCase()}.`,
+    consulta: `Hola, quiero cotizar el modelo ${m.name}.`,
   };
 }));

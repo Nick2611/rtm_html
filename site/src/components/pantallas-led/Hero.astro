@@ -1,58 +1,58 @@
 ---
 /**
- * Portada y pantalla modular en 3D (scripts/pantallas-led/pantalla.ts). Las dos piezas viven en la
- * grilla .story de la página junto a Modelos: la pantalla queda fija al costado mientras se
- * desarma hasta dejar un gabinete junto al catálogo.
- * CONTRATO: el H1 sale de los datos. "Pedir cotización" es whatsapp_click|landing_hero y
- * "Ver modelos" es content_cta_click|landing_hero_catalogo.
+ * Hero: H1, una frase, dos acciones y la pantalla modular que gira (scripts/pantallas-led/pared.ts).
+ * Los seis paneles salen del servidor; las texturas pasan por astro:assets y llegan como variables.
+ * CONTRATO: whatsapp_click|landing_hero y content_cta_click|landing_hero_catalogo (→ #modelos-title).
  */
+import { getImage } from 'astro:assets';
 import Icon from './Icon.astro';
+import WhatsApp from './WhatsApp.astro';
 import { wa } from '../../data/site';
+import { image } from '../../lib/landing';
 
 interface Props { context: string; h1: string[]; quote: string }
 const { context, h1, quote } = Astro.props;
+
+const texture = async (path: string) => `url(${(await getImage({ src: image(path), format: 'webp' })).src})`;
+const textures = [
+  `--tex-front:${await texture('imagenes_productos/pantallas_led/outdoor/VP960.webp')}`,
+  `--tex-rear:${await texture('imagenes_productos/pantallas_led/indoor/ri640/ri640-3.webp')}`,
+  `--tex-edge:${await texture('imagenes_productos/pantallas_led/indoor/ri640/ri640-4.webp')}`,
+  `--tex-cap:${await texture('imagenes_productos/pantallas_led/indoor/ri640/ri640-2.webp')}`,
+].join(';');
+const tiles = [0, 1].flatMap(y => [0, 1, 2].map(x => ({ x, y })));
 ---
-<section class="chapter intro" aria-labelledby="title">
-  <div class="eyebrow"><span class="pixels" aria-hidden="true"></span>Fabricación nacional</div>
-  <h1 id="title">{h1.join(' ')}</h1>
-  <p>Fabricamos e instalamos pantallas para interior y exterior en toda la Argentina.</p>
-  <div class="actions">
-    <a class="button" href={wa(quote)} target="_blank" rel="noopener noreferrer"
-       data-conversion="whatsapp_click" data-conversion-placement="landing_hero" data-context={context}>Pedir cotización<span class="sr"> por WhatsApp</span> <Icon name="away" /></a>
-    <a class="text-link" href="#modelos"
-       data-conversion="content_cta_click" data-conversion-placement="landing_hero_catalogo" data-context={context}>Ver modelos <Icon name="down" /></a>
+<section class="hero limit" aria-labelledby="title">
+  <div class="intro">
+    <h1 id="title">{h1[0]} <span>{h1[1]}</span></h1>
+    <p>Fabricamos e instalamos pantallas a medida para interior y exterior en toda la Argentina.</p>
+    <div class="actions">
+      <a class="primary" href={wa(quote)} target="_blank" rel="noopener noreferrer"
+         data-conversion="whatsapp_click" data-conversion-placement="landing_hero" data-context={context}><WhatsApp /><span>Cotizar por WhatsApp</span></a>
+      <a class="plain" href="#modelos-title"
+         data-conversion="content_cta_click" data-conversion-placement="landing_hero_catalogo" data-context={context}>Ver modelos <Icon name="down" /></a>
+    </div>
   </div>
+  <figure aria-label="Demostración de una pantalla modular" class="demo">
+    <div class="stage expanded" role="slider" tabindex="0" aria-label="Girar la pantalla. Tocala o presioná Enter para unir o separar los paneles." aria-valuemin="0" aria-valuemax="359" aria-valuenow="0" aria-valuetext="Frente" style={textures}>
+      <div class="shadow"></div>
+      <div class="rotor"><div class="screen" aria-hidden="true">
+        {tiles.map(({ x, y }) => (
+          <div class="tile" style={`--x:${x};--y:${y}`}><div class="face"><div class="peak"></div></div><div class="rear"></div><div class="edge side"></div><div class="edge side left"></div><div class="edge cap"></div><div class="edge cap base"></div></div>
+        ))}
+      </div></div>
+    </div>
+    <figcaption>
+      <p id="view-state" class="sr" role="status">Frente de una pantalla de seis paneles separados con la imagen de una montaña.</p>
+      <div class="controls">
+        <button type="button" id="separate"><Icon name="split" /><span>Unir paneles</span></button>
+        <button type="button" id="turn-btn"><Icon name="turn" /><span>Girar</span></button>
+      </div>
+    </figcaption>
+  </figure>
 </section>
 
-<div class="track">
-  <figure class="demo" aria-label="Pantalla LED modular en 3D">
-    <div class="scene">
-      <div class="stage" title="Mantené presionado para pausar o reanudar" role="slider" tabindex="0" aria-keyshortcuts="P" aria-describedby="motion-help" aria-label="Girar pantalla. Arrastrá o usá las flechas. Tocá o presioná Enter para unir y separar los paneles." aria-valuemin="0" aria-valuemax="359" aria-valuenow="0" aria-valuetext="Frente">
-        <div class="shadow" aria-hidden="true"></div>
-        <div class="flight">
-          <div class="camera">
-            <div class="wall" aria-hidden="true">
-              <noscript><img class="fallback" src="/imagenes_productos/pantallas_led/outdoor/VP960.webp" alt="Panel LED con una montaña nevada"></noscript>
-            </div>
-          </div>
-        </div>
-      </div>
-      <template id="tile">
-        <div class="panel">
-          <div class="cabinet">
-            <div class="front"><canvas></canvas></div>
-            <div class="rear"></div>
-            <div class="edge left"></div><div class="edge right"></div>
-            <div class="cap top"></div><div class="cap bottom"></div>
-          </div>
-        </div>
-      </template>
-      <div class="tools" hidden>
-        <button id="join" type="button"><Icon name="split" /> <span>Separar</span></button>
-        <button id="turn" type="button"><Icon name="turn" /> Girar</button>
-      </div>
-      <p class="sr" id="motion-help">Mantené presionado el panel o usá la tecla P para pausar o reanudar la animación.</p>
-      <p id="view" class="sr" role="status"></p>
-    </div>
-  </figure>
-</div>
+<script>
+  import { iniciarPared } from '../../scripts/pantallas-led/pared';
+  iniciarPared(document.querySelector<HTMLElement>('.stage')!);
+</script>

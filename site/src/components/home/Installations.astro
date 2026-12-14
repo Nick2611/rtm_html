@@ -1,0 +1,42 @@
+---
+/**
+ * Instalaciones: carrusel de fotos reales (cada una se amplía en Lightbox.astro) y la única cinta
+ * de logos de clientes. La cinta va duplicada para girar sin corte; la copia es aria-hidden.
+ */
+import { Image, getImage } from 'astro:assets';
+import Icon from './Icon.astro';
+import { clientes } from '../../data/home/clientes';
+import { instalaciones } from '../../data/home/instalaciones';
+
+const fotos = await Promise.all(instalaciones.map(async i => ({
+  ...i,
+  full: (await getImage({ src: i.src, width: Math.min(i.src.width, 1600), format: 'webp' })).src,
+})));
+const pad = (n: number) => String(n).padStart(2, '0');
+---
+<section id="proyectos" aria-labelledby="projects-title">
+  <div class="heading wrap">
+    <h2 id="projects-title">Instalaciones<span>.</span></h2>
+    <div class="arrows">
+      <span id="current" aria-live="polite">01 / {pad(fotos.length)}</span>
+      <button type="button" class="prev circle" aria-label="Instalación anterior"><Icon name="arrow" /></button>
+      <button type="button" class="next circle" aria-label="Instalación siguiente"><Icon name="arrow" /></button>
+    </div>
+  </div>
+  <ul class="rail" tabindex="0" aria-label="Fotos de instalaciones">
+    {fotos.map(f => (
+      <li><a href={f.full}>
+        <Image src={f.src} alt={f.alt} widths={[480, 800, 1200, 1600]} sizes="(max-width: 850px) 90vw, min(72vw, 1150px)" loading="lazy" />
+        <span>{f.titulo} <Icon name="expand" /></span>
+      </a></li>
+    ))}
+  </ul>
+  <span id="logo-help" class="sr">Tocá los logos o presioná Enter para pausar o reanudar el movimiento.</span>
+  <div class="clients" aria-label="Clientes de RTM" role="group" tabindex="0" aria-describedby="logo-help">
+    {[false, true].map(copy => (
+      <ul aria-hidden={copy ? 'true' : undefined}>
+        {clientes.map(c => <li><Image src={c.src} alt={c.alt} width={120} densities={[1, 2]} loading="lazy" /></li>)}
+      </ul>
+    ))}
+  </div>
+</section>

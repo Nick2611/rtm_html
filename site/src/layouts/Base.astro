@@ -11,7 +11,7 @@ interface Props {
   /** Datos estructurados extra. CONTRATO SEO (check D2): la home lleva Organization + WebSite y
    *  el catálogo Organization, igual que producción. */
   jsonLd?: Record<string, unknown>[];
-  /** La landing de Pantallas LED maneja las áreas seguras (viewport-fit=cover) y sigue el tema del sistema. */
+  /** La home maneja las áreas seguras (viewport-fit=cover) y sigue el tema del sistema. */
   viewport?: string;
   themeColor?: string | { light: string; dark: string };
 }

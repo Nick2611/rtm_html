@@ -8,10 +8,10 @@ import { getImage } from 'astro:assets';
 import Icon from './Icon.astro';
 import { wa } from '../../data/site';
 import { modelos } from '../../data/pantallas-led/modelos';
-import type { Ficha } from '../../scripts/pantallas-led/pagina';
+import type { Ficha } from '../../scripts/home/pagina';
 
-interface Props { context: string; quote: string }
-const { context, quote } = Astro.props;
+interface Props { quote: string }
+const { quote } = Astro.props;
 
 const fichas: Ficha[] = await Promise.all(modelos.map(async m => ({
   name: m.name,
@@ -51,7 +51,7 @@ const json = JSON.stringify(fichas).replace(/</g, '\\u003c');
         <div><dt>Panel</dt><dd id="size"></dd></div>
       </dl>
       <a class="button" id="quote-model" href={wa(quote)} target="_blank" rel="noopener noreferrer"
-         data-conversion="whatsapp_click" data-conversion-placement="landing_modelos" data-context={context}><Icon name="whatsapp" /> Cotizar <span></span></a>
+         data-conversion="whatsapp_click" data-context="home"><Icon name="whatsapp" /> Cotizar <span></span></a>
     </div>
   </div>
   <script type="application/json" id="sheet-data" set:html={json} />

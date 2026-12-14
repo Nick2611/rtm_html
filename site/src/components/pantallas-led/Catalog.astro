@@ -1,0 +1,94 @@
+---
+/**
+ * Catálogo plegado con las fichas de los seis modelos.
+ * CONTRATO: el h2 lleva id="modelos-title" (ancla del hero y del menú). modelos-indoor y
+ * modelos-outdoor son las anclas que usa el menú del resto del sitio: van dentro del h2 para que el
+ * navegador baje al título, y el script aplica el filtro. "Cotizar" de la ficha es
+ * whatsapp_click|landing_modelos.
+ */
+import { Image, getImage } from 'astro:assets';
+import Icon from './Icon.astro';
+import WhatsApp from './WhatsApp.astro';
+import { wa } from '../../data/site';
+import { modelos } from '../../data/pantallas-led/modelos';
+import { jsonScript } from '../../lib/visor';
+import type { FichaData } from '../../scripts/pantallas-led/catalogo';
+
+interface Props { context: string; quote: string }
+const { context, quote } = Astro.props;
+
+// Fila: rango corto, con "a" como el paso de píxel (sin guiones largos). Ficha: el dato completo.
+const rango = (pitch: string) => { const p = pitch.split(' / '); return `${p[0]} a ${p.at(-1)}`; };
+const panelCorto = (panel: string) => { const [a, b] = panel.match(/\d+/g)!; return `${a} × ${b} mm`; };
+
+const fichas: FichaData[] = await Promise.all(modelos.map(async m => ({
+  name: m.name, uso: m.uso, description: m.description,
+  step: m.pitch.replaceAll(' / ', ' · '), light: m.brillo, refresh: m.refresco, size: m.panel.replaceAll(' x ', ' × '),
+  quote: wa(m.consulta),
+  fotos: await Promise.all(m.fotos.map(async f => {
+    const [full, thumb] = await Promise.all([
+      getImage({ src: f.src, width: Math.min(f.src.width, 960), format: 'webp' }),
+      getImage({ src: f.src, width: 96, format: 'webp' }),
+    ]);
+    return { src: full.src, w: Number(full.attributes.width), h: Number(full.attributes.height), alt: f.alt, thumb: thumb.src };
+  })),
+})));
+---
+<section id="modelos" class="catalog light" aria-label="Fichas técnicas">
+  <div class="limit">
+    <details class="details-main"><summary>Ver los {modelos.length} modelos y sus fichas técnicas <Icon name="more" /></summary>
+      <div class="heading">
+        <h2 id="modelos-title"><span id="modelos-indoor"></span><span id="modelos-outdoor"></span>Catálogo</h2>
+        <div class="filters" role="group" aria-label="Filtrar por uso">
+          <button type="button" aria-pressed="true" data-uso="">Todos</button><button type="button" aria-pressed="false" data-uso="Interior">Interior</button><button type="button" aria-pressed="false" data-uso="Exterior">Exterior</button>
+        </div>
+        <p class="sr" id="filter-state" role="status"></p>
+      </div>
+      <div class="columns" aria-hidden="true"><span>Serie</span><span>Paso de píxel</span><span>Brillo</span><span>Panel</span></div>
+      <ul id="list">
+        {modelos.map((m, i) => (
+          <li data-uso={m.uso}>
+            <button type="button" class="modelo" data-index={i} aria-haspopup="dialog">
+              <span class="pic"><Image src={m.fotos[0].src} alt="" widths={[160, 320]} sizes="(max-width: 800px) 24vw, 12vw" /></span>
+              <span class="ref"><strong>{m.name}</strong><span>{m.uso}</span></span>
+              <span class="pitch"><span class="sr">Paso de píxel </span>{rango(m.pitch)}</span>
+              <span class="luz"><span class="sr">Brillo </span>{m.brillo.replace(' - ', ' a ')}</span>
+              <span class="tam"><span class="sr">Panel </span>{panelCorto(m.panel)}</span>
+              <span class="open"><span>Ver ficha</span><Icon name="more" /></span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <details>
+        <summary>¿Qué es el paso de píxel y cómo se elige? <Icon name="more" /></summary>
+        <p>Es la distancia entre dos píxeles. Por ejemplo, P2 indica 2 mm. Cuanto más cerca se mira la pantalla, menor suele ser la distancia que conviene dejar entre píxeles. Para cotizar, contanos desde dónde se va a mirar.</p>
+      </details>
+    </details>
+  </div>
+  <script type="application/json" data-fichas set:html={jsonScript(fichas)} />
+</section>
+
+<dialog id="sheet" aria-labelledby="model-name">
+  <div class="sheet-shell">
+    <div class="bar"><span id="use"></span><div class="handle" aria-hidden="true"></div><button type="button" data-close autofocus aria-label="Cerrar ficha"><Icon name="close" /></button></div>
+    <div class="sheet-main">
+      <div class="gallery">
+        <ul class="strip" tabindex="0" aria-label="Imágenes de producto. Usá las flechas para cambiar de foto."></ul>
+        <div class="thumbs" role="group" aria-label="Elegir imagen"></div>
+        <p class="sr" role="status" id="image-state"></p>
+      </div>
+      <div class="specs">
+        <h2 id="model-name"></h2>
+        <p id="description"></p>
+        <dl><div><dt>Paso de píxel</dt><dd id="step"></dd></div><div><dt>Brillo</dt><dd id="light"></dd></div><div><dt>Refresco</dt><dd id="refresh"></dd></div><div><dt>Panel</dt><dd id="size"></dd></div></dl>
+      </div>
+    </div>
+    <div class="sheet-bottom"><a class="primary" id="quote" href={wa(quote)} target="_blank" rel="noopener noreferrer" data-conversion="whatsapp_click" data-conversion-placement="landing_modelos" data-context={context}><WhatsApp /><span>Cotizar</span></a></div>
+  </div>
+</dialog>
+
+<script>
+  import { iniciarCatalogo } from '../../scripts/pantallas-led/catalogo';
+
+  iniciarCatalogo(document.getElementById('modelos')!, document.getElementById('sheet') as HTMLDialogElement);
+</script>

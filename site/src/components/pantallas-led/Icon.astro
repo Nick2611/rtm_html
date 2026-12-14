@@ -1,7 +1,5 @@
 ---
-type Name = 'chevron' | 'away' | 'down' | 'arrow' | 'more' | 'close' | 'expand' | 'turn' | 'split' | 'bars' | 'whatsapp';
+type Name = 'chevron' | 'away' | 'down' | 'arrow' | 'more' | 'close' | 'expand' | 'turn' | 'split' | 'bars';
 const { name } = Astro.props as { name: Name };
-// El símbolo del giro no puede llamarse "turn": ese id es el del botón Girar.
-const symbol = name === 'turn' ? 'turn-icon' : name;
 ---
-<svg aria-hidden="true" class={`icon i-${name}`}><use href={`#${symbol}`} /></svg>
+<svg class="icon" width="24" height="24" aria-hidden="true"><use href={`#${name}`} /></svg>
