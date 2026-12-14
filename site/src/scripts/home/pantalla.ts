@@ -57,7 +57,8 @@ export function iniciarPantalla(): void {
   const detail = tile(sample, 0, 0);
   sample.hidden = tools.hidden = false;
 
-  // Función flecha: conserva el ctx ya comprobado.
+  // Dibuja la señal del instante t en surface; show() la copia a los frentes. Función flecha: conserva el
+  // ctx ya comprobado.
   const paint = (t: number) => {
     const a = Math.sin(t);
     const b = Math.cos(t * .83);
@@ -86,8 +87,13 @@ export function iniciarPantalla(): void {
       }
     }
     ctx.globalCompositeOperation = 'source-over';
+  };
+  // Cada gabinete copia su parte de la señal y el que viaja se acerca con el scroll. Con la animación en
+  // pausa la señal queda quieta, pero el acercamiento sigue al scroll.
+  let shownZoom = -1;
+  function show(closeUp: number, withDetail: boolean) {
+    shownZoom = closeUp;
     if (!arrived) {
-      const closeUp = ease(.46, .78, progress);
       for (const tile of tiles) {
         if (tile !== hero && closeUp === 1) continue;
         const zoom = tile === hero ? closeUp : 0;
@@ -97,16 +103,23 @@ export function iniciarPantalla(): void {
         tile.face.drawImage(surface, x, y, size, size, 0, 0, 240, 240);
       }
     }
-    if (sampleVisible || !t) detail.face.drawImage(surface, 120, 0, 480, 480, 0, 0, 240, 240);
-  };
+    if (withDetail) detail.face.drawImage(surface, 120, 0, 480, 480, 0, 0, 240, 240);
+  }
 
   const saveData = !!(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
   let paused = motion.matches || saveData;
   let spread = false;
-  function toggleMotion() {
-    paused = !paused;
+  // El aviso acompaña cada cambio, venga de la persona, del sistema o del presupuesto de cuadros.
+  function setPaused(next: boolean) {
+    paused = next;
     $('#view').textContent = paused ? 'Animación en pausa' : 'Animación en movimiento';
     wake();
+  }
+  // Quien pausa o reanuda a mano decide: el presupuesto de cuadros deja de intervenir.
+  let budget = true;
+  function toggleMotion() {
+    budget = false;
+    setPaused(!paused);
   }
   function separate() {
     spread = !spread;
@@ -171,7 +184,7 @@ export function iniciarPantalla(): void {
   const intro = $('.intro');
   let layout: Layout, time = saveData ? 2 : 0, lastFrame = 0, frame = 0;
   let inView = true, sampleVisible = false, arrived = false, ready = false, solo = false, toolsHidden = false;
-  let progress = 0, gap = 0, mouseX = 0, mouseY = 0, pan = 0, tilt = 0;
+  let progress = 0, gap = 0, mouseX = 0, mouseY = 0, pan = 0, tilt = 0, slow = 0;
 
   // Se leen las dos posiciones sólo cuando cambia el diseño. El scroll no recalcula geometría.
   function measure() {
@@ -293,7 +306,19 @@ export function iniciarPantalla(): void {
     cabinet.style.transform = 'rotateY(' + model.angle + 'deg)';
     const active = !paused && ((inView && !arrived && (progress < 1 || !wall.classList.contains('flipped'))) ||
       (sampleVisible && !sample.classList.contains('flipped')));
-    if (active) paint(time * .9);
+    const closeUp = ease(.46, .78, progress);
+    if (active) {
+      const start = performance.now();
+      paint(time * .9);
+      show(closeUp, sampleVisible);
+      // Sin GPU y con una CPU lenta, dibujar la señal tarda decenas de ms y traba la página. Tras 8
+      // cuadros seguidos de más de 12 ms queda quieta en el último; el scroll, Girar y la tecla P siguen.
+      slow = performance.now() - start > 12 ? slow + 1 : 0;
+      if (budget && slow >= 8) {
+        budget = false;
+        setPaused(true);
+      }
+    } else if (closeUp !== shownZoom) show(closeUp, false);
     if (active || progress !== target || gap !== +spread || screen.angle !== screen.target || model.angle !== model.target) wake();
   }
   stage.addEventListener('pointermove', e => {
@@ -303,7 +328,7 @@ export function iniciarPantalla(): void {
     mouseY = 2 * (e.clientY - box.top) / box.height - 1;
   });
   stage.addEventListener('pointerleave', () => { mouseX = mouseY = 0; });
-  motion.addEventListener('change', () => { paused = motion.matches; wake(); });
+  motion.addEventListener('change', () => setPaused(motion.matches));
   // Al salir el foco, pose() vuelve a ocultar lo que el scroll ya pasó.
   $('.scene').addEventListener('focusout', wake);
   function syncMotion() {
@@ -324,6 +349,7 @@ export function iniciarPantalla(): void {
     wake();
   }).observe(sample);
   paint(0);
+  show(0, true);
   measure();
   const resize = new ResizeObserver(measure);
   for (const part of [intro, stage, sample, chapter, dock]) resize.observe(part);
