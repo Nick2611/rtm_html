@@ -1,25 +1,23 @@
 ---
 /**
  * Portada y pantalla modular en 3D (scripts/home/pantalla.ts). Las dos piezas viven en la
- * grilla .story de la página junto a Productos: la pantalla queda fija al costado mientras se
- * desarma hasta dejar un gabinete junto a la lista.
- * CONTRATO: "Pedir cotización" es whatsapp_hero con data-context="home" y el enlace secundario es
- * catalog_hero, sin contexto, como en producción.
+ * grilla .story de la página junto a "Según tu negocio": la pantalla queda fija al costado mientras
+ * se desarma hasta dejar un gabinete junto a la lista.
+ * CONTRATO: "Cotizar mi proyecto" lleva al formulario, form_hero con data-context="home" (GA4:
+ * form_cta_click, placement hero). "Ver proyectos" es projects_hero, sin contexto.
  */
 import Icon from './Icon.astro';
-import { wa } from '../../data/site';
 
 // h1: una entrada por renglón. El punto rojo lo pone el CSS.
-interface Props { h1: string[]; quote: string }
-const { h1, quote } = Astro.props;
+interface Props { h1: string[]; lead: string }
+const { h1, lead } = Astro.props;
 ---
 <section class="chapter intro" aria-labelledby="title">
   <h1 id="title">{h1.map((line, i) => <>{i > 0 && <br />}{line}</>)}</h1>
-  <p>Venta, instalación y servicio técnico en toda la Argentina.</p>
+  <p>{lead}</p>
   <div class="actions">
-    <a class="button" href={wa(quote)} target="_blank" rel="noopener noreferrer"
-       data-conversion="whatsapp_hero" data-context="home">Pedir cotización<span class="sr"> por WhatsApp</span> <Icon name="away" /></a>
-    <a class="text-link" href="#productos" data-conversion="catalog_hero">Ver productos <Icon name="down" /></a>
+    <a class="button" href="#cotizar" data-conversion="form_hero" data-context="home">Cotizar mi proyecto</a>
+    <a class="text-link" href="#proyectos" data-conversion="projects_hero">Ver proyectos <Icon name="down" /></a>
   </div>
 </section>
 

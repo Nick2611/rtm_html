@@ -16,6 +16,66 @@ const root = process.env.DIST ? resolve(process.env.DIST) : resolve(__dirname, '
 const pagePath = process.argv[2] || '/';
 // El mismo endpoint que usa el formulario real, leído del script publicado.
 const formEndpoint = /API_ENDPOINT = '([^']+)'/.exec(readFileSync(join(root, 'js/contact-form.js'), 'utf8'))[1];
+// Los textos aprobados de la home (estructura de seis bloques), tal cual.
+const COPY = {
+  h1:'Pantallas LED para que\ntu negocio se vea.',
+  lead:'En RTM nos ocupamos de todo el proyecto. Elegimos la pantalla, la instalamos y le damos servicio técnico.',
+  // [texto, href, data-conversion, data-context]
+  actions:[['Cotizar mi proyecto', '#cotizar', 'form_hero', 'home'], ['Ver proyectos', '#proyectos', 'projects_hero', undefined]],
+  whatsapp:'Hola, quiero cotizar una pantalla LED para mi negocio.',
+  uses:[
+    ['Para tu local o tu empresa', 'Se ve desde la vereda y cambiás el mensaje cuando quieras.', [
+      ['Pantallas LED', 'Para frentes, vidrieras, recepciones y salones.'],
+      ['Tótems LED', 'Pantallas verticales para la entrada o el salón de ventas.']]],
+    ['Para eventos y shows', 'Equipos que se arman y desarman para cada fecha.', [
+      ['Tour Series', 'Pantallas livianas para escenarios y giras.'],
+      ['Pisos LED', 'Pisos que muestran video o efectos de luz.'],
+      ['Iluminación profesional', 'Cabezales, barras y flashes para shows.']]],
+    ['Para la calle y las rutas', 'Tu mensaje donde pasa la gente.', [
+      ['LED Trucks', 'Camiones con pantalla, entregados funcionando.'],
+      ['Pórticos LED', 'Carteles con mensajes que cambian, para rutas y accesos.']]],
+    ['Para proyectos especiales', 'Cuando la medida no es estándar.', [
+      ['Soluciones LED', 'Pantallas para colectivos y espacios con formas especiales.']]]
+  ],
+  // [archivo de la foto, leyenda]
+  captions:[
+    ['proyecto_6', 'Oficina. Dos pantallas a los lados de la entrada.'],
+    ['proyecto_14', 'Local. Pantalla de interior con la marca del lugar.'],
+    ['proyecto_15', 'Salón de eventos. Tres pantallas detrás de la mesa principal.'],
+    ['proyecto_16', 'Local comercial. Pantalla de pared en el salón de ventas.'],
+    ['proyecto_1', 'Campaña. Pantalla en el lateral de un camión.'],
+    ['conjunto_6_1', 'Mostrador revestido con pantallas en dos caras.']
+  ],
+  headings:{ '#productos-title':'Según tu\nnegocio.', '#projects-title':'Proyectos.', '#clients-title':'Clientes.',
+    '#about':'Cómo trabajamos.', '#contacto':'Cotizá tu\nproyecto.' },
+  clients:'Empresas e instituciones que eligieron RTM.',
+  steps:[
+    ['01', 'Vemos el lugar', 'Medimos el espacio y la distancia desde donde se va a mirar. Así elegimos el tamaño justo.'],
+    ['02', 'Te pasamos una propuesta', 'Con el modelo, la medida y el precio.'],
+    ['03', 'La instalamos', 'Hacemos la estructura y el montaje, y la dejamos funcionando.']
+  ],
+  reasons:[
+    'Un solo equipo. El mismo equipo vende, instala y atiende el servicio técnico.',
+    'Repuestos en Argentina. Tenemos módulos, fuentes y placas para que tu pantalla no quede apagada.',
+    'Todo el país. Instalamos en cualquier provincia.'
+  ],
+  contact:'Contanos el proyecto y te pasamos un modelo, una medida y un precio.',
+  // [etiqueta, opciones] en el orden del formulario; null es un campo de texto.
+  fields:[
+    ['Nombre', null], ['Teléfono o WhatsApp', null],
+    ['¿Para qué es?', ['Local o empresa', 'Eventos y shows', 'Calle y rutas', 'Otro proyecto']],
+    ['Inversión estimada', ['Menos de USD 5.000', 'USD 5.000 a 15.000', 'USD 15.000 a 50.000', 'Más de USD 50.000', 'Todavía no lo sé']],
+    ['¿Para cuándo? (opcional)', ['Este mes', 'En 1 a 3 meses', 'Estoy averiguando']],
+    ['Contanos más (opcional)', null]
+  ],
+  placeholder:'Dónde va, qué medida imaginás o lo que ya tengas definido.',
+  submit:'Pedir propuesta',
+  faq:[
+    ['¿Cuánto cuesta una pantalla?', 'Depende de la medida, de si va adentro o afuera y de la distancia desde donde se mira. Con esos datos te pasamos un precio.'],
+    ['¿Alquilan pantallas?', 'No. Vendemos, instalamos y damos servicio técnico.'],
+    ['¿Instalan fuera de Buenos Aires?', 'Sí. Instalamos en todo el país.']
+  ]
+};
 const types = {
   '.html':'text/html; charset=utf-8', '.css':'text/css', '.js':'text/javascript', '.json':'application/json',
   '.webp':'image/webp', '.png':'image/png', '.jpg':'image/jpeg', '.svg':'image/svg+xml', '.ico':'image/x-icon',
@@ -53,7 +113,7 @@ async function inspectScroll() {
   const poses = new Set();
   const controls = [...document.querySelectorAll(selectors.join(','))];
   const besideDock = [...document.querySelectorAll([
-    '.rail', '.clients', '.services li',
+    '.rail', '.clients', '.services li', '.faq summary',
     '.contact input', '.contact textarea', '.contact select', '.contact summary',
     '#submit-btn', '.privacy-notice a', 'footer a'
   ].join(','))];
@@ -223,7 +283,9 @@ async function checkInteraction(page, posts) {
   assert.equal(await page.locator('.dock').count(), 1);
   const chat = new URL(await page.locator('.dock').getAttribute('href'));
   assert.equal(chat.origin + chat.pathname, 'https://wa.me/5491151531530');
-  assert.match(chat.searchParams.get('text'), /pantallas? LED/);
+  assert.equal(chat.searchParams.get('text'), COPY.whatsapp);
+  assert.equal(new URL(await page.locator('.contact-link').getAttribute('href')).searchParams.get('text'), COPY.whatsapp);
+  await checkCopy(page);
   await go('#inicio');
   const angle = () => page.locator('.camera').evaluate(el => getComputedStyle(el).transform);
   const initial = await angle();
@@ -253,6 +315,9 @@ async function checkInteraction(page, posts) {
   await page.waitForSelector('.sample:not(.flipped) .front', { state:'visible' });
   assert.equal(await page.locator('#sheet, .switch, .pitch').count(), 0, 'Quedan restos de Modelos');
   // Cada línea lleva a su página, que existe en el build, con la medición de las tarjetas de producción.
+  const uses = await page.locator('.use').evaluateAll(groups => groups.map(g => [g.querySelector('h3').textContent,
+    g.querySelector(':scope > p').textContent, [...g.querySelectorAll('.line')].map(a => [a.querySelector('strong').textContent, a.querySelector('small').textContent])]));
+  assert.deepEqual(uses, COPY.uses, 'Según tu negocio no tiene los grupos y frases aprobados');
   const lines = await page.locator('.line').evaluateAll(links => links.map(a => ({
     href:a.getAttribute('href'), conversion:a.dataset.conversion, placement:a.dataset.conversionPlacement,
     category:a.dataset.conversionCategory, name:a.querySelector('strong')?.textContent, line:a.querySelector('small')?.textContent,
@@ -269,7 +334,7 @@ async function checkInteraction(page, posts) {
   }
   assert.doesNotMatch(await page.locator('body').innerText(), /fabrica/i, 'La home dice que RTM fabrica');
   assert.equal(await page.locator('#clientes h2').textContent(), 'Clientes.');
-  for (const id of ['about', 'clientes', 'contacto']) assert.equal(await page.locator('#' + id).count(), 1, 'Falta el ancla #' + id);
+  for (const id of ['productos', 'proyectos', 'clientes', 'servicios', 'about', 'cotizar', 'contacto']) assert.equal(await page.locator('#' + id).count(), 1, 'Falta el ancla #' + id);
   await page.emulateMedia({ reducedMotion:'reduce' });
   await page.waitForSelector('.clients:not([aria-describedby])', {state:'attached', timeout:2500});
   await go('#inicio');
@@ -285,19 +350,26 @@ async function checkInteraction(page, posts) {
   await page.locator('#nombre').click();
   await page.locator('.form-optional summary').click();
   assert(await page.locator('.form-optional').evaluate(d => d.open), 'El primer clic se perdió');
-  // El formulario real valida antes de enviar: vacío no sale ninguna solicitud.
+  // El formulario real valida antes de enviar: vacío no sale ninguna solicitud. Para qué es y la
+  // inversión son obligatorios; "Contanos más" no.
   await page.locator('#submit-btn').click();
-  assert.equal(await page.locator('#telefono').getAttribute('aria-invalid'), 'true', 'No marcó el teléfono vacío');
-  assert.equal(await page.locator('#mensaje').getAttribute('aria-invalid'), 'true', 'No marcó la consulta vacía');
+  for (const field of ['#telefono', '#tipo-proyecto', '#inversion'])
+    assert.equal(await page.locator(field).getAttribute('aria-invalid'), 'true', 'No marcó vacío ' + field);
+  assert.notEqual(await page.locator('#mensaje').getAttribute('aria-invalid'), 'true', 'Marcó "Contanos más", que es opcional');
   assert.equal(posts.length, 0, 'Envió un formulario inválido');
   await page.fill('#nombre', 'Prueba local');
   await page.fill('#telefono', '1100000000');
-  await page.fill('#mensaje', 'Consulta de prueba sin envío.');
+  await page.selectOption('#tipo-proyecto', 'Eventos y shows');
+  await page.selectOption('#inversion', 'Todavía no lo sé');
   await page.locator('#submit-btn').click();
   await page.waitForFunction(() => /enviada/.test(document.querySelector('[data-form-status]').textContent));
   assert.equal(posts.length, 1, 'El formulario no hizo un único POST');
-  assert.deepEqual([posts[0].nombre, posts[0].telefono, posts[0].consulta],
-    ['Prueba local', '1100000000', 'Consulta de prueba sin envío.']);
+  assert.deepEqual([posts[0].nombre, posts[0].telefono, posts[0].tipoProyecto, posts[0].inversion, posts[0].consulta],
+    ['Prueba local', '1100000000', 'Eventos y shows', 'Todavía no lo sé', '']);
+  // Cotizar mi proyecto lleva al formulario.
+  await go('#inicio');
+  await page.locator('.actions .button').click();
+  await page.waitForFunction(() => Math.abs(document.querySelector('#cotizar').getBoundingClientRect().top) < 2);
 
   await page.setViewportSize({width:844, height:390});
   await go('#proyectos');
@@ -323,6 +395,43 @@ async function checkInteraction(page, posts) {
   });
   await action.tap();
   await page.waitForURL('**/productos/pantallas-led.html');
+}
+
+// Los textos de los seis bloques, las acciones de la portada y el formulario, contra COPY.
+async function checkCopy(page) {
+  const text = selector => page.locator(selector).evaluate(el => el.innerText.trim());
+  // Los renglones van separados por <br>; el punto rojo del h1 lo pone el CSS.
+  const lines = selector => page.locator(selector).evaluate(el => [...el.childNodes].map(n => n.nodeName === 'BR' ? '\n' : n.textContent).join('') +
+    (el.matches('h1') ? getComputedStyle(el, '::after').content.replace(/"/g, '') : ''));
+  assert.equal(await lines('h1'), COPY.h1);
+  assert.equal(await text('.intro p'), COPY.lead);
+  const actions = await page.locator('.actions a').evaluateAll(links => links.map(a => [a.textContent.trim(), a.getAttribute('href'), a.dataset.conversion, a.dataset.context]));
+  assert.deepEqual(actions, COPY.actions, 'Acciones de la portada');
+  assert.equal(await page.locator('[data-conversion="whatsapp_hero"], [data-conversion="catalog_hero"]').count(), 0, 'Quedó whatsapp_hero o catalog_hero');
+  for (const [selector, expected] of Object.entries(COPY.headings))
+    assert.equal(await lines(selector), expected, selector);
+  const captions = await page.locator('.rail li').evaluateAll(items => items.map(li =>
+    [li.querySelector('img').getAttribute('src').split('/').pop().split('.')[0], li.querySelector('span').textContent.trim()]));
+  assert.deepEqual(captions, COPY.captions, 'Leyendas del carrusel');
+  assert.equal(await text('#clientes .heading p'), COPY.clients);
+  // El número de cada paso (01, 02, 03) es un contador del CSS sobre la lista ordenada.
+  const steps = await page.locator('.services ol li').evaluateAll(items => items.map((li, i) =>
+    [String(i + 1).padStart(2, '0'), li.querySelector('h3').textContent, li.querySelector('p').textContent]));
+  assert.deepEqual(steps, COPY.steps, 'Pasos de Cómo trabajamos');
+  assert.deepEqual(await page.locator('.reasons li').evaluateAll(items => items.map(li => li.textContent.trim())), COPY.reasons, 'Razones');
+  assert.equal(await page.locator('.reasons svg, .reasons img').count(), 0, 'Las razones llevan íconos');
+  assert.equal(await text('.contact > div > p'), COPY.contact);
+  const fields = await page.locator('#contact-form > .form-field').evaluateAll(list => list.map(field => {
+    const select = field.querySelector('select');
+    return [field.querySelector('label').textContent.replace(/\s+/g, ' ').trim(),
+      select ? [...select.options].filter(o => o.value).map(o => o.value) : null];
+  }));
+  assert.deepEqual(fields, COPY.fields, 'Campos del formulario y su orden');
+  assert.equal(await page.locator('#mensaje').getAttribute('placeholder'), COPY.placeholder);
+  assert.equal(await text('#submit-btn .btn-text'), COPY.submit);
+  assert.equal(await page.locator('#contact-form .form-optional #apellido').count(), 1, 'Falta el grupo opcional');
+  const faq = await page.locator('.faq details').evaluateAll(list => list.map(d => [d.querySelector('summary').textContent, d.querySelector('p').textContent]));
+  assert.deepEqual(faq, COPY.faq, 'Preguntas frecuentes');
 }
 
 async function run(engine, origin) {

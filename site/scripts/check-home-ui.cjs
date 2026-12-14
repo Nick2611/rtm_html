@@ -463,7 +463,7 @@ const checks = [
       const failures = [];
       const size = (el, pseudo) => parseFloat(getComputedStyle(el, pseudo).fontSize);
       const rules = [
-        [17, '.intro p', '.contact > div > p', '.line small', '.services p', '#cotizar .field-hint', '#cotizar .error-message', '#cotizar .privacy-notice', '#cotizar .form-status', 'footer address > *'],
+        [17, '.intro p', '.contact > div > p', '.use > p', '.line small', '.services p', '.reasons p', '#clientes .heading p', '.faq summary', '#cotizar .field-hint', '#cotizar .error-message', '#cotizar .privacy-notice', '#cotizar .form-status', 'footer address > *'],
         [15, '#current', '.tools button', '.line > span:last-child', '#cotizar .optional-label', '#cotizar .form-optional summary span'],
       ];
       for (const [min, ...selectors] of rules) {
@@ -503,7 +503,7 @@ const checks = [
     };
     const page = getComputedStyle(document.documentElement).backgroundColor;
     const failures = [];
-    for (const field of document.querySelectorAll('#nombre, #telefono, #mensaje, #tipo-cliente')) {
+    for (const field of document.querySelectorAll('#nombre, #telefono, #tipo-proyecto, #inversion, #plazo, #mensaje, #tipo-cliente')) {
       const [a, b] = [luminance(getComputedStyle(field).borderTopColor), luminance(page)].sort((x, y) => y - x);
       const ratio = (a + .05) / (b + .05);
       if (ratio < 3) failures.push('#' + field.id + ' tiene un borde de ' + ratio.toFixed(2) + ':1');
@@ -521,9 +521,9 @@ const checks = [
     return right > limit + 1 ? ['El título sin Inter Tight se pasa ' + Math.round(right - limit) + ' px de su columna'] : [];
   })],
 
-  ['Zoom de 150 a 200 % en una laptop conserva Pedir cotización', { width:911, height:512, touch:false }, async page => {
+  ['Zoom de 150 a 200 % en una laptop conserva Cotizar mi proyecto', { width:911, height:512, touch:false }, async page => {
     const shown = await page.locator('.actions .button').isVisible();
-    return shown ? [] : ['La portada pierde Pedir cotización a 911 x 512 con mouse'];
+    return shown ? [] : ['La portada pierde Cotizar mi proyecto a 911 x 512 con mouse'];
   }],
 
   ['D E5 Filas de Productos y panel con el nombre más largo, letra de 24 px y una foto caída', { engines:['chromium'],

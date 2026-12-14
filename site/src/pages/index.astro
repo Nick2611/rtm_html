@@ -1,12 +1,14 @@
 ---
 /**
- * Home: el prototipo Continuo v7. Una pantalla modular en 3D se desarma con el scroll hasta dejar un
- * panel junto a Productos (scripts/home/pantalla.ts); pagina.ts maneja el menú, el carrusel y los logos.
- * CONTRATO Ads/GA4 (check C2): whatsapp_hero||home, catalog_hero||, whatsapp_header||home,
+ * Home: el prototipo Continuo v7 con la estructura de seis bloques (portada, según tu negocio,
+ * proyectos y clientes, cómo trabajamos, cotizá tu proyecto y pie). Una pantalla modular en 3D se
+ * desarma con el scroll hasta dejar un panel junto a las líneas de producto (scripts/home/pantalla.ts);
+ * pagina.ts maneja el menú, el carrusel y los logos.
+ * CONTRATO Ads/GA4: form_hero||home (a #cotizar), projects_hero||, whatsapp_header||home,
  * whatsapp_floating||home, phone_footer||home y servicios_category_click|servicios_home| en cada
  * línea de producto. title, description, canonical "/", og y JSON-LD (Organization + WebSite) son
  * los de producción. Las anclas #about, #clientes y #contacto las usan los menús y pies del resto
- * del sitio. La prueba de regresión es site/scripts/check-continuo.cjs.
+ * del sitio. Las pruebas de regresión son site/scripts/check-continuo.cjs y check-form.cjs.
  */
 import '../styles/home.css';
 import Base from '../layouts/Base.astro';
@@ -23,12 +25,22 @@ import Dock from '../components/home/Dock.astro';
 import Lightbox from '../components/home/Lightbox.astro';
 import { organization, website } from '../data/schema';
 
-const advice = 'Hola, quiero asesoramiento para una pantalla LED. La necesito para: ';
+const advice = 'Hola, quiero cotizar una pantalla LED para mi negocio.';
 const quote = 'Hola, quiero cotizar una pantalla LED.\n\nDónde va: \nMedida aproximada: \nPara cuándo: ';
 const steps = [
-  { title: 'Relevamiento', text: 'Medimos el espacio, la distancia de visión y el consumo eléctrico antes de cotizar.' },
-  { title: 'Armado e instalación', text: 'Armamos la pantalla, montamos la estructura y dejamos el sistema funcionando.' },
-  { title: 'Servicio técnico', text: 'Contamos con módulos, fuentes y placas de repuesto para el mantenimiento.' },
+  { title: 'Vemos el lugar', text: 'Medimos el espacio y la distancia desde donde se va a mirar. Así elegimos el tamaño justo.' },
+  { title: 'Te pasamos una propuesta', text: 'Con el modelo, la medida y el precio.' },
+  { title: 'La instalamos', text: 'Hacemos la estructura y el montaje, y la dejamos funcionando.' },
+];
+const reasons = [
+  { title: 'Un solo equipo.', text: 'El mismo equipo vende, instala y atiende el servicio técnico.' },
+  { title: 'Repuestos en Argentina.', text: 'Tenemos módulos, fuentes y placas para que tu pantalla no quede apagada.' },
+  { title: 'Todo el país.', text: 'Instalamos en cualquier provincia.' },
+];
+const faq = [
+  { question: '¿Cuánto cuesta una pantalla?', answer: 'Depende de la medida, de si va adentro o afuera y de la distancia desde donde se mira. Con esos datos te pasamos un precio.' },
+  { question: '¿Alquilan pantallas?', answer: 'No. Vendemos, instalamos y damos servicio técnico.' },
+  { question: '¿Instalan fuera de Buenos Aires?', answer: 'Sí. Instalamos en todo el país.' },
 ];
 ---
 <Base
@@ -56,13 +68,13 @@ const steps = [
   <Header advice={advice} />
   <main id="contenido" tabindex="-1">
     <div class="story wrap">
-      <Hero h1={['Pantallas LED para eventos,', 'comercios y empresas']} quote={quote} />
+      <Hero h1={['Pantallas LED para que', 'tu negocio se vea']} lead="En RTM nos ocupamos de todo el proyecto. Elegimos la pantalla, la instalamos y le damos servicio técnico." />
       <Products />
     </div>
     <Installations />
     <Clients />
-    <Services steps={steps} />
-    <Contact title="Cotizá tu pantalla" lead="Contanos dónde la vas a instalar y para qué la necesitás. Te proponemos un modelo, una medida y un precio." quote={quote} />
+    <Services steps={steps} reasons={reasons} />
+    <Contact title="Cotizá tu proyecto" lead="Contanos el proyecto y te pasamos un modelo, una medida y un precio." quote={quote} faq={faq} />
   </main>
   <Footer />
   <Dock advice={advice} />

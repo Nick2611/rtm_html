@@ -1,5 +1,5 @@
 ---
-/** Instalaciones: carrusel de fotos reales. Cada una se amplía en Lightbox.astro. */
+/** Proyectos: carrusel de fotos reales. Cada una se amplía en Lightbox.astro. Clientes.astro sigue en el mismo bloque. */
 import { Image, getImage } from 'astro:assets';
 import Icon from './Icon.astro';
 import { instalaciones } from '../../data/home/instalaciones';
@@ -12,7 +12,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 ---
 <section id="proyectos" aria-labelledby="projects-title">
   <div class="heading wrap">
-    <h2 id="projects-title">Instalaciones<span>.</span></h2>
+    <h2 id="projects-title">Proyectos<span>.</span></h2>
     <div class="arrows">
       <span id="current" aria-live="polite">01 / {pad(fotos.length)}</span>
       <button type="button" class="prev circle" aria-label="Instalación anterior"><Icon name="arrow" /></button>

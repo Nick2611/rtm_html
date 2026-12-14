@@ -12,7 +12,8 @@ const { createServer } = require('node:http');
 const { readFileSync } = require('node:fs');
 const { readFile, stat } = require('node:fs/promises');
 const { extname, join, normalize, resolve } = require('node:path');
-const { hasValidationErrors, validateSubmission } = require('../../backend/lambda/send-email/validation.js');
+const { QUOTE_OPTIONS, hasValidationErrors, validateSubmission } = require('../../backend/lambda/send-email/validation.js');
+const { buildEmail } = require('../../backend/lambda/send-email/email-template.js');
 
 const root = resolve(process.argv[2] || join(__dirname, '..', 'dist'));
 const formEndpoint = /API_ENDPOINT = '([^']+)'/.exec(readFileSync(join(root, 'js/contact-form.js'), 'utf8'))[1];
@@ -23,7 +24,13 @@ const types = {
   '.woff2':'font/woff2', '.mp4':'video/mp4'
 };
 const CORS = { 'access-control-allow-origin':'*', 'access-control-allow-headers':'content-type' };
-const PAGES = ['/', '/productos/pantallas-led.html'];
+const VALID = { '#nombre':'Laura Gómez', '#telefono':'11 4555-1234', '#mensaje':'Necesito una pantalla para la vidriera del local.' };
+// La home pide para qué es y la inversión, y deja opcional el mensaje ("Contanos más").
+const PAGES = [
+  { path:'/', home:true, submit:'Pedir propuesta', required:['nombre', 'telefono', 'tipoProyecto', 'inversion'],
+    valid:{ ...VALID, '#tipo-proyecto':'Local o empresa', '#inversion':'USD 5.000 a 15.000' } },
+  { path:'/productos/pantallas-led.html', submit:'Pedir asesoramiento', required:['nombre', 'telefono', 'consulta'], valid:VALID }
+];
 const VIEWPORTS = [
   { name:'393x852', viewport:{ width:393, height:852 }, touch:true },
   { name:'1440x900', viewport:{ width:1440, height:900 }, touch:false }
@@ -57,10 +64,12 @@ function lambda(body) {
 // Errores reales de la Lambda para valores que el frontend nunca mandaría.
 const serverFields = values => validateSubmission({ nombre:'Ana', telefono:'1145551234', consulta:'Consulta de prueba.', ...values }).errors;
 
-const VALID = { '#nombre':'Laura Gómez', '#telefono':'11 4555-1234', '#mensaje':'Necesito una pantalla para la vidriera del local.' };
-
+// Los valores válidos de la página (page.config, que pone el opener); los selectores se eligen.
 async function fill(page, overrides = {}) {
-  for (const [selector, value] of Object.entries({ ...VALID, ...overrides })) await page.fill(selector, value);
+  for (const [selector, value] of Object.entries({ ...page.config.valid, ...overrides })) {
+    if (await page.locator(selector).evaluate(el => el.tagName === 'SELECT')) await page.selectOption(selector, value);
+    else await page.fill(selector, value);
+  }
 }
 
 // Espera a que el envío termine: un mensaje de estado o un campo marcado.
@@ -193,7 +202,7 @@ const CHECKS = {
     const held = new Promise(resolve => { release = resolve; });
     const { page } = await open({ reply:async body => { await held; return lambda(body); } });
     const button = page.locator('#submit-btn');
-    assert.equal(await page.getByRole('button', { name:'Pedir asesoramiento' }).count(), 1,
+    assert.equal(await page.getByRole('button', { name:page.config.submit }).count(), 1,
       'F9: el nombre accesible del botón no contiene el texto visible (aria-label="' + await button.getAttribute('aria-label') + '")');
     await fill(page);
     await button.click();
@@ -272,6 +281,67 @@ const CHECKS = {
   async F17(open) {
     const { page } = await open();
     assert.equal(await page.locator('[data-contact-form]').getAttribute('data-clarity-mask'), 'true', 'F17: el formulario no está enmascarado para Clarity');
+  },
+
+  // Los campos obligatorios del marcado son los que la página promete, y el formulario los exige antes
+  // de enviar. En la home: para qué es y la inversión sí, el mensaje y el plazo no.
+  async F18(open) {
+    const { page, state } = await open();
+    const required = await page.locator('[data-contact-form] [required]').evaluateAll(fields => fields.map(field => field.name));
+    assert.deepEqual(required, page.config.required, 'F18: campos obligatorios del marcado');
+    if (!page.config.home) return;
+    await fill(page, { '#tipo-proyecto':'', '#inversion':'', '#mensaje':'' });
+    await submit(page);
+    assert.equal(state.posts.length, 0, 'F18: envió sin para qué es ni inversión');
+    for (const selector of ['#tipo-proyecto', '#inversion']) assert.equal(await invalid(page, selector), true, 'F18: no marcó ' + selector);
+    for (const selector of ['#plazo', '#mensaje']) assert.equal(await invalid(page, selector), false, 'F18: marcó el opcional ' + selector);
+    await fill(page, { '#mensaje':'' });
+    await submit(page);
+    await accepted(page, state, 'F18 sin mensaje');
+    assert.deepEqual([state.posts[0].tipoProyecto, state.posts[0].inversion, state.posts[0].plazo, state.posts[0].consulta],
+      ['Local o empresa', 'USD 5.000 a 15.000', '', '']);
+  },
+
+  // La inversión elegida llega al cuerpo del POST y al correo de ventas. Las opciones de la página
+  // son las de la lista única que valida la Lambda.
+  async F19(open) {
+    const { page, state } = await open();
+    if (!page.config.home) return;
+    for (const [field, options] of Object.entries(QUOTE_OPTIONS)) {
+      const shown = await page.locator(`[data-contact-form] select[name="${field}"] option:not([value=""])`).evaluateAll(list => list.map(o => o.value));
+      assert.deepEqual(shown, options, 'F19: las opciones de ' + field + ' no son las de opciones-cotizacion.json');
+    }
+    await fill(page, { '#inversion':'Más de USD 50.000', '#plazo':'Este mes' });
+    await submit(page);
+    await accepted(page, state, 'F19');
+    const body = state.posts[0];
+    assert.deepEqual([body.tipoProyecto, body.inversion, body.plazo], ['Local o empresa', 'Más de USD 50.000', 'Este mes']);
+    const { value, errors } = validateSubmission(body);
+    assert.equal(hasValidationErrors(errors), false);
+    const email = buildEmail(value);
+    assert.match(email.text, /Inversión estimada: Más de USD 50\.000\nPara cuándo: Este mes/, 'F19: el correo no muestra la inversión');
+    assert.match(email.html, />Más de USD 50\.000</, 'F19: el correo HTML no muestra la inversión');
+  },
+
+  // Ni Clarity ni gtag reciben lo que se eligió en los selectores, ni el nombre o el teléfono.
+  async F20(open) {
+    const { page, state } = await open({ init:() => {
+      window.__analytics = [];
+      window.clarity = (...args) => window.__analytics.push(['clarity', ...args]);
+      window.gtag = (...args) => window.__analytics.push(['gtag', ...args]);
+    } });
+    const chosen = page.config.home ? { '#inversion':'USD 15.000 a 50.000', '#plazo':'En 1 a 3 meses' } : {};
+    await fill(page, { ...chosen, '#telefono':'123' });
+    await submit(page);
+    await fill(page, chosen);
+    await submit(page);
+    await accepted(page, state, 'F20');
+    const calls = await page.evaluate(() => JSON.stringify(window.__analytics));
+    assert.match(calls, /form_start/, 'F20: no se registró ningún evento, la prueba no mide nada');
+    assert.match(calls, /form_success/, 'F20: falta form_success');
+    const values = [...Object.values(QUOTE_OPTIONS).flat(), 'Laura', '4555'];
+    const leaked = values.filter(value => calls.includes(value));
+    assert.deepEqual(leaked, [], 'F20: la analítica recibió ' + leaked.join(', '));
   }
 };
 
@@ -295,7 +365,7 @@ async function checkErrorLines(open) {
   };
   let { page } = await open();
   await page.locator('#submit-btn').click();
-  await assertOneLine(page, 'vacío', 3);
+  await assertOneLine(page, 'vacío', page.config.required.length);
   ({ page } = await open());
   await fill(page, { '#nombre':'1', '#telefono':'123', '#mensaje':'corto' });
   await page.locator('.form-optional summary').click();
@@ -307,7 +377,7 @@ async function checkErrorLines(open) {
   await assertOneLine(page, 'inválidos', 6);
   for (const [label, fields] of [
     ['Lambda, inválidos', serverFields({ nombre:'1', apellido:'1', telefono:'12', consulta:'corto', empresa:'x',
-      tipoCliente:'x'.repeat(121), tipoSolucion:'x'.repeat(121) })],
+      tipoCliente:'x'.repeat(121), tipoSolucion:'x'.repeat(121), tipoProyecto:'x', inversion:'x', plazo:'x' })],
     ['Lambda, vacíos', serverFields({ nombre:'', telefono:'', consulta:'' })]
   ]) {
     ({ page } = await open({ reply:() => ({ status:400, body:{ success:false, error:'Revisá los campos indicados.', fields } }) }));
@@ -323,7 +393,7 @@ async function run(engine, origin) {
   const results = [];
   const contexts = [];
   // Cada caso abre páginas nuevas: ningún estado pasa de un caso a otro.
-  const opener = (path, { viewport, touch }, errors) => async ({ reply, query = '', clock = false } = {}) => {
+  const opener = (config, { viewport, touch }, errors) => async ({ reply, query = '', clock = false, init } = {}) => {
     const context = await browser.newContext({ viewport, isMobile:touch, hasTouch:touch, locale:'es-AR' });
     contexts.push(context);
     const page = await context.newPage();
@@ -349,7 +419,9 @@ async function run(engine, origin) {
       return route.abort();
     });
     if (clock) await page.clock.install();
-    await page.goto(origin + path + query);
+    if (init) await page.addInitScript(init);
+    page.config = config;
+    await page.goto(origin + config.path + query);
     await page.waitForFunction(() => document.querySelector('[data-contact-form]')?.dataset.contactFormReady === 'true');
     return { page, context, state };
   };
@@ -367,17 +439,17 @@ async function run(engine, origin) {
     }
   };
   try {
-    for (const path of PAGES) {
+    for (const config of PAGES) {
       for (const size of VIEWPORTS) {
         for (const [id, check] of Object.entries(CHECKS)) {
           if (only && !only.includes(id)) continue;
-          await record([engine.name(), path, size.name, id].join(' '), errors => check(opener(path, size, errors)));
+          await record([engine.name(), config.path, size.name, id].join(' '), errors => check(opener(config, size, errors)));
         }
       }
     }
     if (!only || only.includes('F5')) {
       await record([engine.name(), '/', '320x568', 'F5'].join(' '),
-        async errors => 'mensajes: ' + (await checkErrorLines(opener('/', { viewport:{ width:320, height:568 }, touch:true }, errors))).join(' / '));
+        async errors => 'mensajes: ' + (await checkErrorLines(opener(PAGES[0], { viewport:{ width:320, height:568 }, touch:true }, errors))).join(' / '));
     }
   } finally {
     await browser.close();
