@@ -7,7 +7,7 @@ type Tile = { el: HTMLElement; x: number; y: number; face: CanvasRenderingContex
 type Rotation = { angle: number; target: number; dragging: boolean; turn: () => void };
 type Drag = { start: number; id: number; angle: number; width: number; timer?: number; held?: boolean };
 type Layout = {
-  mobile: boolean; catalog: number; width: number; height: number; lead: number; travel: number;
+  mobile: boolean; width: number; height: number; lead: number; travel: number;
   x: number; y: number; zoom: number; perspective: number; emphasis: number; depth: number;
 };
 
@@ -188,17 +188,30 @@ export function iniciarPantalla(): void {
   let layout: Layout, time = saveData ? 2 : 0, lastFrame = 0, frame = 0;
   let inView = true, sampleVisible = false, arrived = false, ready = false, solo = false, toolsHidden = false;
   let progress = 0, gap = 0, mouseX = 0, mouseY = 0, pan = 0, tilt = 0, slow = 0;
+  // Al girar el teléfono, la sección que estaba arriba vuelve arriba. Los motores mueven el scroll al girar
+  // (Chrome lo ancla, WebKit a veces lo lleva a otra sección), así que vale el último scroll registrado con
+  // el diseño anterior, o el actual si ese no llegó a registrarse. La portada no se realinea.
+  const sections = [...document.querySelectorAll<HTMLElement>('main section:not(.intro)')];
+  let tops: number[] = [], lastY = scrollY, realign: HTMLElement | undefined;
+  // Con la foto ampliada abierta espera a que se cierre.
+  function realignNow() {
+    if (!realign || document.querySelector('dialog[open]')) return;
+    realign.scrollIntoView({ behavior:'instant' });
+    realign = undefined;
+  }
 
-  // Se leen las dos posiciones sólo cuando cambia el diseño. El scroll no recalcula geometría.
+  // Se leen las posiciones sólo cuando cambia el diseño. El scroll no recalcula geometría.
   function measure() {
     const previous = layout;
+    const before = tops;
+    tops = sections.map(section => section.getBoundingClientRect().top + scrollY);
     const start = stage.getBoundingClientRect();
     const end = sample.getBoundingClientRect();
     const catalog = chapter.getBoundingClientRect().top + scrollY;
     const mobile = end.width > 0;
     const zoom = mobile ? detail.el.offsetWidth / hero.el.offsetWidth : 1.92;
     layout = {
-      mobile, catalog, width:innerWidth, height:innerHeight,
+      mobile, width:innerWidth, height:innerHeight,
       lead:mobile ? Math.max(0, tools.getBoundingClientRect().bottom + scrollY - dock.getBoundingClientRect().top + 12) : 0,
       travel:Math.max(1, mobile ? Math.min(catalog * .82, catalog - end.height * .46) : catalog),
       x:mobile ? end.left + end.width / 2 - start.left - start.width / 2 : 0,
@@ -208,9 +221,11 @@ export function iniciarPantalla(): void {
       depth:start.width * 1.74
     };
     if (previous && innerWidth !== previous.width &&
-        (innerWidth > innerHeight) !== (previous.width > previous.height) &&
-        matchMedia('(pointer:coarse)').matches && !document.querySelector('dialog[open]') &&
-        Math.abs(scrollY - previous.catalog) < 64) chapter.scrollIntoView({ behavior:'instant' });
+        (innerWidth > innerHeight) !== (previous.width > previous.height) && matchMedia('(pointer:coarse)').matches) {
+      const near = (y: number) => sections.find((_, i) => Math.abs(y - before[i]) < 64);
+      realign = near(lastY) ?? near(scrollY);
+      realignNow();
+    }
     wake();
   }
 
@@ -344,7 +359,10 @@ export function iniciarPantalla(): void {
   }
   document.addEventListener('visibilitychange', syncMotion);
   document.querySelectorAll('dialog').forEach(dialog => {
-    new MutationObserver(syncMotion).observe(dialog, { attributes:true, attributeFilter:['open'] });
+    new MutationObserver(() => {
+      if (!dialog.open) realignNow();
+      syncMotion();
+    }).observe(dialog, { attributes:true, attributeFilter:['open'] });
   });
   new IntersectionObserver(([entry]) => {
     inView = entry.isIntersecting;
@@ -360,5 +378,9 @@ export function iniciarPantalla(): void {
   const resize = new ResizeObserver(measure);
   for (const part of [intro, stage, sample, chapter, dock]) resize.observe(part);
   window.addEventListener('resize', measure);
-  window.addEventListener('scroll', wake, { passive:true });
+  window.addEventListener('scroll', () => {
+    // Un scroll con el diseño viejo todavía medido es el que mueve el motor al girar: no cuenta.
+    if (innerWidth === layout.width) lastY = scrollY;
+    wake();
+  }, { passive:true });
 }
