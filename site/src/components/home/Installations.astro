@@ -1,11 +1,7 @@
 ---
-/**
- * Instalaciones: carrusel de fotos reales (cada una se amplía en Lightbox.astro) y la única cinta
- * de logos de clientes. La cinta va duplicada para girar sin corte; la copia es aria-hidden.
- */
+/** Instalaciones: carrusel de fotos reales. Cada una se amplía en Lightbox.astro. */
 import { Image, getImage } from 'astro:assets';
 import Icon from './Icon.astro';
-import { clientes } from '../../data/home/clientes';
 import { instalaciones } from '../../data/home/instalaciones';
 
 const fotos = await Promise.all(instalaciones.map(async i => ({
@@ -31,12 +27,4 @@ const pad = (n: number) => String(n).padStart(2, '0');
       </a></li>
     ))}
   </ul>
-  <span id="logo-help" class="sr">Tocá los logos o presioná Enter para pausar o reanudar el movimiento.</span>
-  <div class="clients" aria-label="Clientes de RTM" role="group" tabindex="0" aria-describedby="logo-help">
-    {[false, true].map(copy => (
-      <ul aria-hidden={copy ? 'true' : undefined}>
-        {clientes.map(c => <li><Image src={c.src} alt={c.alt} width={120} densities={[1, 2]} loading="lazy" /></li>)}
-      </ul>
-    ))}
-  </div>
 </section>

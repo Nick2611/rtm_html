@@ -9,13 +9,13 @@
 import Icon from './Icon.astro';
 import { wa } from '../../data/site';
 
+// h1: una entrada por renglón. El punto rojo lo pone el CSS.
 interface Props { h1: string[]; quote: string }
 const { h1, quote } = Astro.props;
 ---
 <section class="chapter intro" aria-labelledby="title">
-  <div class="eyebrow"><span class="pixels" aria-hidden="true"></span>Fabricación nacional</div>
-  <h1 id="title">{h1.join(' ')}</h1>
-  <p>Fabricamos e instalamos pantallas para interior y exterior en toda la Argentina.</p>
+  <h1 id="title">{h1.map((line, i) => <>{i > 0 && <br />}{line}</>)}</h1>
+  <p>Venta, instalación y servicio técnico en toda la Argentina.</p>
   <div class="actions">
     <a class="button" href={wa(quote)} target="_blank" rel="noopener noreferrer"
        data-conversion="whatsapp_hero" data-context="home">Pedir cotización<span class="sr"> por WhatsApp</span> <Icon name="away" /></a>
@@ -26,7 +26,7 @@ const { h1, quote } = Astro.props;
 <div class="track">
   <figure class="demo" aria-label="Pantalla LED modular en 3D">
     <div class="scene">
-      <div class="stage" title="Mantené presionado para pausar o reanudar" role="slider" tabindex="0" aria-keyshortcuts="P" aria-describedby="motion-help" aria-label="Girar pantalla. Arrastrá o usá las flechas. Tocá o presioná Enter para unir y separar los paneles." aria-valuemin="0" aria-valuemax="359" aria-valuenow="0" aria-valuetext="Frente">
+      <div class="stage" role="slider" tabindex="0" aria-keyshortcuts="P" aria-describedby="motion-help" aria-label="Girar pantalla. Arrastrá o usá las flechas. Tocá o presioná Enter para unir y separar los paneles." aria-valuemin="0" aria-valuemax="359" aria-valuenow="0" aria-valuetext="Frente">
         <div class="shadow" aria-hidden="true"></div>
         <div class="flight">
           <div class="camera">

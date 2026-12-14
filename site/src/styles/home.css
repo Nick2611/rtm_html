@@ -109,13 +109,8 @@ header nav {display:flex; align-items:center; gap:clamp(24px,3vw,58px); font-siz
   padding-block:76px;
 }
 .intro {grid-row:1; padding-top:calc(var(--head) + 32px); padding-bottom:110px}
-.eyebrow {display:flex; gap:12px; align-items:center; font-size:.77rem; letter-spacing:.092em; font-weight:590; text-transform:uppercase}
-.pixels {
-  display:block; width:4px; height:4px; margin:6px; background:var(--red);
-  box-shadow: -6px -6px var(--red), 0 -6px var(--red), 6px -6px var(--red), -6px 0 var(--red),
-              6px 0 var(--red), -6px 6px var(--red), 0 6px var(--red), 6px 6px var(--red);
-}
-h1 {font-size:min(6.54vw,6.9rem); letter-spacing:-.052em; line-height:.965; margin-top:28px; font-weight:610; white-space:nowrap}
+/* El renglón más largo, "Pantallas LED para eventos,", mide 11,04em: el H1 llena la columna de 45 %. */
+h1 {font-size:calc(min(var(--max), 100vw - 2 * var(--edge)) * .45 / 11.4); letter-spacing:-.052em; line-height:.965; font-weight:610; white-space:nowrap}
 .intro p, .contact p {
   max-width:22em; font-size:clamp(1.1rem,1.45vw,1.52rem);
   margin-top:clamp(22px,2.1vw,40px); line-height:1.46;
@@ -216,6 +211,7 @@ dialog[open] {animation:open .35s var(--ease)}
 
 /* Instalaciones, alcance y contacto */
 #proyectos {--card:min(72vw,1150px); --gap:clamp(14px,2vw,32px); padding-top:5svh}
+#clientes {padding-top:clamp(56px,8vw,140px)}
 .heading, .arrows, .rail span, .clients, .clients ul, .clients li {display:flex; align-items:center}
 .heading, .rail span {justify-content:space-between}
 .heading {margin-bottom:clamp(28px,4vw,68px)}
@@ -237,7 +233,7 @@ dialog[open] {animation:open .35s var(--ease)}
 #lightbox .close {display:flex; margin:0 0 8px auto}
 #lightbox img {max-width:92vw; max-height:min(86svh,100svh - 76px); object-fit:contain}
 .clients {
-  position:relative; width:min(100% - 2 * var(--dock-space),1750px); margin:clamp(56px,8vw,140px) auto; overflow:hidden;
+  position:relative; width:min(100% - 2 * var(--dock-space),1750px); margin:0 auto clamp(56px,8vw,140px); overflow:hidden;
   cursor:pointer; user-select:none; -webkit-user-select:none;
 }
 .clients ul {flex:none; animation:logos 43.2s linear infinite}
@@ -332,7 +328,6 @@ footer address span {color:var(--gray); margin-top:10px}
 @media (min-width:851px) and (max-height:649px) {
   :root {--head:60px; --page:max(400px,100svh)}
   .intro {padding-block:calc(var(--head) + 16px) 14px}
-  h1 {font-size:min(6.5vw,14svh); margin-top:14px}
   .intro p {margin-top:14px; font-size:1rem}
   .actions {margin-top:18px}
   .scene {width:min(99%,91svh); padding-top:44px}
@@ -362,8 +357,7 @@ footer address span {color:var(--gray); margin-top:10px}
   /* En vertical, la pantalla y todos los controles ocupan su lugar en el flujo de la página. */
   .chapter {min-height:0; min-width:0; padding:0}
   .intro {align-items:center; text-align:center; padding:calc(var(--head) + 2.7svh) 0 2.1svh}
-  .eyebrow {display:none}
-  h1 {font-size:min(14.75vw,7.6svh,5.75rem); line-height:1; margin:0}
+  h1 {font-size:min((100vw - 2 * var(--edge)) / 11.4, 7.6svh, 5.75rem); line-height:1; margin:0}
   h2, .services h2, .contact h2 {font-size:clamp(2.45rem,10.7vw,4rem)}
   .intro p, .contact p {font-size:clamp(1rem,4.25vw,1.22rem); max-width:23em; margin-top:18px; line-height:1.42}
   .intro p {max-width:21em; text-wrap:balance}
@@ -381,7 +375,7 @@ footer address span {color:var(--gray); margin-top:10px}
   .tools .icon {width:18px; height:18px}
   .stage.arrived .camera {visibility:hidden}
   .stage.arrived {pointer-events:none}
-  .catalog, #proyectos, #servicios, #cotizar {scroll-margin-top:var(--inset)}
+  .catalog, #proyectos, #clientes, #servicios, #cotizar {scroll-margin-top:var(--inset)}
   .catalog-head {
     width:100%; min-height:var(--detail); display:grid;
     grid-template-columns:1fr 1fr; align-items:center;
@@ -485,7 +479,7 @@ footer address span {color:var(--gray); margin-top:10px}
     display:flex; grid-row:1; align-items:flex-start; text-align:left;
     min-height:var(--page); padding:var(--head) 0 8px;
   }
-  h1 {padding:0; font-size:min(7.5vw,13svh)}
+  h1 {padding:0; font-size:min((100vw - 2 * var(--edge)) * .5 / 11.4, 13svh)}
   .intro p {font-size:1rem; margin-top:12px; max-width:96%; text-wrap:pretty}
   .actions {margin:16px 0 0; gap:14px; font-size:.875rem}
   .actions a {gap:6px; scroll-margin-top:12px}

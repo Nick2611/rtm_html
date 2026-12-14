@@ -1,0 +1,21 @@
+---
+/**
+ * La única cinta de logos de clientes de la home. Va duplicada para girar sin corte; la copia es
+ * aria-hidden. El id "clientes" es el destino de /index.html#clientes en el resto del sitio.
+ */
+import { Image } from 'astro:assets';
+import { clientes } from '../../data/home/clientes';
+---
+<section id="clientes" aria-labelledby="clients-title">
+  <div class="heading wrap">
+    <h2 id="clients-title">Clientes<span>.</span></h2>
+  </div>
+  <span id="logo-help" class="sr">Tocá los logos o presioná Enter para pausar o reanudar el movimiento.</span>
+  <div class="clients" aria-label="Clientes de RTM" role="group" tabindex="0" aria-describedby="logo-help">
+    {[false, true].map(copy => (
+      <ul aria-hidden={copy ? 'true' : undefined}>
+        {clientes.map(c => <li><Image src={c.src} alt={c.alt} width={120} densities={[1, 2]} loading="lazy" /></li>)}
+      </ul>
+    ))}
+  </div>
+</section>

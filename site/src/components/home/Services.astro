@@ -1,10 +1,10 @@
 ---
-/** CONTRATO: el h2 lleva id="proceso-title" (sitelink de Ads). */
+/** El h2 es el destino de "Nosotros" (/index.html#about) en los menús y pies del resto del sitio. */
 interface Props { steps: { title: string; text: string }[] }
 const { steps } = Astro.props;
 ---
-<section class="wrap services" id="servicios" aria-labelledby="proceso-title">
-  <h2 id="proceso-title">Del plano a la<br>puesta en marcha<span>.</span></h2>
+<section class="wrap services" id="servicios" aria-labelledby="about">
+  <h2 id="about">Del plano a la<br>puesta en marcha<span>.</span></h2>
   <ol>
     {steps.map(s => <li><h3>{s.title}</h3><p>{s.text}</p></li>)}
   </ol>

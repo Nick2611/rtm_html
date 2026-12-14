@@ -15,6 +15,7 @@ import Header from '../components/home/Header.astro';
 import Hero from '../components/home/Hero.astro';
 import Products from '../components/home/Products.astro';
 import Installations from '../components/home/Installations.astro';
+import Clients from '../components/home/Clients.astro';
 import Services from '../components/home/Services.astro';
 import Contact from '../components/home/Contact.astro';
 import Footer from '../components/home/Footer.astro';
@@ -26,7 +27,7 @@ const advice = 'Hola, quiero asesoramiento para una pantalla LED. La necesito pa
 const quote = 'Hola, quiero cotizar una pantalla LED.\n\nDónde va: \nMedida aproximada: \nPara cuándo: ';
 const steps = [
   { title: 'Relevamiento', text: 'Medimos el espacio, la distancia de visión y el consumo eléctrico antes de cotizar.' },
-  { title: 'Fabricación e instalación', text: 'Armamos la pantalla, montamos la estructura y dejamos el sistema funcionando.' },
+  { title: 'Armado e instalación', text: 'Armamos la pantalla, montamos la estructura y dejamos el sistema funcionando.' },
   { title: 'Servicio técnico', text: 'Contamos con módulos, fuentes y placas de repuesto para el mantenimiento.' },
 ];
 ---
@@ -45,10 +46,11 @@ const steps = [
   <Header advice={advice} />
   <main id="contenido" tabindex="-1">
     <div class="story wrap">
-      <Hero h1={['Pantallas', 'LED']} quote={quote} />
+      <Hero h1={['Pantallas LED para eventos,', 'comercios y empresas']} quote={quote} />
       <Products />
     </div>
     <Installations />
+    <Clients />
     <Services steps={steps} />
     <Contact title="Cotizá tu pantalla" lead="Contanos dónde la vas a instalar y para qué la necesitás. Te proponemos un modelo, una medida y un precio." />
   </main>
