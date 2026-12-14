@@ -1,24 +1,24 @@
 ---
 /**
  * Home: el prototipo Continuo v7. Una pantalla modular en 3D se desarma con el scroll hasta dejar un
- * panel junto a Modelos (scripts/home/pantalla.ts); pagina.ts maneja el menú, el carrusel y los logos.
+ * panel junto a Productos (scripts/home/pantalla.ts); pagina.ts maneja el menú, el carrusel y los logos.
  * CONTRATO Ads/GA4 (check C2): whatsapp_hero||home, catalog_hero||, whatsapp_header||home,
- * whatsapp_floating||home, phone_footer||home. title, description, canonical "/", og y JSON-LD
- * (Organization + WebSite) son los de producción. Las anclas #about, #clientes y #contacto las usan
- * los menús y pies del resto del sitio. La prueba de regresión es site/scripts/check-continuo.cjs.
+ * whatsapp_floating||home, phone_footer||home y servicios_category_click|servicios_home| en cada
+ * línea de producto. title, description, canonical "/", og y JSON-LD (Organization + WebSite) son
+ * los de producción. Las anclas #about, #clientes y #contacto las usan los menús y pies del resto
+ * del sitio. La prueba de regresión es site/scripts/check-continuo.cjs.
  */
 import '../styles/home.css';
 import Base from '../layouts/Base.astro';
 import Sprite from '../components/home/Sprite.astro';
 import Header from '../components/home/Header.astro';
 import Hero from '../components/home/Hero.astro';
-import Models from '../components/home/Models.astro';
+import Products from '../components/home/Products.astro';
 import Installations from '../components/home/Installations.astro';
 import Services from '../components/home/Services.astro';
 import Contact from '../components/home/Contact.astro';
 import Footer from '../components/home/Footer.astro';
 import Dock from '../components/home/Dock.astro';
-import Sheet from '../components/home/Sheet.astro';
 import Lightbox from '../components/home/Lightbox.astro';
 import { organization, website } from '../data/schema';
 
@@ -42,11 +42,11 @@ const steps = [
 >
   <noscript><style is:inline>#menu, .arrows {display:none!important}</style></noscript>
   <Sprite />
-  <Header advice={advice} current="/index.html" />
+  <Header advice={advice} />
   <main id="contenido" tabindex="-1">
     <div class="story wrap">
       <Hero h1={['Pantallas', 'LED']} quote={quote} />
-      <Models title="Modelos" />
+      <Products />
     </div>
     <Installations />
     <Services steps={steps} />
@@ -54,7 +54,6 @@ const steps = [
   </main>
   <Footer />
   <Dock advice={advice} />
-  <Sheet quote={quote} />
   <Lightbox />
   <script>
     import { iniciarPantalla } from '../scripts/home/pantalla';

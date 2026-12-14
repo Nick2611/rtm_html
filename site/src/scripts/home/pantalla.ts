@@ -1,6 +1,6 @@
 /**
  * Pantalla modular en 3D del prototipo Continuo. Seis gabinetes muestran una señal continua; con el
- * scroll cinco se apartan y el sexto viaja hasta Modelos, donde se mece de frente. Tocar o arrastrar
+ * scroll cinco se apartan y el sexto viaja hasta Productos, donde se mece de frente. Tocar o arrastrar
  * gira el panel; al subir se reconstruye la pantalla. Todo el movimiento sale de pose(progress).
  */
 type Tile = { el: HTMLElement; x: number; y: number; face: CanvasRenderingContext2D };
@@ -22,7 +22,7 @@ export function iniciarPantalla(): void {
   const dock = $('.dock');
   const join = $<HTMLButtonElement>('#join');
   const sample = $('.sample');
-  const models = $('.models');
+  const chapter = $('.catalog');
   const wallLabel = stage.getAttribute('aria-label')!;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const clamp = (t: number) => Math.max(0, Math.min(1, t));
@@ -178,7 +178,7 @@ export function iniciarPantalla(): void {
     const previous = layout;
     const start = stage.getBoundingClientRect();
     const end = sample.getBoundingClientRect();
-    const catalog = models.getBoundingClientRect().top + scrollY;
+    const catalog = chapter.getBoundingClientRect().top + scrollY;
     const mobile = end.width > 0;
     const zoom = mobile ? detail.el.offsetWidth / hero.el.offsetWidth : 1.92;
     layout = {
@@ -194,7 +194,7 @@ export function iniciarPantalla(): void {
     if (previous && innerWidth !== previous.width &&
         (innerWidth > innerHeight) !== (previous.width > previous.height) &&
         matchMedia('(pointer:coarse)').matches && !document.querySelector('dialog[open]') &&
-        Math.abs(scrollY - previous.catalog) < 64) models.scrollIntoView({ behavior:'instant' });
+        Math.abs(scrollY - previous.catalog) < 64) chapter.scrollIntoView({ behavior:'instant' });
     wake();
   }
 
@@ -209,7 +209,7 @@ export function iniciarPantalla(): void {
     const opening = (1 - ease(0, 1.65, time)) * drift;
     const space = Math.max(gap, opening);
     const reveal = Math.sin(Math.PI * ease(.36, .79, p));
-    // El módulo conserva la misma orientación al pasar de la pantalla a la ficha.
+    // El módulo conserva la misma orientación al pasar de la pantalla a la lista de productos.
     const sway = motion.matches ? 0 : Math.sin(time * .92);
     const detailYaw = -5 + 22 * sway;
     const detailPitch = -5 + (motion.matches ? 0 : 3 * Math.cos(time * .78));
@@ -318,7 +318,7 @@ export function iniciarPantalla(): void {
   paint(0);
   measure();
   const resize = new ResizeObserver(measure);
-  for (const part of [intro, stage, sample, models, dock]) resize.observe(part);
+  for (const part of [intro, stage, sample, chapter, dock]) resize.observe(part);
   window.addEventListener('resize', measure);
   window.addEventListener('scroll', wake, { passive:true });
 }

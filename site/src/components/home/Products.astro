@@ -1,0 +1,27 @@
+---
+/**
+ * Productos: una fila por línea, que lleva a su página, y el panel suelto que llega desde la pantalla
+ * de la portada (.sample, scripts/home/pantalla.ts).
+ * CONTRATO: cada fila es servicios_category_click|servicios_home con data-conversion-category=<slug>,
+ * como las tarjetas de la home de producción.
+ */
+import { Image } from 'astro:assets';
+import Icon from './Icon.astro';
+import { lineas } from '../../data/home/productos';
+---
+<section class="chapter catalog" id="productos" aria-labelledby="productos-title">
+  <div class="catalog-head">
+    <h2 id="productos-title">Productos<span>.</span></h2>
+    <div class="sample" role="slider" aria-keyshortcuts="P" aria-describedby="motion-help" tabindex="0" aria-label="Girar panel. Tocá, arrastrá o usá las flechas." aria-valuemin="0" aria-valuemax="359" aria-valuenow="0" aria-valuetext="Frente" hidden></div>
+  </div>
+  <ul class="lines">
+    {lineas.map(l => (
+      <li><a class="line" href={`/productos/${l.slug}.html`}
+             data-conversion="servicios_category_click" data-conversion-category={l.slug} data-conversion-placement="servicios_home">
+        <Image src={l.foto} alt="" widths={[80, 160]} sizes="80px" loading="lazy" fetchpriority="low" />
+        <span><strong>{l.nombre}</strong><small>{l.frase}</small></span>
+        <span>Ver producto <Icon name="arrow" /></span>
+      </a></li>
+    ))}
+  </ul>
+</section>

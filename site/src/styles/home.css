@@ -93,15 +93,6 @@ header {
 .logo {justify-self:start}
 .logo img {width:clamp(130px,10.8vw,170px); margin-left:-5%; filter:url(#positivo)}
 header nav {display:flex; align-items:center; gap:clamp(24px,3vw,58px); font-size:.975rem; letter-spacing:-.01em; font-weight:520}
-.products {position:relative}
-.products div {
-  position:absolute; left:-24px; padding:14px 24px;
-  width:max-content; border-radius:12px;
-  border:1px solid var(--line); background:var(--paper);
-}
-.products a {display:flex; justify-content:space-between; gap:32px}
-.products .icon {width:15px; height:15px}
-.products[open] summary .icon {transform:rotate(180deg)}
 .contact-link {justify-self:end; gap:20px; padding-inline:19px; border:1px solid var(--line); border-radius:8px; font-weight:560}
 #menu {display:none}
 
@@ -206,44 +197,22 @@ h1 {font-size:min(6.54vw,6.9rem); letter-spacing:-.052em; line-height:.965; marg
   #join:hover .icon {transform:scale(1.16)}
 }
 
-/* Fichas */
-.model-head, .model-copy, .model-body {display:contents}
+/* Productos */
+.catalog-head {display:contents}
 .sample {display:none}
-#brightness-summary {display:none}
-#series, .pitch {width:min(90%,470px)}
-.model {border-bottom:1px solid var(--line)}
-.switch {display:flex; gap:28px; margin:24px 0 10px}
-.switch button {color:var(--gray); font-size:1.06rem; font-weight:540; position:relative}
-.switch [aria-pressed=true] {color:var(--ink)}
-.switch [aria-pressed=true]::after {position:absolute; bottom:0; content:""; width:100%; height:2px; background:var(--red)}
-.model {display:grid; width:100%; text-align:left; grid-template-columns:80px 1fr auto; gap:22px; padding:16px 0}
-.model img {width:100%; height:64px; object-fit:contain; mix-blend-mode:multiply; transition:transform .42s var(--ease)}
-.model strong {display:block; font-size:1.48rem; letter-spacing:-.04em; font-weight:580}
-.model small, #environment {display:block; color:var(--gray); font-size:.94rem}
-.model>span:last-child {display:flex; align-items:center; gap:10px; font-size:.94rem}
-.pitch {font-size:.99rem; border-bottom:none; padding-block:10px}
-.pitch summary {width:100%; justify-content:space-between}
-.pitch p {max-width:42ch}
-.pitch[open] .icon {transform:rotate(45deg)}
+.lines {width:min(90%,470px); margin-top:24px}
+.line {display:grid; width:100%; text-align:left; grid-template-columns:80px 1fr auto; gap:22px; padding:16px 0; border-bottom:1px solid var(--line)}
+.line img {width:100%; height:64px; object-fit:contain; mix-blend-mode:multiply; transition:transform .42s var(--ease)}
+.line strong {display:block; font-size:1.48rem; letter-spacing:-.04em; font-weight:580}
+.line small {display:block; color:var(--gray); font-size:.94rem}
+.line>span:last-child {display:flex; align-items:center; gap:10px; font-size:.94rem}
 html:has(dialog[open]) {overflow:hidden}
 body:has(dialog[open]) .dock {visibility:hidden}
 dialog {width:min(960px,94vw); max-width:none; border:0; border-radius:12px; padding:0; color:var(--ink); background:var(--paper); overscroll-behavior:contain}
 dialog::backdrop {background:rgb(10 10 12 / .72)}
 dialog[open] {animation:open .35s var(--ease)}
 @keyframes open {from {opacity:0; transform:translateY(18px)}}
-.close {position:absolute; right:14px; top:14px; background:var(--paper); z-index:1}
-.sheet-layout {max-height:90svh; overflow:auto; overscroll-behavior:contain; display:grid; grid-template-columns:1fr 1fr; gap:44px; padding:64px 44px 44px; align-items:center}
-.photos {min-width:0}
-#product {width:100%; height:320px; object-fit:contain; mix-blend-mode:multiply}
-#thumbnails {display:flex; justify-content:center; flex-wrap:wrap; gap:6px; margin-top:16px}
-#thumbnails button {border:1px solid var(--line); border-radius:6px; width:46px; height:46px; overflow:hidden; background:white}
-#thumbnails button[aria-pressed=true] {border:2px solid var(--red)}
-#thumbnails img {width:40px; height:40px; object-fit:contain}
-#model-name {font-size:3rem; margin-block:10px 16px}
-dl {margin:24px 0}
-dl div {display:grid; grid-template-columns:7em auto; gap:8px; padding:10px 0; border-top:1px solid var(--line); font-size:.95rem}
-dt {color:var(--gray)}
-dd {text-align:right}
+.close {background:var(--paper)}
 
 /* Instalaciones, alcance y contacto */
 #proyectos {--card:min(72vw,1150px); --gap:clamp(14px,2vw,32px); padding-top:5svh}
@@ -265,7 +234,7 @@ dd {text-align:right}
 .rail img {width:100%; height:clamp(360px,41vw,67svh); object-fit:cover; border-radius:12px}
 .rail span {padding-top:16px; font-weight:540; font-size:1.14rem; letter-spacing:-.012em}
 #lightbox {background:none; width:fit-content; height:fit-content; max-height:100svh; overflow:visible}
-#lightbox .close {position:static; display:flex; margin:0 0 8px auto}
+#lightbox .close {display:flex; margin:0 0 8px auto}
 #lightbox img {max-width:92vw; max-height:min(86svh,100svh - 76px); object-fit:contain}
 .clients {
   position:relative; width:min(100% - 2 * var(--dock-space),1750px); margin:clamp(56px,8vw,140px) auto; overflow:hidden;
@@ -329,12 +298,13 @@ footer address span {color:var(--gray); margin-top:10px}
 }
 .dock .i-whatsapp {width:24px; height:24px; color:#08763a}
 @media (hover:hover) {
-  header nav a:hover, header summary:hover, footer a:hover, .tools button:hover {text-decoration:underline; text-underline-offset:5px}
+  header nav a:hover, footer a:hover, .tools button:hover {text-decoration:underline; text-underline-offset:5px}
   .button:hover, #submit-btn:hover {transform:translateY(-2px)}
   .circle:hover, .contact-link:hover, .dock:hover {border-color:var(--ink)}
   a:hover .i-down {transform:translateY(4px)}
-  a:hover .i-away, .model:hover .i-away {transform:translate(2px,-2px)}
-  .model:hover img {transform:scale(1.1)}
+  a:hover .i-away {transform:translate(2px,-2px)}
+  .line:hover .i-arrow {transform:translateX(3px)}
+  .line:hover img {transform:scale(1.1)}
 }
 @media (prefers-reduced-motion:no-preference) {
   @supports (animation-timeline:view()) {
@@ -356,8 +326,8 @@ footer address span {color:var(--gray); margin-top:10px}
   .button {padding-inline:18px; min-height:52px}
   .tools {font-size:.84rem; gap:22px}
   .chapter>p, .contact p {max-width:90%}
-  .model {gap:12px; grid-template-columns:66px 1fr auto}
-  .model strong {font-size:1.3rem}
+  .line {gap:12px; grid-template-columns:66px 1fr auto}
+  .line strong {font-size:1.3rem}
 }
 @media (min-width:851px) and (max-height:649px) {
   :root {--head:60px; --page:max(400px,100svh)}
@@ -367,7 +337,7 @@ footer address span {color:var(--gray); margin-top:10px}
   .actions {margin-top:18px}
   .scene {width:min(99%,91svh); padding-top:44px}
   .tools {margin-top:8px}
-  .models {padding-block:34px}
+  .catalog {padding-block:34px}
 }
 @media (max-width:850px), (max-width:980px) and (max-height:520px) {
   :root {
@@ -388,7 +358,6 @@ footer address span {color:var(--gray); margin-top:10px}
     font-size:1.25rem; padding:12px var(--edge) 22px; overflow:auto; max-height:calc(100dvh - var(--head) - var(--foot));
   }
   #menu[aria-expanded=true] + #nav {display:grid; gap:6px; justify-items:start}
-  .products div {position:static; padding:0 0 0 12px; font-size:1rem; border:none}
   .logo img {width:118px}
   /* En vertical, la pantalla y todos los controles ocupan su lugar en el flujo de la página. */
   .chapter {min-height:0; min-width:0; padding:0}
@@ -412,17 +381,13 @@ footer address span {color:var(--gray); margin-top:10px}
   .tools .icon {width:18px; height:18px}
   .stage.arrived .camera {visibility:hidden}
   .stage.arrived {pointer-events:none}
-  .models, #proyectos, #servicios, #cotizar {scroll-margin-top:var(--inset)}
-  .model-head {
+  .catalog, #proyectos, #servicios, #cotizar {scroll-margin-top:var(--inset)}
+  .catalog-head {
     width:100%; min-height:var(--detail); display:grid;
     grid-template-columns:1fr 1fr; align-items:center;
   }
-  .model-copy {display:block; min-width:0}
-  .model-head h2 {font-size:min(10.2vw,4rem); width:fit-content}
-  #brightness-summary {display:block; font-size:clamp(.94rem,4vw,1.2rem); margin-top:12px; max-width:40vw; text-wrap:balance}
-  .switch {margin:14px 0 0; gap:min(4.8vw,26px)}
-  .switch button {scroll-margin-top:12px; font-size:clamp(.92rem,4vw,1.1rem)}
-  .model-body {display:block; width:calc(100% - var(--clearance))}
+  .catalog-head h2 {font-size:min(10.2vw,4rem); width:fit-content}
+  .lines {width:calc(100% - var(--clearance)); margin-top:0}
   .sample {
     display:block; width:min(100%,270px); aspect-ratio:1; justify-self:center; perspective:560px;
     position:relative; container-type:inline-size; touch-action:pan-y pinch-zoom;
@@ -435,18 +400,16 @@ footer address span {color:var(--gray); margin-top:10px}
   .sample .front {inset:.2%}
   .sample:not(.ready) .panel {visibility:hidden}
   @supports (animation-timeline:view()) {
-    .model-copy, .model-body {
+    .catalog-head h2, .lines {
       animation:enter-mobile linear both;
       animation-timeline:view();
       animation-range:entry 0% entry 100%;
     }
     @keyframes enter-mobile {from {transform:translateY(14px)}}
   }
-  #series, .pitch {width:100%}
-  .model {padding:11px 0}
-  .model img {height:54px}
-  .model small, .model>span:last-child {font-size:.82rem}
-  .pitch {font-size:.94rem; padding:4px 0}
+  .line {padding:11px 0}
+  .line img {height:54px}
+  .line small, .line>span:last-child {font-size:.82rem}
   #proyectos {padding-top:8svh}
   .heading {margin-bottom:22px; flex-wrap:wrap; gap:10px}
   .heading h2 {font-size:clamp(1.8rem,8.8vw,4rem)}
@@ -470,11 +433,6 @@ footer address span {color:var(--gray); margin-top:10px}
   footer .circle {grid-area:1/2}
   footer address,footer nav {grid-column:1/-1}
   footer nav {display:flex; flex-wrap:wrap; gap:6px 20px}
-  .sheet-layout {grid-template-columns:1fr; gap:22px; padding:48px 22px 28px}
-  #product {height:23svh}
-  #model-name {font-size:2.3rem}
-  .close {top:8px; right:8px}
-  #quote-model {width:100%}
 }
 @media (max-width:370px) {
   .actions {gap:15px; font-size:.875rem}
@@ -482,9 +440,9 @@ footer address span {color:var(--gray); margin-top:10px}
   .tools {font-size:.82rem}
   header {column-gap:10px}
   .logo img {width:102px}
-  .model {gap:8px; grid-template-columns:54px 1fr auto}
-  .model>span:last-child {gap:6px}
-  .model strong {font-size:1.15rem}
+  .line {gap:8px; grid-template-columns:54px 1fr auto}
+  .line>span:last-child {gap:6px}
+  .line strong {font-size:1.15rem}
 }
 @media (max-width:308px) {
   :root {--edge:5vw; --demo:92vw}
@@ -493,28 +451,19 @@ footer address span {color:var(--gray); margin-top:10px}
   .contact-link .icon {display:none}
   h2 {font-size:11.5vw}
   .actions {gap:4px}
-  .model>span:last-child .icon {display:none}
+  .line>span:last-child .icon {display:none}
   .contact, footer {overflow-wrap:anywhere}
   .form-optional summary {flex-wrap:wrap}
   .heading, footer nav {flex-wrap:wrap; gap:8px 14px}
   .heading h2 {font-size:11vw}
-  .model-head {grid-template-columns:minmax(0,1fr) 45%; padding:20px 0}
-  .model-copy {display:contents}
-  .model-head h2, #brightness-summary {grid-column:1}
-  .sample {grid-column:2; grid-row:1/3}
-  .switch {grid-column:1/-1; margin-top:8px; gap:22px}
-  .model {grid-template-columns:16vw minmax(0,1fr) auto; gap:6px}
-  .model img {height:16vw}
-  .model span:last-child .icon {width:14px}
-  .model small {overflow-wrap:anywhere}
+  .catalog-head {grid-template-columns:minmax(0,1fr) 45%; padding:20px 0}
+  .line {grid-template-columns:16vw minmax(0,1fr) auto; gap:6px}
+  .line img {height:16vw}
+  .line small {overflow-wrap:anywhere}
   .services h3 {font-size:1.26rem}
   .tools {gap:12px}
   .tools button {gap:4px}
   .services li {grid-template-columns:1.6rem minmax(0,1fr)}
-  .sheet-layout {padding-inline:12px}
-  #model-name {font-size:1.9rem}
-  dl div {grid-template-columns:1fr}
-  dd {text-align:left}
 }
 @media (max-height:680px) and (max-width:850px) {
   .intro {padding:calc(var(--head) + 1.5svh) 0 3.6svh}
@@ -543,21 +492,14 @@ footer address span {color:var(--gray); margin-top:10px}
   .track {grid-column:2; grid-row:1; min-height:0; padding:0}
   .demo {position:relative; top:auto; margin:0; padding-top:var(--head)}
   .scene {width:min(100%,calc((var(--page) - var(--head) - 52px) * 1.46))}
-  .models {grid-column:1/-1; grid-row:2}
-  .model-head h2 {font-size:6.5vw}
+  .catalog {grid-column:1/-1; grid-row:2}
+  .catalog-head h2 {font-size:6.5vw}
   .sample {width:min(60svh,240px)}
   .rail {width:min(clamp(51vw,82svh,72vw), 100% - 2 * var(--dock-space)); margin-inline:auto}
   .rail img {height:53svh}
   .rail span {padding-top:8px}
   .heading {margin-bottom:10px}
   .heading h2 {font-size:clamp(1.9rem,5.5vw,3rem)}
-  .sheet-layout {grid-template-columns:38% 1fr; padding:28px 22px; align-items:start}
-  .sheet-layout .button {min-height:46px}
-  #product {height:40svh}
-  #model-name {margin-block:4px 12px}
-  .sheet-layout dl {margin:16px 0}
-  .sheet-layout dl div {font-size:.86rem; padding:6px 0}
-  .sheet-layout p {font-size:.94rem}
   .tools {gap:18px}
 }
 @media (min-width:560px) and (max-width:620px) and (max-height:520px) {
@@ -567,7 +509,7 @@ footer address span {color:var(--gray); margin-top:10px}
 @media (prefers-color-scheme:dark) {
   :root {--paper:#141416; --ink:#f8f8f7; --gray:#bcbcc2; --line:#434345; --soft:#303035; color-scheme:dark}
   .logo img {filter:none}
-  .model img, #product {mix-blend-mode:normal; background:white; border-radius:6px}
+  .line img {mix-blend-mode:normal; background:white; border-radius:6px}
   .clients img {filter:grayscale(1) invert(1); mix-blend-mode:screen}
   .shadow {background:#000; opacity:.7}
   .button .i-whatsapp {color:#096f36}

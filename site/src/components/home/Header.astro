@@ -1,6 +1,6 @@
 ---
 /**
- * Cabecera: logo, navegación con el desplegable de productos y "Contacto". En 850 px o menos el
+ * Cabecera: logo, navegación por las secciones de la home y "Contacto". En 850 px o menos el
  * menú se abre con #menu (scripts/home/pagina.ts) y "Contacto" pasa delante del botón.
  * El id "inicio" es el destino de "Volver al inicio": la cabecera está arriba de todo.
  * CONTRATO: "Contacto" es el CTA del header, whatsapp_header con data-context="home".
@@ -9,23 +9,15 @@ import { Image } from 'astro:assets';
 import logo from '@repo/rtm_logo/rtmLogo.png';
 import Icon from './Icon.astro';
 import { wa } from '../../data/site';
-import { productos } from '../../data/pantallas-led/enlaces';
 
-interface Props { advice: string; current: string }
-const { advice, current } = Astro.props;
+interface Props { advice: string }
+const { advice } = Astro.props;
 ---
 <header class="wrap" id="inicio">
   <a class="logo" href="/index.html"><Image src={logo} alt="RTM Pantallas LED, inicio" widths={[240, 368]} sizes="(max-width: 850px) 118px, 170px" loading="eager" /></a>
   <button id="menu" type="button" aria-label="Menú principal" aria-expanded="false" aria-controls="nav"><Icon name="bars" /></button>
   <nav id="nav" aria-label="Principal">
-    <details class="products">
-      <summary>Productos <Icon name="chevron" /></summary>
-      <div>
-        {productos.map(p => <a href={p.href} aria-current={p.href === current ? 'page' : undefined}>{p.label}</a>)}
-        <a href="/productos.html">Catálogo completo <Icon name="away" /></a>
-      </div>
-    </details>
-    <a href="#modelos">Modelos</a>
+    <a href="#productos">Productos</a>
     <a href="#proyectos">Instalaciones</a>
     <a href="#servicios">Servicios</a>
   </nav>
