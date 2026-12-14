@@ -10,7 +10,8 @@ export function iniciarPagina(): void {
     menu.setAttribute('aria-expanded', String(open));
     menu.querySelector('use')!.setAttribute('href', open ? '#close' : '#bars');
   }
-  const mobile = matchMedia('(max-width:850px), (max-width:980px) and (max-height:520px)');
+  // Apaisado y bajo sólo con pantalla táctil: una laptop con zoom de 150 a 200 % conserva el escritorio.
+  const mobile = matchMedia('(max-width:850px), (max-width:980px) and (max-height:520px) and (pointer:coarse)');
   function orderMenu() {
     toggleMenu(false);
     // Mover el enlace en el DOM le saca el foco: se lo devuelve.

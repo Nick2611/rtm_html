@@ -344,9 +344,9 @@ footer address span {color:var(--gray); margin-top:10px}
   .actions {margin-top:18px}
   .scene {width:min(99%,91svh); padding-top:44px}
   .tools {margin-top:8px}
-  .catalog {padding-block:34px}
+  .catalog {padding-block:20px 34px}
 }
-@media (max-width:850px), (max-width:980px) and (max-height:520px) {
+@media (max-width:850px), (max-width:980px) and (max-height:520px) and (pointer:coarse) {
   :root {
     --edge:clamp(20px,5.65vw,42px);
     --dock-right:max(8px, env(safe-area-inset-right));
@@ -483,7 +483,7 @@ footer address span {color:var(--gray); margin-top:10px}
   .actions {display:none}
   .dock {bottom:calc(7px + env(safe-area-inset-bottom))}
 }
-@media (min-width:560px) and (max-width:980px) and (max-height:520px) {
+@media (min-width:560px) and (max-width:980px) and (max-height:520px) and (pointer:coarse) {
   :root {--edge:4vw; --foot:calc(54px + env(safe-area-inset-bottom)); --page:calc(100svh - var(--foot)); --demo:var(--page); --detail:min(70svh,310px)}
   .dock {bottom:calc(5px + env(safe-area-inset-bottom))}
   .story {display:grid; grid-template-columns:50% 50%}
@@ -508,7 +508,7 @@ footer address span {color:var(--gray); margin-top:10px}
   .heading h2 {font-size:clamp(1.9rem,5.5vw,3rem)}
   .tools {gap:18px}
 }
-@media (min-width:560px) and (max-width:620px) and (max-height:520px) {
+@media (min-width:560px) and (max-width:620px) and (max-height:520px) and (pointer:coarse) {
   .actions {gap:10px; font-size:.81rem}
   .intro p {font-size:.91rem}
 }
