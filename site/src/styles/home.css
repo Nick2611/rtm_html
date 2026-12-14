@@ -314,7 +314,9 @@ footer address span {color:var(--gray); margin-top:10px}
 }
 @media (prefers-reduced-motion:no-preference) {
   @supports (animation-timeline:view()) {
-    .rail, .services li, .contact>div, .contact form {
+    /* Ni #contacto ni #productos-title se mueven: una ancla calcula su destino con el desplazamiento
+       de entrada y quedaba cortada al terminar la animación. */
+    .rail, .services li, .contact>div>p, .contact form {
       animation:rise linear both;
       animation-timeline:view();
       animation-range:entry 0% entry 70%;
@@ -404,7 +406,7 @@ footer address span {color:var(--gray); margin-top:10px}
   .sample .front {inset:.2%}
   .sample:not(.ready) .panel {visibility:hidden}
   @supports (animation-timeline:view()) {
-    .catalog-head h2, .lines {
+    .lines {
       animation:enter-mobile linear both;
       animation-timeline:view();
       animation-range:entry 0% entry 100%;
