@@ -37,7 +37,11 @@ export function iniciarPantalla(): void {
   surface.width = 720;
   surface.height = 480;
   const ctx = surface.getContext('2d', { alpha:false });
-  if (!ctx) return;
+  // Sin canvas queda la misma imagen que ve quien navega sin JavaScript.
+  if (!ctx) {
+    wall.insertAdjacentHTML('beforeend', wall.querySelector('noscript')!.textContent!);
+    return;
+  }
   ctx.scale(.75, .75);
   function tile(parent: HTMLElement, x: number, y: number): Tile {
     const el = $<HTMLTemplateElement>('#tile').content.firstElementChild!.cloneNode(true) as HTMLElement;
