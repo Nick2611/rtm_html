@@ -1,6 +1,6 @@
-// Prueba de regresión de la landing de Pantallas LED (prototipo Continuo v7) sobre el build de Astro.
+// Prueba de regresión de la home (prototipo Continuo v7) sobre el build de Astro.
 // Ejecutar después de `npx astro build`, con Playwright, Google Chrome y WebKit disponibles:
-//   node site/scripts/check-continuo.cjs [ruta de la página, por defecto /productos/pantallas-led.html]
+//   node site/scripts/check-continuo.cjs [ruta de la página, por defecto /]
 // Sirve site/dist en un puerto local, corta toda solicitud externa e intercepta el endpoint del
 // formulario: ninguna consulta sale del navegador.
 const assert = require('node:assert/strict');
@@ -11,7 +11,7 @@ const { readFile, stat } = require('node:fs/promises');
 const { extname, join, normalize, resolve } = require('node:path');
 
 const root = resolve(__dirname, '..', 'dist');
-const pagePath = process.argv[2] || '/productos/pantallas-led.html';
+const pagePath = process.argv[2] || '/';
 // El mismo endpoint que usa el formulario real, leído del script publicado.
 const formEndpoint = /API_ENDPOINT = '([^']+)'/.exec(readFileSync(join(root, 'js/contact-form.js'), 'utf8'))[1];
 const types = {
@@ -24,8 +24,9 @@ function serve() {
   const server = createServer(async (request, response) => {
     const path = normalize(decodeURIComponent(new URL(request.url, 'http://local').pathname)).replace(/^(\.\.[/\\])+/, '');
     try {
-      const file = join(root, path);
-      const body = await readFile((await stat(file)).isDirectory() ? join(file, 'index.html') : file);
+      let file = join(root, path);
+      if ((await stat(file)).isDirectory()) file = join(file, 'index.html');
+      const body = await readFile(file);
       response.writeHead(200, { 'content-type':types[extname(file)] || 'application/octet-stream' });
       response.end(body);
     } catch {
@@ -39,8 +40,8 @@ function serve() {
 async function inspectScroll() {
   await document.fonts.ready;
   const selectors = [
-    'h1', '.intro p', '.actions a', '.tools button', '#modelos-title', '#brightness-summary',
-    '.switch button', '.model', '.heading h2', '.arrows', '.contact-link', '#menu'
+    'h1', '.intro p', '.actions a', '.tools button', '#productos-title', '.line', '.heading h2',
+    '.arrows', '.contact-link', '#menu'
   ];
   const dock = document.querySelector('.dock');
   const first = dock.getBoundingClientRect();
@@ -50,12 +51,12 @@ async function inspectScroll() {
   const poses = new Set();
   const controls = [...document.querySelectorAll(selectors.join(','))];
   const besideDock = [...document.querySelectorAll([
-    '.pitch summary', '.rail', '.clients', '.services li',
+    '.rail', '.clients', '.services li',
     '.contact input', '.contact textarea', '.contact select', '.contact summary',
     '#submit-btn', '.privacy-notice a', 'footer a'
   ].join(','))];
   const failures = new Map();
-  const label = node => node.id || node.className || node.tagName;
+  const label = node => typeof node === 'string' ? node : node.id || node.getAttribute('class') || node.tagName;
   function fail(reason) {
     if (!failures.has(reason)) failures.set(reason, Math.round(scrollY));
   }
@@ -70,7 +71,66 @@ async function inspectScroll() {
     }
   }
 
+  // Franjas vacías: el tramo vertical más alto de la pantalla sin texto, imagen, canvas, ícono,
+  // campo ni borde visible. No cuenta lo fijo ni lo sticky (WhatsApp, la pantalla 3D de escritorio):
+  // se queda quieto mientras la columna de texto pasa vacía al lado. El límite es un tercio de la
+  // altura de la pantalla, el que fijó el pedido. Se exige en el diseño de escritorio, el de la pantalla
+  // sticky, donde estaba el problema; en el teléfono el panel viaja por el flujo de la página y el
+  // espacio que deja es su recorrido, así que ahí la franja sólo se informa.
+  const desktop = getComputedStyle(document.querySelector('.demo')).position === 'sticky';
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const texts = [];
+  for (let node; (node = walker.nextNode());) if (node.textContent.trim()) texts.push(node);
+  const media = [...document.body.querySelectorAll('img, canvas, svg, video, input, textarea, select')];
+  const borders = [...document.body.querySelectorAll('*')].flatMap(el => {
+    const style = getComputedStyle(el);
+    return ['Top', 'Bottom'].filter(side => parseFloat(style['border' + side + 'Width']) >= 1 &&
+      style['border' + side + 'Style'] !== 'none' && !/rgba\(.*, 0\)|transparent/.test(style['border' + side + 'Color']))
+      .map(side => [el, side]);
+  });
+  const range = document.createRange();
+  let worstBand = { size:0 };
+  function emptyBand() {
+    const memo = new Map();
+    // Visible = sin ancestro fijo, sticky o recortado (.sr), y con opacidad efectiva de al menos .1.
+    function shown(el) {
+      if (!el || el === document.documentElement) return 1;
+      if (memo.has(el)) return memo.get(el);
+      const style = getComputedStyle(el);
+      const value = ['fixed', 'sticky'].includes(style.position) || style.clipPath !== 'none' ? 0 :
+        +style.opacity * shown(el.parentElement);
+      memo.set(el, value);
+      return value;
+    }
+    const visible = el => shown(el) >= .1 && el.checkVisibility({ visibilityProperty:true });
+    const spans = [];
+    const add = (rect, node) => {
+      if (rect.width > 2 && rect.height > 0 && rect.bottom > 0 && rect.top < innerHeight && rect.right > 0 && rect.left < innerWidth)
+        spans.push([Math.max(0, rect.top), Math.min(innerHeight, rect.bottom), node]);
+    };
+    for (const text of texts) {
+      if (!visible(text.parentElement)) continue;
+      range.selectNodeContents(text);
+      for (const rect of range.getClientRects()) add(rect, text.parentElement);
+    }
+    for (const el of media) if (visible(el)) add(el.getBoundingClientRect(), el);
+    for (const [el, side] of borders) {
+      if (!visible(el)) continue;
+      const rect = el.getBoundingClientRect();
+      const y = side === 'Top' ? rect.top : rect.bottom - 1;
+      add(new DOMRect(rect.left, y, rect.width, 1), el);
+    }
+    spans.sort((a, b) => a[0] - b[0]);
+    let reach = 0, above = 'el borde superior', band = { size:0 };
+    for (const [top, bottom, node] of [...spans, [innerHeight, innerHeight, 'el borde inferior']]) {
+      if (top - reach > band.size) band = { size:Math.round(top - reach), above, below:label(node) };
+      if (bottom > reach) { reach = bottom; above = label(node); }
+    }
+    if (band.size > worstBand.size) worstBand = { ...band, y:Math.round(scrollY) };
+  }
+
   function inspect() {
+    emptyBand();
     if (document.documentElement.scrollWidth > innerWidth + 1) fail('Desborde horizontal');
     const pill = dock.getBoundingClientRect();
     const hit = document.elementFromPoint(pill.x + pill.width / 2, pill.y + pill.height / 2);
@@ -110,7 +170,7 @@ async function inspectScroll() {
     }
   }
   const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
-  const end = Math.ceil(document.querySelector('#modelos').getBoundingClientRect().top + scrollY);
+  const end = Math.ceil(document.querySelector('#productos').getBoundingClientRect().top + scrollY);
   const positions = [0, Math.round(.465 * innerHeight)];
   for (let y = 0; y <= end; y += 16) positions.push(y);
   for (let y = end; y >= 0; y -= 41) positions.push(y);
@@ -128,11 +188,14 @@ async function inspectScroll() {
     inspect();
   }
   if (poses.size < 10) fail('No hay recorrido continuo de la cámara');
-  return { frames:positions.length, failures:Object.fromEntries(failures) };
+  if (desktop && worstBand.size > innerHeight / 3)
+    fail('Franja vacía de ' + worstBand.size + ' px (límite ' + Math.round(innerHeight / 3) + ') a ' + worstBand.y +
+      ' px de scroll, entre ' + worstBand.above + ' y ' + worstBand.below);
+  return { frames:positions.length, band:worstBand.size, failures:Object.fromEntries(failures) };
 }
 
 async function checkRotation(page) {
-  for (const [section, target] of [['#inicio', '.tools'], ['#modelos', '.sample']]) {
+  for (const [section, target] of [['#inicio', '.tools'], ['#productos', '.sample']]) {
     await page.locator(section).evaluate(el => el.scrollIntoView({ behavior:'instant' }));
     for (const [width,height] of [[844,390],[390,844]]) {
       await page.setViewportSize({width,height});
@@ -166,7 +229,10 @@ async function checkInteraction(page, posts) {
   await page.waitForTimeout(180);
   assert.equal(await angle(), frozen, 'No se detuvo la cámara');
   await page.locator('.stage').press('p');
-  await go('#modelos');
+  // Sin tooltip nativo sobre la pantalla: la pausa se describe con aria-describedby.
+  assert.equal(await page.locator('.stage[title], .sample[title]').count(), 0, 'Quedó un title sobre la pantalla');
+  assert.match(await page.locator('#' + await page.locator('.stage').getAttribute('aria-describedby')).textContent(), /Mantené presionado/);
+  await go('#productos');
   await page.waitForSelector('.sample .panel', { state:'visible' });
   assert.equal(await page.locator('.wall .panel:visible').count(), 0);
   assert.equal(await page.locator('.sample').getAttribute('aria-valuetext'), 'Frente');
@@ -180,15 +246,25 @@ async function checkInteraction(page, posts) {
   await page.locator('.sample').tap();
   assert.equal(await page.locator('.sample').getAttribute('aria-valuetext'), 'Frente');
   await page.waitForSelector('.sample:not(.flipped) .front', { state:'visible' });
-  const detail = page.locator('.model').first().locator('span:last-child');
-  await detail.evaluate(el => {
-    const rect = el.getBoundingClientRect();
-    const dock = document.querySelector('.dock').getBoundingClientRect();
-    scrollBy({top:rect.top + rect.height / 2 - dock.top - dock.height / 2, behavior:'instant'});
-  });
-  await detail.tap();
-  assert.match(await page.locator('#quote-model').getAttribute('href'), /IFI960/);
-  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#sheet, .switch, .pitch').count(), 0, 'Quedan restos de Modelos');
+  // Cada línea lleva a su página, que existe en el build, con la medición de las tarjetas de producción.
+  const lines = await page.locator('.line').evaluateAll(links => links.map(a => ({
+    href:a.getAttribute('href'), conversion:a.dataset.conversion, placement:a.dataset.conversionPlacement,
+    category:a.dataset.conversionCategory, name:a.querySelector('strong')?.textContent, line:a.querySelector('small')?.textContent,
+    action:a.lastElementChild.textContent.trim(), image:a.querySelector('img')?.currentSrc
+  })));
+  assert.equal(lines.length, 8, 'Faltan líneas de producto');
+  for (const line of lines) {
+    const slug = /^\/productos\/([a-z-]+)\.html$/.exec(line.href)?.[1];
+    assert(slug, 'Enlace de producto inválido: ' + line.href);
+    assert.deepEqual([line.conversion, line.placement, line.category], ['servicios_category_click', 'servicios_home', slug]);
+    assert(line.name && line.line && line.image, 'Fila incompleta: ' + slug);
+    assert.equal(line.action, 'Ver producto');
+    assert.equal((await page.request.get(new URL(line.href, page.url()).href)).status(), 200, 'No existe ' + line.href);
+  }
+  assert.doesNotMatch(await page.locator('body').innerText(), /fabrica/i, 'La home dice que RTM fabrica');
+  assert.equal(await page.locator('#clientes h2').textContent(), 'Clientes.');
+  for (const id of ['about', 'clientes', 'contacto']) assert.equal(await page.locator('#' + id).count(), 1, 'Falta el ancla #' + id);
   await page.emulateMedia({ reducedMotion:'reduce' });
   await page.waitForSelector('.clients:not([aria-describedby])', {state:'attached', timeout:2500});
   await go('#inicio');
@@ -230,12 +306,25 @@ async function checkInteraction(page, posts) {
   assert(enlarged.width * enlarged.height > preview.width * preview.height, 'La ampliación achica la foto');
   assert(close.y + close.height <= enlarged.y, 'El cierre tapa la foto ampliada');
   await page.keyboard.press('Escape');
+
+  // La fila se toca a la altura del acceso a WhatsApp y abre la página del producto.
+  await page.setViewportSize({width:393, height:852});
+  await go('#productos');
+  const action = page.locator('.line').first().locator('span:last-child');
+  await action.evaluate(el => {
+    const rect = el.getBoundingClientRect();
+    const dock = document.querySelector('.dock').getBoundingClientRect();
+    scrollBy({top:rect.top + rect.height / 2 - dock.top - dock.height / 2, behavior:'instant'});
+  });
+  await action.tap();
+  await page.waitForURL('**/productos/pantallas-led.html');
 }
 
 async function run(engine, origin) {
   const browser = await engine.launch(engine === chromium ? { channel:'chrome' } : {});
   try {
-    for (const [width, height] of [[393,852], [320,568], [844,390], [768,1024], [260,563], [223,482], [667,320], [932,430], [1366,768], [1440,900]]) {
+    for (const [width, height] of [[393,852], [320,568], [844,390], [768,1024], [260,563], [223,482], [667,320], [932,430],
+      [1280,720], [1366,768], [1440,900], [1920,1080], [2000,1160], [2560,1440]]) {
       const page = await browser.newPage({
         viewport:{width, height}, colorScheme:'dark', isMobile:width < 1000, hasTouch:width < 1000
       });
@@ -257,12 +346,12 @@ async function run(engine, origin) {
       });
       await page.goto(origin + pagePath);
       await page.waitForSelector('.wall canvas');
-      const {frames, failures} = await page.evaluate(inspectScroll);
+      const {frames, band, failures} = await page.evaluate(inspectScroll);
       if (width === 393) {
         await checkRotation(page).catch(error => errors.push(error.message));
         await checkInteraction(page, posts).catch(error => errors.push(error.message));
       }
-      console.log(engine.name(), width, height, frames, 'posiciones', failures, errors);
+      console.log(engine.name(), width, height, frames, 'posiciones, franja máx.', band, 'px', failures, errors);
       if (errors.length || Object.keys(failures).length) process.exitCode = 1;
       await page.close();
     }
