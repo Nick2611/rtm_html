@@ -1,16 +1,18 @@
 // Prueba de regresión de la home (prototipo Continuo v7) sobre el build de Astro.
 // Ejecutar después de `npx astro build`, con Playwright, Google Chrome y WebKit disponibles:
 //   node site/scripts/check-continuo.cjs [ruta de la página, por defecto /]
-// Sirve site/dist en un puerto local, corta toda solicitud externa e intercepta el endpoint del
-// formulario: ninguna consulta sale del navegador.
+// Sirve site/dist (u otro build con DIST=<carpeta>) en un puerto local, corta toda solicitud externa e
+// intercepta el endpoint del formulario: ninguna consulta sale del navegador. Al final corre las pruebas
+// de los hallazgos del break-ui (check-home-ui.cjs); SOLO=hallazgos corre sólo esas.
 const assert = require('node:assert/strict');
 const { chromium, webkit } = require('playwright');
 const { createServer } = require('node:http');
 const { readFileSync } = require('node:fs');
 const { readFile, stat } = require('node:fs/promises');
 const { extname, join, normalize, resolve } = require('node:path');
+const { checkHallazgos } = require('./check-home-ui.cjs');
 
-const root = resolve(__dirname, '..', 'dist');
+const root = process.env.DIST ? resolve(process.env.DIST) : resolve(__dirname, '..', 'dist');
 const pagePath = process.argv[2] || '/';
 // El mismo endpoint que usa el formulario real, leído del script publicado.
 const formEndpoint = /API_ENDPOINT = '([^']+)'/.exec(readFileSync(join(root, 'js/contact-form.js'), 'utf8'))[1];
@@ -326,10 +328,11 @@ async function checkInteraction(page, posts) {
 async function run(engine, origin) {
   const browser = await engine.launch(engine === chromium ? { channel:'chrome' } : {});
   try {
-    for (const [width, height] of [[393,852], [320,568], [844,390], [768,1024], [260,563], [223,482], [667,320], [932,430],
-      [1280,720], [1366,768], [1440,900], [1920,1080], [2000,1160], [2560,1440]]) {
+    // 911 x 512 con mouse es una laptop con zoom de 150 a 200 %: conserva el diseño de escritorio.
+    for (const [width, height, touch = width < 1000] of process.env.SOLO ? [] : [[393,852], [320,568], [844,390], [768,1024],
+      [260,563], [223,482], [667,320], [932,430], [911,512,false], [1280,720], [1366,768], [1440,900], [1920,1080], [2000,1160], [2560,1440]]) {
       const page = await browser.newPage({
-        viewport:{width, height}, colorScheme:'dark', isMobile:width < 1000, hasTouch:width < 1000
+        viewport:{width, height}, colorScheme:'dark', isMobile:touch, hasTouch:touch
       });
       page.setDefaultTimeout(4000);
       const errors = [];
@@ -361,6 +364,7 @@ async function run(engine, origin) {
   } finally {
     await browser.close();
   }
+  if ((await checkHallazgos(engine, origin, pagePath)).length) process.exitCode = 1;
 }
 
 serve().then(async server => {
