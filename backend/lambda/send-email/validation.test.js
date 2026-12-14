@@ -86,6 +86,54 @@ test('el frontend elimina letras del teléfono y conserva formatos permitidos', 
     assert.match(frontendValidation.validatePhone('11 teléfono'), /8 y 15 números/);
 });
 
+/**
+ * El formulario y la Lambda tienen que coincidir: un valor que el formulario deja pasar y la Lambda
+ * rechaza es una consulta perdida. Se valida lo que el formulario manda, ya normalizado.
+ */
+test('el formulario y la Lambda aceptan los mismos valores reales', () => {
+    const accepted = {
+        nombre: ['Ma. Laura', 'Juan C. Pérez', 'Pérez Jr.', 'María\u00A0José', '  Ana  ', 'O’Brien', 'Ana-Lía'],
+        telefono: ['(011) 4555-1234', '+54 (11) 4555-1234', '11\u00A04555\u00A01234', '+54 9 11 5153-1530'],
+        consulta: [
+            'Pantalla para vidriera\u000BMedida: 3 x 2 m\u000CPara marzo',
+            'Línea uno\r\nLínea dos',
+            '\u00A0 Necesito una pantalla \u000B'
+        ]
+    };
+    const rejected = {
+        nombre: ['.Laura', 'A', 'Ana2', 'x'.repeat(81)],
+        telefono: [')011 4555-1234', '1234567', '+5411455512345678', 'once 4555 1234'],
+        consulta: ['corta', '\u000B\u000C corta \u000B', 'x'.repeat(2001)]
+    };
+
+    for (const [verdict, cases] of [['acepta', accepted], ['rechaza', rejected]]) {
+        for (const [field, values] of Object.entries(cases)) {
+            for (const raw of values) {
+                const label = `${field} ${JSON.stringify(raw)}`;
+                const frontError = frontendValidation.validateFieldValue(field, raw, true);
+                const sent = frontendValidation.normalizeFieldValue(field, raw);
+                const backError = validateSubmission({ ...validPayload, [field]: sent }).errors[field];
+                assert.equal(frontError === '', verdict === 'acepta', `el formulario no ${verdict} ${label}`);
+                assert.equal(backError === undefined, verdict === 'acepta', `la Lambda no ${verdict} ${label}`);
+            }
+        }
+    }
+});
+
+test('el formulario manda la consulta con saltos de línea en vez de U+000B y U+000C', () => {
+    assert.equal(
+        frontendValidation.normalizeFieldValue('consulta', ' Pantalla\u000BMedida\u000CMarzo\r\nGracias '),
+        'Pantalla\nMedida\nMarzo\nGracias'
+    );
+    assert.equal(frontendValidation.normalizeFieldValue('nombre', 'María\u00A0\u00A0José '), 'María José');
+});
+
+test('el frontend conserva el + de un teléfono pegado con un espacio delante', () => {
+    assert.equal(frontendValidation.sanitizePhoneInput(' +54 9 11 5153-1530'), '+54 9 11 5153-1530');
+    assert.equal(frontendValidation.sanitizePhoneInput('Tel: +54 11 4555-1234'), '+54 11 4555-1234');
+    assert.equal(frontendValidation.sanitizePhoneInput('11 +54'), '11 54');
+});
+
 test('rechaza tipos no string sin producir una excepción', () => {
     const result = validateSubmission({
         ...validPayload,
