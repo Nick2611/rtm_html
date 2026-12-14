@@ -7,7 +7,7 @@ type Tile = { el: HTMLElement; x: number; y: number; face: CanvasRenderingContex
 type Rotation = { angle: number; target: number; dragging: boolean; turn: () => void };
 type Drag = { start: number; id: number; angle: number; width: number; timer?: number; held?: boolean };
 type Layout = {
-  mobile: boolean; catalog: number; width: number; height: number; lead: number; travel: number;
+  mobile: boolean; width: number; height: number; lead: number; travel: number;
   x: number; y: number; zoom: number; perspective: number; emphasis: number; depth: number;
 };
 
@@ -37,7 +37,11 @@ export function iniciarPantalla(): void {
   surface.width = 720;
   surface.height = 480;
   const ctx = surface.getContext('2d', { alpha:false });
-  if (!ctx) return;
+  // Sin canvas queda la misma imagen que ve quien navega sin JavaScript.
+  if (!ctx) {
+    wall.insertAdjacentHTML('beforeend', wall.querySelector('noscript')!.textContent!);
+    return;
+  }
   ctx.scale(.75, .75);
   function tile(parent: HTMLElement, x: number, y: number): Tile {
     const el = $<HTMLTemplateElement>('#tile').content.firstElementChild!.cloneNode(true) as HTMLElement;
@@ -57,7 +61,8 @@ export function iniciarPantalla(): void {
   const detail = tile(sample, 0, 0);
   sample.hidden = tools.hidden = false;
 
-  // Función flecha: conserva el ctx ya comprobado.
+  // Dibuja la señal del instante t en surface; show() la copia a los frentes. Función flecha: conserva el
+  // ctx ya comprobado.
   const paint = (t: number) => {
     const a = Math.sin(t);
     const b = Math.cos(t * .83);
@@ -86,8 +91,13 @@ export function iniciarPantalla(): void {
       }
     }
     ctx.globalCompositeOperation = 'source-over';
+  };
+  // Cada gabinete copia su parte de la señal y el que viaja se acerca con el scroll. Con la animación en
+  // pausa la señal queda quieta, pero el acercamiento sigue al scroll.
+  let shownZoom = -1;
+  function show(closeUp: number, withDetail: boolean) {
+    shownZoom = closeUp;
     if (!arrived) {
-      const closeUp = ease(.46, .78, progress);
       for (const tile of tiles) {
         if (tile !== hero && closeUp === 1) continue;
         const zoom = tile === hero ? closeUp : 0;
@@ -97,16 +107,23 @@ export function iniciarPantalla(): void {
         tile.face.drawImage(surface, x, y, size, size, 0, 0, 240, 240);
       }
     }
-    if (sampleVisible || !t) detail.face.drawImage(surface, 120, 0, 480, 480, 0, 0, 240, 240);
-  };
+    if (withDetail) detail.face.drawImage(surface, 120, 0, 480, 480, 0, 0, 240, 240);
+  }
 
   const saveData = !!(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
   let paused = motion.matches || saveData;
   let spread = false;
-  function toggleMotion() {
-    paused = !paused;
+  // El aviso acompaña cada cambio, venga de la persona, del sistema o del presupuesto de cuadros.
+  function setPaused(next: boolean) {
+    paused = next;
     $('#view').textContent = paused ? 'Animación en pausa' : 'Animación en movimiento';
     wake();
+  }
+  // Quien pausa o reanuda a mano decide: el presupuesto de cuadros deja de intervenir.
+  let budget = true;
+  function toggleMotion() {
+    budget = false;
+    setPaused(!paused);
   }
   function separate() {
     spread = !spread;
@@ -131,7 +148,8 @@ export function iniciarPantalla(): void {
     control.onpointerdown = e => {
       if (!e.isPrimary || e.button !== 0) return;
       const next: Drag = { start:e.clientX, id:e.pointerId, angle:state.angle, width:control.clientWidth };
-      next.timer = window.setTimeout(() => { next.held = true; toggleMotion(); }, 550);
+      // 800 ms: apoyar el dedo antes de deslizar no llega a pausar.
+      next.timer = window.setTimeout(() => { next.held = true; toggleMotion(); }, 800);
       drag = next;
       control.setPointerCapture(e.pointerId);
     };
@@ -153,6 +171,8 @@ export function iniciarPantalla(): void {
       drag = null;
     };
     control.onkeydown = e => {
+      // Cmd/Ctrl+P, Alt+← y Cmd+← son del navegador.
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
       const steps: Record<string, number> = { ArrowUp:15, ArrowRight:15, ArrowLeft:-15, ArrowDown:-15 };
       if (e.key in steps) rotate(state.target + steps[e.key]);
       else if (e.key === 'Home' || e.key === 'End') rotate(e.key === 'Home' ? 0 : 180);
@@ -170,19 +190,32 @@ export function iniciarPantalla(): void {
   const cabinet = detail.el.querySelector<HTMLElement>('.cabinet')!;
   const intro = $('.intro');
   let layout: Layout, time = saveData ? 2 : 0, lastFrame = 0, frame = 0;
-  let inView = true, sampleVisible = false, arrived = false, solo = false;
-  let progress = 0, gap = 0, mouseX = 0, mouseY = 0, pan = 0, tilt = 0;
+  let inView = true, sampleVisible = false, arrived = false, ready = false, solo = false, toolsHidden = false;
+  let progress = 0, gap = 0, mouseX = 0, mouseY = 0, pan = 0, tilt = 0, slow = 0;
+  // Al girar el teléfono, la sección que estaba arriba vuelve arriba. Los motores mueven el scroll al girar
+  // (Chrome lo ancla, WebKit a veces lo lleva a otra sección), así que vale el último scroll registrado con
+  // el diseño anterior, o el actual si ese no llegó a registrarse. La portada no se realinea.
+  const sections = [...document.querySelectorAll<HTMLElement>('main section:not(.intro)')];
+  let tops: number[] = [], lastY = scrollY, realign: HTMLElement | undefined;
+  // Con la foto ampliada abierta espera a que se cierre.
+  function realignNow() {
+    if (!realign || document.querySelector('dialog[open]')) return;
+    realign.scrollIntoView({ behavior:'instant' });
+    realign = undefined;
+  }
 
-  // Se leen las dos posiciones sólo cuando cambia el diseño. El scroll no recalcula geometría.
+  // Se leen las posiciones sólo cuando cambia el diseño. El scroll no recalcula geometría.
   function measure() {
     const previous = layout;
+    const before = tops;
+    tops = sections.map(section => section.getBoundingClientRect().top + scrollY);
     const start = stage.getBoundingClientRect();
     const end = sample.getBoundingClientRect();
     const catalog = chapter.getBoundingClientRect().top + scrollY;
     const mobile = end.width > 0;
     const zoom = mobile ? detail.el.offsetWidth / hero.el.offsetWidth : 1.92;
     layout = {
-      mobile, catalog, width:innerWidth, height:innerHeight,
+      mobile, width:innerWidth, height:innerHeight,
       lead:mobile ? Math.max(0, tools.getBoundingClientRect().bottom + scrollY - dock.getBoundingClientRect().top + 12) : 0,
       travel:Math.max(1, mobile ? Math.min(catalog * .82, catalog - end.height * .46) : catalog),
       x:mobile ? end.left + end.width / 2 - start.left - start.width / 2 : 0,
@@ -192,9 +225,11 @@ export function iniciarPantalla(): void {
       depth:start.width * 1.74
     };
     if (previous && innerWidth !== previous.width &&
-        (innerWidth > innerHeight) !== (previous.width > previous.height) &&
-        matchMedia('(pointer:coarse)').matches && !document.querySelector('dialog[open]') &&
-        Math.abs(scrollY - previous.catalog) < 64) chapter.scrollIntoView({ behavior:'instant' });
+        (innerWidth > innerHeight) !== (previous.width > previous.height) && matchMedia('(pointer:coarse)').matches) {
+      const near = (y: number) => sections.find((_, i) => Math.abs(y - before[i]) < 64);
+      realign = near(lastY) ?? near(scrollY);
+      realignNow();
+    }
     wake();
   }
 
@@ -246,21 +281,27 @@ export function iniciarPantalla(): void {
       el.style.transform = 'translate3d(' + (x * (offset + leave * 32)) + '%,' + (y * offset - leave * 55) +
         '%,' + depth + 'cqw) rotateY(' + (-65 * leave + entry * (x - y) * 11) + 'deg) rotateX(' + (24 * leave - entry * y * 19) + 'deg)';
     }
-    const nextSolo = p > .5;
+    // Cada estado se enciende en su umbral y se apaga .04 antes (unos 24 px en el teléfono): el vaivén de
+    // pocos píxeles de un trackpad o del dedo no lo hace titilar.
+    const past = (on: boolean, edge: number) => p > edge - (on ? .04 : 0);
+    const nextSolo = past(solo, .5);
     if (solo !== nextSolo) {
       solo = nextSolo;
       stage.setAttribute('aria-label', solo ? sample.getAttribute('aria-label')! : wallLabel);
     }
-    const ready = mobile && (motion.matches || p >= .9);
+    ready = mobile && (motion.matches || past(ready, .9));
     arrived = ready && !motion.matches;
     stage.classList.toggle('arrived', arrived);
     sample.classList.toggle('ready', ready);
-    if (sample.inert === ready) sample.inert = !ready;
-    const hideTools = mobile && p > .28;
-    tools.style.opacity = String(mobile ? 1 - ease(.10, .28, p) : 1);
-    tools.style.visibility = hideTools ? 'hidden' : '';
-    if (stage.inert !== hideTools) stage.inert = hideTools;
-    if (join.hidden !== (!mobile && solo)) join.hidden = !mobile && solo;
+    // Un control enfocado no se oculta con el scroll: el foco caería al body.
+    const focused = document.activeElement;
+    const keep = focused === stage || tools.contains(focused);
+    toolsHidden = mobile && !keep && past(toolsHidden, .28);
+    tools.style.opacity = String(mobile && !keep ? 1 - ease(.10, .28, p) : 1);
+    tools.style.visibility = toolsHidden ? 'hidden' : '';
+    if (stage.inert !== toolsHidden) stage.inert = toolsHidden;
+    // En escritorio Separar se oculta sin dejar su lugar: Girar no se corre.
+    join.style.visibility = !mobile && solo && focused !== join ? 'hidden' : '';
   }
 
   function orientation(pitch: number, yaw: number, roll: number) {
@@ -280,14 +321,29 @@ export function iniciarPantalla(): void {
     gap = damp(gap, +spread, 125);
     pan = damp(pan, mouseX, 160);
     tilt = damp(tilt, mouseY, 160);
-    screen.angle = damp(screen.angle, screen.target, 142);
-    model.angle = damp(model.angle, model.target, 142);
+    for (const turn of [screen, model]) {
+      turn.angle = damp(turn.angle, turn.target, 142);
+      // Al asentarse, el ángulo vuelve a 0–360: Inicio después de varias vueltas no las desanda.
+      if (!turn.dragging && turn.angle === turn.target) turn.angle = turn.target = (turn.target % 360 + 360) % 360;
+    }
     if (!paused) time += dt / 1000;
     pose(progress);
     cabinet.style.transform = 'rotateY(' + model.angle + 'deg)';
     const active = !paused && ((inView && !arrived && (progress < 1 || !wall.classList.contains('flipped'))) ||
       (sampleVisible && !sample.classList.contains('flipped')));
-    if (active) paint(time * .9);
+    const closeUp = ease(.46, .78, progress);
+    if (active) {
+      const start = performance.now();
+      paint(time * .9);
+      show(closeUp, sampleVisible);
+      // Sin GPU y con una CPU lenta, dibujar la señal tarda decenas de ms y traba la página. Tras 8
+      // cuadros seguidos de más de 12 ms queda quieta en el último; el scroll, Girar y la tecla P siguen.
+      slow = performance.now() - start > 12 ? slow + 1 : 0;
+      if (budget && slow >= 8) {
+        budget = false;
+        setPaused(true);
+      }
+    } else if (closeUp !== shownZoom) show(closeUp, false);
     if (active || progress !== target || gap !== +spread || screen.angle !== screen.target || model.angle !== model.target) wake();
   }
   stage.addEventListener('pointermove', e => {
@@ -297,7 +353,9 @@ export function iniciarPantalla(): void {
     mouseY = 2 * (e.clientY - box.top) / box.height - 1;
   });
   stage.addEventListener('pointerleave', () => { mouseX = mouseY = 0; });
-  motion.addEventListener('change', () => { paused = motion.matches; wake(); });
+  motion.addEventListener('change', () => setPaused(motion.matches));
+  // Al salir el foco, pose() vuelve a ocultar lo que el scroll ya pasó.
+  $('.scene').addEventListener('focusout', wake);
   function syncMotion() {
     cancelAnimationFrame(frame);
     frame = 0;
@@ -305,7 +363,10 @@ export function iniciarPantalla(): void {
   }
   document.addEventListener('visibilitychange', syncMotion);
   document.querySelectorAll('dialog').forEach(dialog => {
-    new MutationObserver(syncMotion).observe(dialog, { attributes:true, attributeFilter:['open'] });
+    new MutationObserver(() => {
+      if (!dialog.open) realignNow();
+      syncMotion();
+    }).observe(dialog, { attributes:true, attributeFilter:['open'] });
   });
   new IntersectionObserver(([entry]) => {
     inView = entry.isIntersecting;
@@ -316,9 +377,14 @@ export function iniciarPantalla(): void {
     wake();
   }).observe(sample);
   paint(0);
+  show(0, true);
   measure();
   const resize = new ResizeObserver(measure);
   for (const part of [intro, stage, sample, chapter, dock]) resize.observe(part);
   window.addEventListener('resize', measure);
-  window.addEventListener('scroll', wake, { passive:true });
+  window.addEventListener('scroll', () => {
+    // Un scroll con el diseño viejo todavía medido es el que mueve el motor al girar: no cuenta.
+    if (innerWidth === layout.width) lastY = scrollY;
+    wake();
+  }, { passive:true });
 }

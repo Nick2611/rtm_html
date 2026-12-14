@@ -5,9 +5,12 @@
  * aspecto del prototipo con el prefijo #cotizar.
  */
 import ContactForm from '../ContactForm.astro';
+import Icon from './Icon.astro';
+import { wa } from '../../data/site';
 
-interface Props { title: string; lead: string }
-const { title, lead } = Astro.props;
+// quote: el mensaje de WhatsApp que reemplaza al formulario sin JavaScript.
+interface Props { title: string; lead: string; quote: string }
+const { title, lead, quote } = Astro.props;
 // La última palabra del título va en su propia línea: "Cotizá tu / pantalla."
 const words = title.split(' ');
 ---
@@ -17,4 +20,5 @@ const words = title.split(' ');
     <p>{lead}</p>
   </div>
   <ContactForm />
+  <noscript><a class="button" href={wa(quote)} target="_blank" rel="noopener noreferrer"><Icon name="whatsapp" /> Cotizar por WhatsApp</a></noscript>
 </section>

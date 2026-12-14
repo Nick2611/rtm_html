@@ -10,11 +10,16 @@ export function iniciarPagina(): void {
     menu.setAttribute('aria-expanded', String(open));
     menu.querySelector('use')!.setAttribute('href', open ? '#close' : '#bars');
   }
-  const mobile = matchMedia('(max-width:850px), (max-width:980px) and (max-height:520px)');
+  // Apaisado y bajo sólo con pantalla táctil: una laptop con zoom de 150 a 200 % conserva el escritorio.
+  const mobile = matchMedia('(max-width:850px), (max-width:980px) and (max-height:520px) and (pointer:coarse)');
   function orderMenu() {
     toggleMenu(false);
-    if (mobile.matches) menu.before($('.contact-link'));
-    else $('#nav').after($('.contact-link'));
+    // Mover el enlace en el DOM le saca el foco: se lo devuelve.
+    const contact = $('.contact-link');
+    const focused = document.activeElement === contact;
+    if (mobile.matches) menu.before(contact);
+    else $('#nav').after(contact);
+    if (focused) contact.focus({ preventScroll:true });
   }
   orderMenu();
   mobile.addEventListener('change', orderMenu);
@@ -54,19 +59,26 @@ export function iniciarPagina(): void {
   const projects = [...rail.children] as HTMLElement[];
   let current = 0;
   const pad = (n: number) => String(n).padStart(2, '0');
-  function slide(delta: number) {
-    current = (current + delta + projects.length) % projects.length;
-    const card = projects[current];
-    rail.scrollTo({ left:card.offsetLeft, behavior:reduced.matches ? 'instant' : 'smooth' });
+  function show(index: number) {
+    current = index;
+    rail.scrollTo({ left:projects[current].offsetLeft, behavior:reduced.matches ? 'instant' : 'smooth' });
   }
+  const slide = (delta: number) => show((current + delta + projects.length) % projects.length);
   $<HTMLButtonElement>('.prev').onclick = () => slide(-1);
   $<HTMLButtonElement>('.next').onclick = () => slide(1);
   rail.onkeydown = e => {
-    if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+    // Alt+← y Cmd+← son del navegador.
+    if (e.altKey || e.ctrlKey || e.metaKey || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
     e.preventDefault();
     slide(e.key === 'ArrowLeft' ? -1 : 1);
     if (e.target !== rail) projects[current].querySelector('a')!.focus({ preventScroll:true });
   };
+  // Con Tab, la foto enfocada se muestra entera: el snap dejaba la segunda y la cuarta casi afuera.
+  // Se espera un cuadro: WebKit corre su propio scroll hacia el foco después del evento.
+  rail.addEventListener('focusin', e => {
+    const card = (e.target as Element).closest('li');
+    if (card) requestAnimationFrame(() => show(projects.indexOf(card)));
+  });
   const focusedProject = new IntersectionObserver(entries => {
     for (const entry of entries) {
       if (entry.intersectionRatio < .55) continue;
@@ -86,6 +98,16 @@ export function iniciarPagina(): void {
       lightbox.showModal();
     };
   });
+
+  // Una foto que no carga pasa a un píxel transparente: sin ícono roto ni el alt sobre un bloque vacío.
+  // El alt sigue para los lectores de pantalla.
+  const blank = (image: HTMLImageElement) => {
+    if (image.src.startsWith('data:')) return;
+    image.srcset = '';
+    image.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+  };
+  document.addEventListener('error', e => { if (e.target instanceof HTMLImageElement) blank(e.target); }, true);
+  for (const image of document.images) if (image.complete && !image.naturalWidth && image.currentSrc) blank(image);
 
   // La cinta duplicada sale del servidor; acá sólo se pausa y se describe.
   const clients = $('.clients');
