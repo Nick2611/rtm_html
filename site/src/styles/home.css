@@ -84,6 +84,7 @@ p {letter-spacing:-.012em; color:var(--gray); line-height:1.5; text-wrap:pretty}
 }
 .button .i-whatsapp {color:var(--green)}
 .text-link {font-weight:570; letter-spacing:-.018em}
+.actions a {white-space:nowrap}
 .circle {width:46px; height:46px; border:1px solid var(--line); border-radius:50%; flex:none}
 
 /* La cabecera pertenece al primer plano y sale con el texto. */
@@ -120,12 +121,12 @@ header nav {display:flex; align-items:center; gap:clamp(24px,3vw,58px); font-siz
    resto del alto quedaba vacío entre los botones y Productos: 697 px a 2000 × 1160. */
 .intro {grid-row:1; min-height:0; padding-top:calc(var(--head) + clamp(32px,14svh,180px)); padding-bottom:clamp(96px,14svh,180px)}
 /* El renglón más largo, "Pantallas LED para eventos,", mide 11,04em: el H1 llena la columna de 45 %. */
-h1 {font-size:calc(min(var(--max), 100vw - 2 * var(--edge)) * .45 / 11.4); letter-spacing:-.052em; line-height:.965; font-weight:610; white-space:nowrap}
+h1 {font-size:calc(min(var(--max), 100vw - 2 * var(--edge)) * .45 / 11.4); letter-spacing:-.052em; line-height:.965; font-weight:610}
 .intro p, .contact p {
   max-width:22em; font-size:clamp(1.1rem,1.45vw,1.52rem);
   margin-top:clamp(22px,2.1vw,40px); line-height:1.46;
 }
-.actions {display:flex; gap:clamp(22px,2.15vw,40px); align-items:center; margin-top:clamp(30px,2.6vw,48px); font-size:clamp(1rem,1.18vw,1.22rem)}
+.actions {display:flex; flex-wrap:wrap; gap:clamp(22px,2.15vw,40px); align-items:center; margin-top:clamp(30px,2.6vw,48px); font-size:clamp(1rem,1.18vw,1.22rem)}
 .track {display:contents}
 .demo {
   position:sticky;
@@ -299,6 +300,7 @@ dialog[open] {animation:open .35s var(--ease)}
 #cotizar .privacy-notice a {text-decoration:underline; text-underline-offset:auto; min-height:0; display:inline; margin-left:.3em}
 footer {display:grid; grid-template-columns:auto 1fr auto auto; gap:6vw; border-top:1px solid var(--line); padding:56px 0 calc(var(--foot) + 24px); align-items:start}
 footer address, footer nav {display:grid; font-style:normal; justify-items:start; font-size:.98rem}
+footer address {overflow-wrap:anywhere}
 footer address span {color:var(--gray); margin-top:10px}
 .heading, .services, .contact, footer {padding-inline-end:var(--clearance)}
 .dock {
@@ -474,6 +476,14 @@ footer address span {color:var(--gray); margin-top:10px}
   .tools {gap:12px}
   .tools button {gap:4px}
   .services li {grid-template-columns:1.6rem minmax(0,1fr)}
+}
+/* En em, el ancho sigue a la letra del navegador: 280 px con 16 px, 420 px con 24 px. Ahí Ver producto
+   pasa debajo del texto y las palabras largas se cortan con guion; la fila ya no se desborda. */
+@media (max-width:17.5em) {
+  .line {grid-template-columns:54px minmax(0,1fr); row-gap:2px}
+  .line img {grid-row:span 2; height:54px}
+  .line>span:not(:last-child) {hyphens:auto; overflow-wrap:anywhere}
+  .line>span:last-child {grid-column:2; justify-content:flex-start}
 }
 @media (max-height:680px) and (max-width:850px) {
   .intro {padding:calc(var(--head) + 1.5svh) 0 3.6svh}
