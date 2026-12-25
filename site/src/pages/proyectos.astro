@@ -32,7 +32,7 @@ const advice = 'Hola, vi los proyectos de RTM y quiero cotizar una instalación 
 >
   <!-- Sin JavaScript no hay filtro: se ven todos los proyectos. -->
   <noscript><style is:inline>.filtro {display:none !important}</style></noscript>
-  <Header context="proyectos" advice={advice} current="/proyectos.html" cta={null} tone="dark" />
+  <Header context="proyectos" advice={advice} current="/proyectos.html" cta={{ conversion: 'whatsapp_header' }} tone="dark" />
   <main id="contenido" tabindex="-1">
     <Portada title="Nuestros Proyectos" obra={portada} />
     <Galeria />

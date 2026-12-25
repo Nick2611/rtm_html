@@ -9,9 +9,9 @@
  * cabecera no ocupa lugar: la portada arranca arriba de todo y le deja --head de aire.
  *
  * CONTRATO Ads/GA4: cada página conserva su evento. Las landings usan whatsapp_click|landing_header (el valor
- * por defecto); la home, whatsapp_header con data-context="home" y sin placement; servicios, form_header hacia
- * su formulario (cta.href) y form_menu_mobile adentro del menú del teléfono (mobileCta); el catálogo y
- * proyectos no miden la cabecera (cta={null}). Un placement va una sola vez por página.
+ * por defecto); servicios, form_header hacia su formulario (cta.href) y form_menu_mobile adentro del menú del
+ * teléfono (mobileCta); el resto, whatsapp_header sin placement. Un placement va una sola vez por página.
+ * Todo enlace a WhatsApp lleva data-conversion: sin él, Google Ads no cuenta el toque.
  */
 import { Image } from 'astro:assets';
 import logo from '@repo/rtm_logo/rtmLogo-transparente.png';
@@ -25,28 +25,28 @@ interface Props {
   advice: string;
   /** La página actual ("/proyectos.html"). Una landing pasa "/productos.html" y se marca por su context. */
   current?: string;
-  cta?: Cta | null;
-  mobileCta?: Cta | null;
+  cta?: Cta;
+  mobileCta?: Cta;
   tone?: 'dark';
 }
 const {
   context, advice, current,
   cta = { conversion: 'whatsapp_click', placement: 'landing_header' },
-  mobileCta = null,
+  mobileCta,
   tone,
 } = Astro.props;
 
 const isProduct = menuGroups.some(g => g.items.some(i => i.slug === context));
 const inProducts = isProduct || current === '/productos.html';
-const link = (c: Cta | null) => {
-  const href = c?.href ?? wa(advice);
+const link = (c: Cta) => {
+  const href = c.href ?? wa(advice);
   const outside = !href.startsWith('#') && !href.startsWith('/');
   return {
     outside,
     attrs: {
       href,
       ...(outside && { target: '_blank', rel: 'noopener noreferrer' }),
-      ...(c && { 'data-conversion': c.conversion, 'data-conversion-placement': c.placement || undefined, 'data-context': c.context ?? context }),
+      'data-conversion': c.conversion, 'data-conversion-placement': c.placement || undefined, 'data-context': c.context ?? context,
     },
   };
 };

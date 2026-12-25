@@ -14,7 +14,7 @@ import { wa } from '../data/site';
 const advice = 'Hola, no encontré una página en el sitio de RTM y quiero hacer una consulta.';
 ---
 <Base title="404 - Página no encontrada | RTM Pantallas LED" path="/404.html" robots="noindex, nofollow" page="404">
-  <Header context="404" advice={advice} cta={null} />
+  <Header context="404" advice={advice} cta={{ conversion: 'whatsapp_header' }} />
   <main id="contenido" tabindex="-1">
     <section class="wrap error404" aria-labelledby="titulo">
       <h1 id="titulo">404</h1>

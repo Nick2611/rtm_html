@@ -39,7 +39,7 @@ const categoriaDe = Object.fromEntries(catalogo.flatMap(c => [[c.slug, c.slug], 
 >
   <!-- Sin JavaScript no hay buscador; el filtro baja hasta cada categoría. -->
   <noscript><style is:inline>.buscador {display:none !important}</style></noscript>
-  <Header context="productos" advice={advice} current="/productos.html" cta={null} />
+  <Header context="productos" advice={advice} current="/productos.html" cta={{ conversion: 'whatsapp_header' }} />
   <main id="contenido" tabindex="-1">
     <div class="wrap encabezado">
       <h1>Productos LED</h1>

@@ -19,7 +19,7 @@ const leer = (dir, f) => {
     schema: [...html.matchAll(ESQUEMA)].map(m => { try { return JSON.parse(m[1])['@type']; } catch { return 'JSON roto'; } }).sort().join(','),
     ids: new Set([...html.matchAll(/\sid="([^"]+)"/g)].map(m => m[1])),
     eventos: tags.filter(t => /data-conversion="/.test(t)).map(t => ['data-conversion', 'data-conversion-placement', 'data-context'].map(a => attr(t, a) || '').join('|')),
-    wa: tags.filter(t => /href="https:\/\/wa\.me\//.test(t)).length,
+    waSinMedir: tags.filter(t => /href="https:\/\/wa\.me\//.test(t) && !attr(t, 'data-conversion')).length,
     medicion: ['conversion-tracking.js?v=', 'AW-18364923277', 'G-6BP4Y1KSSK', 'xvo6v2qw7h', '1666229321733217'].filter(x => crudo.includes(x)).length,
     enlaces: tags.filter(t => /^<a\s/i.test(t)).map(t => attr(t, 'href')).filter(Boolean).map(h => h.replace(/&#38;|&amp;/g, '&')),
     viejo: /css\/(styles|products|navbar)\.css|js\/products\.js|js\/navbar\.js/.test(html) };
@@ -30,11 +30,13 @@ const landing = ['modelos-title', 'proceso-title', 'cotizar'];
 const ACEPTADAS = {
   // "Consultar por WhatsApp" junto a los formularios.
   'index.html':['whatsapp_home_final||home'],
-  '404.html':['recovery_404|nosotros|', 'recovery_404|clientes|', 'phone_footer||404'],
+  // La cabecera vieja iba al formulario; la nueva abre WhatsApp y se mide.
+  'proyectos.html':['whatsapp_header||proyectos'],
+  '404.html':['whatsapp_header||404', 'recovery_404|nosotros|', 'recovery_404|clientes|', 'phone_footer||404'],
   'guia.html':['whatsapp_header||guide', 'whatsapp_guide_helper||guide', 'whatsapp_click|guide_ficha|guide'],
   'privacidad.html':['whatsapp_header||privacidad'],
   // Los agregaba js/products.js en el navegador; ahora están en el HTML.
-  'productos.html':['product_detail_click|product-card|', 'whatsapp_click|special-footer|special-footer', 'form_cta_click|special-footer|special-footer',
+  'productos.html':['whatsapp_header||productos', 'product_detail_click|product-card|', 'whatsapp_click|special-footer|special-footer', 'form_cta_click|special-footer|special-footer',
     'whatsapp_click|model-detail|model-detail', 'form_cta_click|model-detail|model-detail'],
   'servicios.html':['whatsapp_click|services_eleccion|services', 'whatsapp_click|services_instalacion|services', 'whatsapp_click|services_tecnico|services', 'phone_footer||services', 'whatsapp_services_final||servicios'],
 };
@@ -55,6 +57,7 @@ for (const f of paginas(ref)) {
 let enlaces = 0;
 for (const [f, p] of Object.entries(nuevas)) {
   if (p.viejo) falla(f, 'carga el diseño viejo');
+  if (p.waSinMedir) falla(f, `${p.waSinMedir} enlaces a WhatsApp sin data-conversion: Google Ads no los cuenta`);
   for (const h of p.enlaces) {
     if (/^(https?:|mailto:|tel:)/.test(h)) continue; enlaces++;
     const u = new URL(h, `https://x/${f}`), destino = u.pathname === '/' ? 'index.html' : u.pathname.slice(1), d = nuevas[destino];
