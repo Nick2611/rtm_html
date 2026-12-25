@@ -1,0 +1,91 @@
+---
+/**
+ * Una categoría del catálogo: su nombre, que lleva a la landing, y todos los modelos en una sola grilla. El rótulo de
+ * cada grupo ("Interior") va arriba de su primera tarjeta. Dos grupos comparten fila sólo si el segundo entra entero; si no,
+ * cada uno llena la suya, como en las landings (data-filas).
+ * CONTRATO: cada tarjeta es product_detail_click|product-card con data-category, data-subcategory y data-model, y su
+ * href es el del catálogo de siempre. Con clic abre la ficha (components/sitio/Ficha.astro).
+ */
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import Icon from '../Icon.astro';
+import type { Categoria } from '../../data/catalogo';
+import { foto, recortada } from '../../lib/fotos';
+import { usoEn, type FichaModelo } from '../../lib/fichas';
+
+interface Props { categoria: Categoria; primera?: boolean }
+const { categoria: c, primera = false } = Astro.props;
+const grupos = c.grupos.map(g => ({ ...g, models: g.models.map(m => ({ ...m, foto: imagen(m) })) }));
+const fotos = grupos.flatMap(g => g.models).map(m => m.foto?.src);
+// Todos altos (tótems): recuadro vertical, de a cuatro por fila. Todos anchos (pisos, pórticos): uno por fila en el teléfono.
+const todos = (f: (proporcion: number) => boolean) => fotos.length > 0 && fotos.every(x => x && f(x.width / x.height));
+const forma = todos(p => p < .7) ? 'alta' : todos(p => p > 1.5) ? 'ancha' : undefined;
+
+/** La primera foto del modelo. Uno sin foto lleva su nombre en grande en el recuadro. */
+function imagen(m: FichaModelo) {
+  const path = m.photos[0]?.path;
+  return path ? { src: foto(path), recorte: recortada(path) } : undefined;
+}
+/** Los recortes llegan al ras del equipo: con la misma área, una barra y un gabinete se ven del mismo tamaño. */
+const AREA = .42, LIMITE = .86;
+function ancho({ width, height }: ImageMetadata) {
+  const caja = forma === 'alta' ? 4 / 5 : 4 / 3, proporcion = width / height;
+  const w = Math.sqrt(AREA * proporcion / caja), h = w * caja / proporcion;
+  return `width:${(100 * w * Math.min(1, LIMITE / w, LIMITE / h)).toFixed(1)}%`;
+}
+/** El dato de la tarjeta, sólo si sirve para elegir: igual en toda la categoría, no se muestra. */
+const dato = (m: FichaModelo) => m.specs[0];
+const distinto = new Set(grupos.flatMap(g => g.models).map(m => dato(m)?.value)).size > 1;
+const rotulos = c.grupos.length > 1;
+const Nombre = rotulos ? 'h4' : 'h3';
+// Un grupo que arranca a mitad de una fila y sigue en la otra deja tarjetas sin rótulo a la vista.
+const columnas = forma === 'alta' ? 4 : 3;
+let ocupadas = 0;
+const filas = grupos.some(({ models: { length } }) => {
+  const partido = ocupadas > 0 && ocupadas + length > columnas;
+  ocupadas = (ocupadas + length) % columnas;
+  return partido;
+});
+const sizes = `(max-width: 600px) ${forma === 'ancha' ? 92 : 46}vw, ${forma === 'alta' ? '(max-width: 1660px) 22vw, 360px' : '(max-width: 1660px) 29vw, 480px'}`;
+---
+<section class="wrap categoria" id={c.slug} aria-labelledby={`${c.slug}-titulo`} data-categoria={c.slug} data-nombre={c.dato}>
+  <h2 id={`${c.slug}-titulo`}><a href={c.href}>{c.nombre}<Icon name="arrow-right" /></a></h2>
+  {fotos.length > 0 && (
+    <div class="modelos" data-forma={forma} data-filas={filas || undefined}>
+      {grupos.map(g => (
+        <ul style={filas ? `--n:${g.models.length}` : undefined} aria-labelledby={`${c.slug}-${rotulos ? g.slug : 'titulo'}`} data-grupo={g.slug} data-nombre={g.dato}>
+          {g.models.map((m, i) => (
+            <li>
+              {rotulos && i === 0 && <h3 id={`${c.slug}-${g.slug}`}>{g.name}</h3>}
+              <div class="tarjeta">
+                <span class:list={['tarjeta__foto', { 'is-cut': !m.foto || m.foto.recorte }]}>
+                  {m.foto
+                    ? <Image src={m.foto.src} alt="" widths={[240, 360, 480, 720, 960]} sizes={sizes} loading={primera ? 'eager' : 'lazy'} style={m.foto.recorte ? ancho(m.foto.src) : undefined} />
+                    : <b aria-hidden="true">{m.name}</b>}
+                </span>
+                <Nombre><a href={m.href} data-ficha={m.slug} aria-haspopup="dialog"
+                  data-conversion="product_detail_click" data-conversion-placement="product-card"
+                  data-category={c.slug} data-subcategory={g.slug} data-model={m.slug}>{m.name}<Icon name="arrow-right" /></a></Nombre>
+                <p>{usoEn(rotulos ? g.name : '', m.use)}</p>
+                {distinto && dato(m) && <p class="tarjeta__dato">{dato(m).label} <strong>{dato(m).short ?? dato(m).value}</strong></p>}
+              </div>
+            </li>
+          ))}
+        </ul>
+      ))}
+    </div>
+  )}
+  {c.fotos.length > 0 && (
+    <ul class="fotos">
+      {c.fotos.map(f => (
+        <li>
+          <figure>
+            <Image src={foto(f.image)} alt={f.alt} widths={[360, 480, 720, 960]} sizes="(max-width: 850px) 92vw, (max-width: 1660px) 29vw, 480px" loading="lazy" />
+            <figcaption>{f.caption}</figcaption>
+          </figure>
+        </li>
+      ))}
+    </ul>
+  )}
+  <slot />
+</section>

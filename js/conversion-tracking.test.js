@@ -298,6 +298,19 @@ test('no llega PII a Clarity ni a GA4', () => {
   assert.ok(!/wa\.me/.test(serializado), 'un enlace de WhatsApp llegó a la analítica');
 });
 
+test('el modelo de la URL no viaja cuando el catálogo ya muestra otra cosa', () => {
+  const { gtag, calls } = recordingGtag();
+  const { api, fakeWindow } = loadModule({ gtag, search: '?cat=pantallas-led&model=ri640' });
+  const last = () => calls.filter(([, name]) => name === 'whatsapp_click').at(-1)[2];
+
+  api.track('whatsapp_click', {});
+  assert.deepEqual([last().product, last().category], ['ri640', 'pantallas-led']);
+
+  Object.assign(fakeWindow.document.body.dataset, { queryContext: 'off', category: 'totems' });
+  api.track('whatsapp_click', {});
+  assert.deepEqual([last().product, last().category], [undefined, 'totems']);
+});
+
 test('la analítica nunca rompe la página si gtag no existe', () => {
   const { api } = loadModule();
   const resultado = api.track('whatsapp_hero', {});

@@ -1,0 +1,233 @@
+/* Base común del sistema Continuo: la hoja de cada página la importa primero. Fuente, tokens claro/oscuro,
+   reset, contenedor, tipografía, foco, botones y acciones, contacto con FAQ y el formulario #cotizar.
+   Las piezas compartidas (Header, Footer, Dock, sitio/Rail, sitio/Marcas) traen sus estilos y usan estos tokens.
+   Lo propio de cada página queda en su hoja. El formulario (ContactForm.astro) va siempre dentro de #cotizar.
+   El rojo es sólo el punto del H1, la página actual en el menú y los errores. */
+@import '@fontsource-variable/inter-tight/wght.css';
+:root {
+  --paper: #f8f8f7;
+  --ink: #141416;
+  --gray: #59595f;
+  --line: #d5d5d6;
+  --soft: #e9e9e8;
+  /* La superficie donde se apoya un equipo sin fondo. Los gabinetes son negros: en oscuro es más clara que la página. */
+  --tile: #e8e8e7;
+  --red: #e84a45;
+  --green: #25d366;
+  /* Borde de los campos: 3:1 contra el fondo. */
+  --field: #8a8a8f;
+  /* --side es el margen del diseño; --edge no entra en la zona del notch con el iPhone apaisado. */
+  --side: clamp(20px, 5.4vw, 100px);
+  --edge: max(var(--side), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  --dock-right:max(16px, env(safe-area-inset-right));
+  --dock-size:44px;
+  --dock-space:calc(var(--dock-right) + var(--dock-size) + 8px);
+  --clearance:max(0px, var(--dock-space) - var(--edge));
+  --ease: cubic-bezier(.22,.8,.2,1);
+  --max: 1500px;
+  /* Alto de la cabecera, igual en todas las páginas. Con tone="dark" la portada le deja este aire arriba. */
+  --head: clamp(72px, 7vw, 100px);
+  --inset: 0px;
+  /* El aire entre dos secciones, en total: cada una pone la mitad, calc(var(--air) / 2), de cada lado. */
+  --air: clamp(76px, 8.6vw, 152px);
+  /* Lo que se lee mide al menos 17 px, aunque el navegador tenga la letra más chica. */
+  --text-min: max(17px, 1.0625rem);
+  --r-field: 14px;
+  --r-photo: 20px;
+  font: 470 100%/1.5 "Inter Tight Variable", Arial, sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+  --foot: calc(74px + env(safe-area-inset-bottom));
+  scroll-padding-bottom: var(--foot);
+}
+* {box-sizing:border-box}
+body, h1, h2, h3, ul, p, ol, figure, dd {margin:0}
+ul, ol {list-style:none; padding:0}
+[hidden] {display:none !important}
+img, canvas {max-width:100%; height:auto; display:block}
+button, a, summary {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:44px;
+  gap:10px;
+  text-decoration:none;
+  cursor:pointer;
+  color:inherit;
+  touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;
+}
+button, input, textarea, select {color:inherit; background:none; padding:0; font:inherit; border:0}
+button, .button, .text-link {transition:transform .16s var(--ease)}
+:is(button, .button, .text-link):active {transform:scale(.97)}
+/* Con barras de desplazamiento clásicas, abrir un diálogo no corre la página: la barra ocupa siempre su lugar y
+   el diálogo lo reserva. Con la barra a veces sí y a veces no, vw medía distinto y todo se movía 1 px. */
+html {overflow-y:scroll}
+html:has(dialog[open]) {overflow:hidden; scrollbar-gutter:stable}
+summary {list-style:none}
+summary::-webkit-details-marker {display:none}
+/* El foco, sin rojo: un contorno de tinta y sólo para quien navega con el teclado. Con el mouse o el dedo no se dibuja
+   (Header.astro pone data-puntero). Un campo de texto oscurece su propio borde. */
+:root {--ring:2px}
+[data-puntero] {--ring:0px}
+:focus-visible {outline:var(--ring) solid var(--ink); outline-offset:3px}
+:is(input:not([type=radio]), textarea, select):focus-visible {outline:none; border-color:var(--ink) !important; box-shadow:inset 0 0 0 1px var(--ink)}
+main {overflow-x:clip}
+main:focus {outline:none}
+.sr, .skip-link:not(:focus) {position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden; white-space:nowrap}
+.skip-link:focus {position:fixed; z-index:9; top:10px; left:10px; padding:12px; background:var(--paper)}
+.wrap {width:min(var(--max), 100% - 2 * var(--edge)); margin-inline:auto}
+/* Los íconos de Icon.astro no traen medida. */
+:is(.button, .text-link) svg {width:1.26em; height:1.26em; flex:none; transition:transform .16s var(--ease)}
+[href*="wa.me"]:is(.button, .text-link) svg {width:1.42em; height:1.42em}
+h1,h2,h3 {font-weight:590; line-height:1; letter-spacing:-.054em; text-wrap:balance}
+h1, h2 {margin-left:-.04em}
+h1::after {content:"."; color:var(--red)}
+h2 {font-size:clamp(3.3rem,5.2vw,5.55rem)}
+h3 {font-size:clamp(1.5rem,2.2vw,2.25rem); letter-spacing:-.035em}
+p {letter-spacing:-.012em; color:var(--gray); line-height:1.5; text-wrap:pretty}
+.button, #submit-btn {
+  background:var(--ink);
+  color:var(--paper);
+  border-radius:999px;
+  min-height:56px;
+  padding:12px 24px;
+  gap:12px;
+  font-weight:580;
+  letter-spacing:-.012em;
+}
+/* El verde es sólo para WhatsApp. */
+.button[href*="wa.me"] svg {color:var(--green)}
+.text-link {font-weight:570; letter-spacing:-.018em}
+.actions a {white-space:nowrap}
+/* Con la letra al 200 % un botón largo pasa a dos renglones. */
+.actions .button {max-width:100%; white-space:normal}
+
+/* Portada: la letra del H1 es la de la home, 11,4em llenan una columna de 45 % del contenedor. */
+h1 {font-size:calc(min(var(--max), 100vw - 2 * var(--edge)) * .45 / 11.4); letter-spacing:-.052em; line-height:.965; font-weight:610}
+/* .contact > div > p es la bajada del título; las respuestas de las preguntas frecuentes no la heredan. */
+.intro p, .contact > div > p {
+  font-size:clamp(1.1rem,1.45vw,1.52rem);
+  margin-top:clamp(22px,2.1vw,40px); line-height:1.46;
+}
+.actions {display:flex; flex-wrap:wrap; gap:10px clamp(22px,2.15vw,40px); align-items:center; margin-top:clamp(30px,2.6vw,48px); font-size:max(var(--text-min), min(1.18vw, 1.22rem))}
+
+/* Contacto. Debajo viene la banda del pie: el aire va entero de ese lado. */
+.contact {display:grid; grid-template-columns:1fr 45%; padding-block:calc(var(--air) / 2) var(--air); align-items:start; scroll-margin-top:0}
+/* El formulario ocupa la columna derecha; las preguntas frecuentes siguen al título, a la izquierda. */
+.contact {grid-template-rows:auto 1fr}
+.contact > form {grid-column:2; grid-row:1 / span 2}
+.contact > noscript {grid-column:2; grid-row:1}
+.faq {grid-column:1; width:min(100%,30em); margin-top:clamp(32px,3vw,48px)}
+.faq details + details {border-top:1px solid var(--line)}
+.faq summary {display:flex; justify-content:space-between; gap:16px; width:100%; padding-block:10px; text-align:left; font-size:1.0625rem; font-weight:570; letter-spacing:-.012em}
+.faq summary::after {content:"+"; flex:none; font-size:1.25rem; line-height:1; color:var(--gray)}
+.faq details[open] summary::after {content:"−"}
+.faq details p {padding:0 2em 16px 0; font-size:1.0625rem}
+.contact h2 {font-size:clamp(2.4rem,5vw,5rem); scroll-margin-top:24px}
+.wa-contact {margin-top:clamp(12px,1.2vw,20px)}
+#cotizar {font-size:var(--text-min)}
+#cotizar .contact-form {display:block}
+#cotizar .form-field {display:grid; gap:6px; margin-bottom:10px; scroll-margin-block:64px}
+#cotizar .form-product-context {margin-bottom:18px; color:var(--ink); font-weight:570}
+#cotizar .form-field label {font-weight:570}
+#cotizar :is(input, textarea, select) {
+  background:transparent; width:100%; min-width:0; border:1px solid var(--field); border-radius:var(--r-field);
+  padding:14px 16px; min-height:50px; color:inherit; font-weight:440;
+}
+/* Los selects pierden el aspecto nativo (en WebKit medían 25 px, sin borde) y llevan una flecha. */
+#cotizar select {
+  appearance:none; -webkit-appearance:none; padding-right:40px;
+  background:linear-gradient(45deg, transparent 50%, var(--gray) 50%) calc(100% - 22px) 50% / 6px 6px no-repeat,
+    linear-gradient(-45deg, transparent 50%, var(--gray) 50%) calc(100% - 16px) 50% / 6px 6px no-repeat;
+}
+/* "Contanos más" es opcional: dos renglones a la vista. */
+#cotizar textarea {resize:vertical; height:calc(3em + 30px)}
+#cotizar :is(input, textarea)::placeholder {color:var(--gray); opacity:1}
+#cotizar :is(.privacy-notice, .optional-label, .form-optional span) {color:var(--gray)}
+/* El error ocupa su lugar desde el principio: al aparecer no corre el control siguiente. */
+#cotizar .error-message {display:block; visibility:hidden; min-height:1.3em; line-height:1.3}
+:root {--error:#ae2722}
+#cotizar .error :is(input, textarea, select) {border-color:var(--ink)}
+#cotizar :is(.error .error-message, .form-status.error) {color:var(--error); visibility:visible}
+#cotizar .form-optional {margin-bottom:22px}
+#cotizar .form-optional summary {gap:6px; min-height:44px; padding-block:0}
+#cotizar .form-optional summary:before {content:"+"; font-size:1.25rem; margin-right:4px}
+#cotizar .form-optional[open] summary:before {content:"−"}
+#cotizar .form-optional__grid {margin-top:12px}
+#submit-btn {width:100%}
+/* En pantallas anchas los campos cortos van de a dos: nombre y teléfono, inversión y plazo. */
+@media (min-width:1200px) {
+  #cotizar .contact-form {display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:0 20px; align-items:start}
+  #cotizar .contact-form > * {grid-column:1/-1}
+  #cotizar .contact-form > .form-field:is(:has(#nombre), :has(#telefono), :has(#inversion), :has(#plazo)) {grid-column:auto}
+}
+#submit-btn.loading .btn-text {display:none}
+#submit-btn.loading .btn-loading {display:block !important}
+#cotizar .form-status {margin-block:12px 0}
+#cotizar .form-status:empty {margin:0}
+/* El enlace a WhatsApp que contact-form.js agrega cuando el envío falla. */
+#cotizar .form-status a {text-decoration:underline; text-underline-offset:4px}
+/* La confirmación se distingue del aviso de privacidad que tiene debajo. */
+#cotizar .form-status.success {display:flex; gap:12px; margin-block:16px 0; padding:18px 20px; border-radius:var(--r-field); background:var(--soft); color:var(--ink); font-weight:570}
+#cotizar .form-status.success::before {content:"✓" / ""; flex:none; font-weight:700}
+/* El build comprime el espacio entre el aviso y el enlace. */
+#cotizar .privacy-notice {margin-top:14px; padding-inline-end:var(--clearance)}
+#cotizar .privacy-notice a {text-decoration:underline; text-underline-offset:auto; min-height:0; display:inline; margin-left:.3em}
+@media (hover:hover) and (pointer:fine) {
+  .button:hover, #submit-btn:hover {transform:translateY(-2px)}
+  .button:active, #submit-btn:active {transform:scale(.97)}
+}
+/* Una laptop con zoom o una ventana baja: la cabecera cede alto. */
+@media (min-width:851px) and (max-height:649px) {
+  :root {--head:60px}
+}
+@media (max-width:1100px) {
+  :root {--side:4vw}
+  .actions {gap:10px 18px}
+  .button {padding-inline:18px; min-height:52px}
+}
+@media (max-width:850px), (max-width:980px) and (max-height:520px) and (pointer:coarse) {
+  :root {
+    --side:clamp(20px,5.65vw,42px);
+    --dock-right:max(8px, env(safe-area-inset-right));
+    --inset:env(safe-area-inset-top,0px);
+    --head:calc(clamp(60px,9svh,78px) + var(--inset));
+  }
+  h1 {font-size:min((100vw - 2 * var(--edge)) / 11.4, 7.6svh, 5.75rem); line-height:1; margin:0}
+  h2, .contact h2 {font-size:clamp(2.45rem,10.7vw,4rem)}
+  .intro p, .contact > div > p {font-size:clamp(1.0625rem,4.25vw,1.22rem); margin-top:18px; line-height:1.42}
+  .intro p {max-width:21em; text-wrap:balance}
+  .actions {margin-top:18px}
+  .contact {grid-template-columns:minmax(0,1fr); gap:28px}
+  #cotizar .form-field {gap:4px; margin-bottom:9px}
+  .contact > :is(form, noscript, .faq) {grid-column:1; grid-row:auto}
+  .contact {grid-template-rows:none}
+  /* Las preguntas dejan libre la columna del acceso a WhatsApp. */
+  .faq {width:auto; margin-top:0; margin-inline-end:var(--clearance)}
+  .contact .form-status {max-width:none}
+}
+@media (max-width:374px) {
+  .actions {gap:10px}
+  .actions .button {padding-inline:12px}
+  .text-link {gap:6px}
+}
+@media (max-width:308px) {
+  :root {--side:5vw}
+  h2 {font-size:11.5vw}
+  .actions {gap:4px}
+  .contact {overflow-wrap:anywhere}
+  .form-optional summary {flex-wrap:wrap}
+}
+@media (prefers-color-scheme:dark) {
+  :root {--paper:#141416; --ink:#f8f8f7; --gray:#bcbcc2; --line:#434345; --soft:#303035; --tile:#3b3b3f; --field:#6c6c71; --green:#096f36; --error:#ff9895; color-scheme:dark}
+}
+/* Sólo al tocar un enlace a otra parte de la misma página (layouts/Base.astro). Fijo en :root, Chrome también
+   recorría la página entera al volver con Atrás. */
+:root[data-ancla] {scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce) {
+  :root[data-ancla] {scroll-behavior:auto}
+  *, *::before, *::after {animation:none !important; transition:none !important}
+}

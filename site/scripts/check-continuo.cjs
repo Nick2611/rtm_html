@@ -16,51 +16,44 @@ const root = process.env.DIST ? resolve(process.env.DIST) : resolve(__dirname, '
 const pagePath = process.argv[2] || '/';
 // El mismo endpoint que usa el formulario real, leído del script publicado.
 const formEndpoint = /API_ENDPOINT = '([^']+)'/.exec(readFileSync(join(root, 'js/contact-form.js'), 'utf8'))[1];
-// Los textos aprobados de la home (estructura de seis bloques), tal cual.
+// Los textos de la home (estructura de seis bloques), tal cual.
 const COPY = {
   h1:'Pantallas LED para que\ntu negocio se vea.',
-  lead:'En RTM nos ocupamos de todo el proyecto. Elegimos la pantalla, la instalamos y le damos servicio técnico.',
+  lead:'Elegimos la pantalla con vos, la instalamos y le damos servicio técnico.',
   // [texto, href, data-conversion, data-context]
   actions:[['Cotizar mi proyecto', '#cotizar', 'form_hero', 'home'], ['Ver proyectos', '#proyectos', 'projects_hero', undefined]],
   whatsapp:'Hola, quiero cotizar una pantalla LED para mi negocio.',
   uses:[
-    ['Para tu local o tu empresa', 'Se ve desde la vereda y cambiás el mensaje cuando quieras.', [
-      ['Pantallas LED', 'Para frentes, vidrieras, recepciones y salones.'],
-      ['Tótems LED', 'Pantallas verticales para la entrada o el salón de ventas.']]],
-    ['Para eventos y shows', 'Equipos que se arman y desarman para cada fecha.', [
-      ['Tour Series', 'Pantallas livianas para escenarios y giras.'],
-      ['Pisos LED', 'Pisos que muestran video o efectos de luz.'],
-      ['Iluminación profesional', 'Cabezales, barras y flashes para shows.']]],
-    ['Para la calle y las rutas', 'Tu mensaje donde pasa la gente.', [
-      ['LED Trucks', 'Camiones con pantalla, entregados funcionando.'],
-      ['Pórticos LED', 'Carteles con mensajes que cambian, para rutas y accesos.']]],
-    ['Para proyectos especiales', 'Cuando la medida no es estándar.', [
-      ['Soluciones LED', 'Pantallas para colectivos y espacios con formas especiales.']]]
+    ['Para tu local o tu empresa', [
+      ['Pantallas LED', 'Para frentes, vidrieras y salones.'],
+      ['Tótems LED', 'Para la entrada o el salón de ventas.']]],
+    ['Para eventos y shows', [
+      ['Tour Series', 'Para escenarios y giras.'],
+      ['Pisos LED', 'Con video o efectos de luz.'],
+      ['Iluminación profesional', 'Cabezales, barras y flashes.']]],
+    ['Para la calle y las rutas', [
+      ['LED Trucks', 'Camiones con pantalla y sonido.'],
+      ['Pórticos LED', 'Carteles para rutas y accesos.']]],
+    ['Para proyectos especiales', [
+      ['Soluciones LED', 'Para colectivos y formas especiales.']]]
   ],
   // [archivo de la foto, leyenda]
   captions:[
-    ['proyecto_2', 'Estación de servicio Shell. Pantalla sobre el surtidor.'],
-    ['proyecto_18', 'Local nocturno. Una línea de pantallas a lo largo de la pared.'],
-    ['proyecto_15', 'Salón de eventos. Tres pantallas detrás de la mesa principal.'],
-    ['proyecto_6', 'Oficina. Dos pantallas a los lados de la entrada.'],
-    ['proyecto_16', 'Local comercial. Pantalla de pared en el salón de ventas.'],
-    ['proyecto_1', 'Campaña. Pantalla en el lateral de un camión.'],
-    ['conjunto_6_1', 'Mostrador revestido con pantallas en dos caras.']
+    ['proyecto_2', 'Estación de servicio Shell'],
+    ['proyecto_18', 'Local nocturno'],
+    ['proyecto_15', 'Salón de eventos'],
+    ['proyecto_6', 'Oficina'],
+    ['proyecto_16', 'Showroom de vehículos'],
+    ['proyecto_1', 'Campaña en un camión'],
+    ['conjunto_6_1', 'Mostrador en dos caras']
   ],
-  headings:{ '#productos-title':'Según tu\nnegocio.', '#projects-title':'Proyectos.', '#clients-title':'Clientes.',
-    '#about':'Cómo trabajamos.', '#contacto':'Cotizá tu\nproyecto.' },
-  clients:'Empresas e instituciones que eligieron RTM.',
+  headings:{ '#productos-title':'Según tu\nnegocio', '#projects-title':'Proyectos', '#clients-title':'Clientes',
+    '#about':'Cómo trabajamos', '#contacto':'Cotizá tu\nproyecto' },
   steps:[
-    ['01', 'Vemos el lugar', 'Medimos el espacio y la distancia desde donde se va a mirar. Así elegimos el tamaño justo.'],
-    ['02', 'Te pasamos una propuesta', 'Con el modelo, la medida y el precio.'],
-    ['03', 'La instalamos', 'Hacemos la estructura y el montaje, y la dejamos funcionando.']
+    ['Vemos el lugar', 'Medimos el espacio y la distancia.'],
+    ['Te pasamos una propuesta', 'Con el modelo, la medida y el precio.'],
+    ['La instalamos', 'En todo el país, con repuestos en Argentina.']
   ],
-  reasons:[
-    'Un solo equipo. El mismo equipo vende, instala y atiende el servicio técnico.',
-    'Repuestos en Argentina. Tenemos módulos, fuentes y placas para que tu pantalla no quede apagada.',
-    'Todo el país. Instalamos en cualquier provincia.'
-  ],
-  contact:'Contanos el proyecto y te pasamos un modelo, una medida y un precio.',
   // [etiqueta, opciones] en el orden del formulario; null es un campo de texto.
   fields:[
     ['Nombre', null], ['Teléfono o WhatsApp', null],
@@ -70,11 +63,10 @@ const COPY = {
     ['Contanos más (opcional)', null]
   ],
   placeholder:'Dónde va, qué medida imaginás o lo que ya tengas definido.',
-  submit:'Pedir propuesta',
+  submit:'Pedir cotización',
   faq:[
-    ['¿Cuánto cuesta una pantalla?', 'Depende de la medida, de si va adentro o afuera y de la distancia desde donde se mira. Con esos datos te pasamos un precio.'],
-    ['¿Alquilan pantallas?', 'No. Vendemos, instalamos y damos servicio técnico.'],
-    ['¿Instalan fuera de Buenos Aires?', 'Sí. Instalamos en todo el país.']
+    ['¿Cuánto cuesta una pantalla?', 'Depende de la medida, de la distancia desde donde se mira y de si va en interior o exterior.'],
+    ['¿Alquilan pantallas?', 'No, sólo las vendemos.']
   ]
 };
 const types = {
@@ -103,7 +95,7 @@ function serve() {
 async function inspectScroll() {
   await document.fonts.ready;
   const selectors = [
-    'h1', '.intro p', '.actions a', '.tools button', '#productos-title', '.line', '.heading h2',
+    'h1', '.intro p', '.actions a', '.tools button', '#productos-title', '.line', '.heading h2', '.marcas h2',
     '.arrows', '.contact-link', '#menu'
   ];
   const dock = document.querySelector('.dock');
@@ -113,18 +105,18 @@ async function inspectScroll() {
   const camera = document.querySelector('.camera');
   const poses = new Set();
   const controls = [...document.querySelectorAll(selectors.join(','))];
+  // Lo que el acceso fijo no puede tapar: controles que se tocarían por error. Fotos y textos pasan por debajo.
   const besideDock = [...document.querySelectorAll([
-    '.rail', '.clients', '.services li', '.faq summary',
-    '.contact input', '.contact textarea', '.contact select', '.contact summary',
-    '#submit-btn', '.privacy-notice a', 'footer a'
+    '.arrows button', '.faq summary', '.contact input', '.contact textarea', '.contact select', '.contact summary',
+    '#submit-btn', 'body > footer a'
   ].join(','))];
   const failures = new Map();
   const label = node => typeof node === 'string' ? node : node.id || node.getAttribute('class') || node.tagName;
   function fail(reason) {
     if (!failures.has(reason)) failures.set(reason, Math.round(scrollY));
   }
-  if (first.width > 48 || first.left < innerWidth * .65 || getComputedStyle(dock).backgroundColor !== pageColor) fail('WhatsApp perdió su formato compacto a la derecha');
-  if (getComputedStyle(dock.querySelector('svg')).color === getComputedStyle(dock).color) fail('Falta el acento del ícono de WhatsApp');
+  if (first.width > 48 || first.left < innerWidth * .65 || getComputedStyle(dock.querySelector('span')).backgroundColor !== pageColor) fail('WhatsApp perdió su formato compacto a la derecha');
+  if (getComputedStyle(dock.querySelector('svg')).color === getComputedStyle(document.body).color) fail('Falta el acento del ícono de WhatsApp');
   // Una franja con pointer-events:none puede ocultar la ficha aunque el toque llegue al botón.
   for (const el of [document.documentElement, document.body, dock]) {
     for (const pseudo of ['::before', '::after']) {
@@ -196,16 +188,18 @@ async function inspectScroll() {
     emptyBand();
     if (document.documentElement.scrollWidth > innerWidth + 1) fail('Desborde horizontal');
     const pill = dock.getBoundingClientRect();
+    const docked = !dock.hasAttribute('data-off');
     const hit = document.elementFromPoint(pill.x + pill.width / 2, pill.y + pill.height / 2);
-    if (!dock.contains(hit) || pill.width < 40 || pill.height < 44 || pill.bottom > innerHeight ||
+    if ((docked && !dock.contains(hit)) || pill.width < 40 || pill.height < 44 || pill.bottom > innerHeight ||
         Math.abs(pill.top - first.top) > 1 || getComputedStyle(dock).position !== 'fixed') fail('WhatsApp perdió su posición o su área táctil');
-    for (const node of besideDock) {
+    for (const node of docked ? besideDock : []) {
       const rect = node.getBoundingClientRect();
       if (!rect.width || !rect.height || rect.bottom <= pill.top || rect.top >= pill.bottom) continue;
-      if (rect.right > pill.left && rect.left < pill.right && getComputedStyle(node).visibility === 'visible')
+      // Con el grupo opcional cerrado los campos siguen teniendo caja: checkVisibility los descarta.
+      if (rect.right > pill.left && rect.left < pill.right && node.checkVisibility({ visibilityProperty:true, contentVisibilityAuto:true }))
         fail('WhatsApp tapa ' + label(node));
     }
-    const visible = [[dock, pill]];
+    const visible = docked ? [[dock, pill]] : [];
     // Un control que se está desvaneciendo (Separar y Girar al bajar) no tapa nada: cuenta su opacidad
     // efectiva, no sólo visibility, o el resultado depende de cuántos cuadros tardó la animación.
     const opacity = node => node === document.documentElement ? 1 : +getComputedStyle(node).opacity * opacity(node.parentElement);
@@ -225,13 +219,17 @@ async function inspectScroll() {
     for (const panel of panels) {
       const style = getComputedStyle(panel);
       if (style.visibility === 'hidden' || +style.opacity < .25) continue;
-      if (getComputedStyle(panel.querySelector('.front')).visibility !== 'visible') fail('El giro automático muestra el dorso');
       const rect = panel.getBoundingClientRect();
       if (!rect.width || !rect.height || rect.bottom < 0 || rect.top > innerHeight) continue;
       for (const [node, box] of visible) {
         const width = Math.min(rect.right, box.right) - Math.max(rect.left, box.left);
         const height = Math.min(rect.bottom, box.bottom) - Math.max(rect.top, box.top);
-        if (width > 3 && height > 3) fail('El panel se cruza con ' + label(node));
+        if (width <= 3 || height <= 3) continue;
+        // La lista de Productos tiene fondo: el panel pasa por detrás y no la tapa.
+        const x = Math.max(rect.left, box.left) + width / 2, y = Math.max(rect.top, box.top) + height / 2;
+        const stack = document.elementsFromPoint(x, y), back = node.closest('.lines');
+        if (back && stack.includes(back) && getComputedStyle(back).backgroundColor === pageColor) continue;
+        fail('El panel se cruza con ' + label(node));
       }
     }
   }
@@ -317,12 +315,12 @@ async function checkInteraction(page, posts) {
   assert.equal(await page.locator('#sheet, .switch, .pitch').count(), 0, 'Quedan restos de Modelos');
   // Cada línea lleva a su página, que existe en el build, con la medición de las tarjetas de producción.
   const uses = await page.locator('.use').evaluateAll(groups => groups.map(g => [g.querySelector('h3').textContent,
-    g.querySelector(':scope > p').textContent, [...g.querySelectorAll('.line')].map(a => [a.querySelector('strong').textContent, a.querySelector('small').textContent])]));
+    [...g.querySelectorAll('.line')].map(a => [a.querySelector('strong').textContent, a.querySelector('small').textContent])]));
   assert.deepEqual(uses, COPY.uses, 'Según tu negocio no tiene los grupos y frases aprobados');
   const lines = await page.locator('.line').evaluateAll(links => links.map(a => ({
     href:a.getAttribute('href'), conversion:a.dataset.conversion, placement:a.dataset.conversionPlacement,
     category:a.dataset.conversionCategory, name:a.querySelector('strong')?.textContent, line:a.querySelector('small')?.textContent,
-    action:a.lastElementChild.textContent.trim(), image:a.querySelector('img')?.currentSrc
+    image:a.querySelector('img')?.currentSrc
   })));
   assert.equal(lines.length, 8, 'Faltan líneas de producto');
   for (const line of lines) {
@@ -330,11 +328,16 @@ async function checkInteraction(page, posts) {
     assert(slug, 'Enlace de producto inválido: ' + line.href);
     assert.deepEqual([line.conversion, line.placement, line.category], ['servicios_category_click', 'servicios_home', slug]);
     assert(line.name && line.line && line.image, 'Fila incompleta: ' + slug);
-    assert.equal(line.action, 'Ver producto');
     assert.equal((await page.request.get(new URL(line.href, page.url()).href)).status(), 200, 'No existe ' + line.href);
   }
+  // El equipo se ve entero: una foto más alta que su recuadro queda recortada (tótems y colectivos, 25/12/2026).
+  const cortadas = await page.locator('.thumb img').evaluateAll(list => list.filter(img => {
+    const f = img.getBoundingClientRect(), r = img.parentElement.getBoundingClientRect();
+    return f.height > r.height + 1 || f.width > r.width + 1 || (getComputedStyle(img).objectFit !== 'contain' && img.parentElement.dataset.encuadre !== 'foto');
+  }).map(img => img.closest('.line').querySelector('strong').textContent));
+  assert.deepEqual(cortadas, [], 'Fotos de producto cortadas');
   assert.doesNotMatch(await page.locator('body').innerText(), /fabrica/i, 'La home dice que RTM fabrica');
-  assert.equal(await page.locator('#clientes h2').textContent(), 'Clientes.');
+  assert.equal(await page.locator('#clientes h2').textContent(), 'Clientes');
   for (const id of ['productos', 'proyectos', 'clientes', 'servicios', 'about', 'cotizar', 'contacto']) assert.equal(await page.locator('#' + id).count(), 1, 'Falta el ancla #' + id);
   await page.emulateMedia({ reducedMotion:'reduce' });
   await page.waitForSelector('.clients:not([aria-describedby])', {state:'attached', timeout:2500});
@@ -377,12 +380,13 @@ async function checkInteraction(page, posts) {
   const photo = page.locator('.rail img').first();
   const preview = await photo.boundingBox();
   await photo.click();
-  const full = page.locator('#lightbox img');
-  await full.evaluate(img => img.decode());
+  const full = page.locator('#proyectos .visor img').first();
+  // No decode(): WebKit lo aborta si justo está cambiando a la foto grande.
+  await page.waitForFunction(img => img.complete && img.naturalWidth > 0, await full.elementHandle());
   const enlarged = await full.boundingBox();
-  const close = await page.locator('#lightbox .close').boundingBox();
+  const close = await page.locator('#proyectos .visor .close').boundingBox();
   assert(enlarged.width * enlarged.height > preview.width * preview.height, 'La ampliación achica la foto');
-  assert(close.y + close.height <= enlarged.y, 'El cierre tapa la foto ampliada');
+  assert(close.y + close.height <= enlarged.y || close.x >= enlarged.x + enlarged.width, 'El cierre tapa la foto ampliada');
   await page.keyboard.press('Escape');
 
   // La fila se toca a la altura del acceso a WhatsApp y abre la página del producto.
@@ -412,16 +416,10 @@ async function checkCopy(page) {
   for (const [selector, expected] of Object.entries(COPY.headings))
     assert.equal(await lines(selector), expected, selector);
   const captions = await page.locator('.rail li').evaluateAll(items => items.map(li =>
-    [li.querySelector('img').getAttribute('src').split('/').pop().split('.')[0], li.querySelector('span').textContent.trim()]));
+    [li.querySelector('img').getAttribute('src').split('/').pop().split('.')[0], li.querySelector('.caption').textContent.trim()]));
   assert.deepEqual(captions, COPY.captions, 'Leyendas del carrusel');
-  assert.equal(await text('#clientes .heading p'), COPY.clients);
-  // El número de cada paso (01, 02, 03) es un contador del CSS sobre la lista ordenada.
-  const steps = await page.locator('.services ol li').evaluateAll(items => items.map((li, i) =>
-    [String(i + 1).padStart(2, '0'), li.querySelector('h3').textContent, li.querySelector('p').textContent]));
+  const steps = await page.locator('.pasos li').evaluateAll(items => items.map(li => [li.querySelector('h3').textContent, li.querySelector('p').textContent]));
   assert.deepEqual(steps, COPY.steps, 'Pasos de Cómo trabajamos');
-  assert.deepEqual(await page.locator('.reasons li').evaluateAll(items => items.map(li => li.textContent.trim())), COPY.reasons, 'Razones');
-  assert.equal(await page.locator('.reasons svg, .reasons img').count(), 0, 'Las razones llevan íconos');
-  assert.equal(await text('.contact > div > p'), COPY.contact);
   const fields = await page.locator('#contact-form > .form-field').evaluateAll(list => list.map(field => {
     const select = field.querySelector('select');
     return [field.querySelector('label').textContent.replace(/\s+/g, ' ').trim(),

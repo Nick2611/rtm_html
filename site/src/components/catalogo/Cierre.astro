@@ -1,0 +1,27 @@
+---
+/**
+ * Cierre del catálogo y de Proyectos: el pedido a la izquierda y la única consulta de la página a la derecha, igual
+ * que en las landings. CONTRATO: el evento lo pone cada página y va una sola vez.
+ */
+import Icon from '../Icon.astro';
+interface Props { title: string; lead?: string; boton: string; href: string; conversion: string; placement?: string; context: string }
+const { title, lead, boton, href, conversion, placement, context } = Astro.props;
+---
+<section class="wrap cierre" aria-labelledby="cierre-title">
+  <div>
+    <h2 id="cierre-title">{title}</h2>
+    {lead && <p>{lead}</p>}
+  </div>
+  <a class="button" href={href} target="_blank" rel="noopener noreferrer"
+     data-conversion={conversion} data-conversion-placement={placement} data-context={context}><Icon name="whatsapp-logo" />{boton}</a>
+</section>
+
+<style>
+  .cierre {
+    display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between;
+    gap:24px clamp(32px, 6vw, 96px); padding-block:clamp(40px, 5vw, 80px);
+  }
+  h2 {font-size:clamp(2.4rem, 5vw, 5rem)}
+  p {margin-top:clamp(12px, 1.2vw, 18px); font-size:clamp(1.0625rem, 1.3vw, 1.375rem)}
+  .button {font-size:max(var(--text-min), min(1.18vw, 1.22rem))}
+</style>

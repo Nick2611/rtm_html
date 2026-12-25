@@ -3,16 +3,16 @@
  * CONTRATO: la sección es #cotizar (sitelink de Ads) y el h2 es #contacto. El formulario es
  * ContactForm.astro con /js/contact-form.js, sincronizado con backend/lambda/send-email; acá cambia
  * el campo del mensaje por los selectores que califican la consulta. Para qué es y la inversión son
- * obligatorios; el resto, opcional. home.css le da el aspecto del prototipo con el prefijo #cotizar.
+ * obligatorios; el resto, opcional. Su aspecto está en continuo.css.
  */
 import ContactForm from '../ContactForm.astro';
-import Icon from './Icon.astro';
+import Icon from '../Icon.astro';
 import { wa } from '../../data/site';
 import { tipoProyecto, inversion, plazo } from '../../data/home/cotizar';
 
-// quote: el mensaje de WhatsApp que reemplaza al formulario sin JavaScript.
-interface Props { title: string; lead: string; quote: string; faq: { question: string; answer: string }[] }
-const { title, lead, quote, faq } = Astro.props;
+// quote: el mensaje de "Consultar por WhatsApp". Sin JavaScript el formulario se oculta y queda ese enlace.
+interface Props { title: string; quote: string; faq: { question: string; answer: string }[] }
+const { title, quote, faq } = Astro.props;
 // La última palabra del título va en su propia línea: "Cotizá tu / proyecto."
 const words = title.split(' ');
 const selects = [
@@ -23,15 +23,15 @@ const selects = [
 ---
 <section class="wrap contact" id="cotizar" aria-labelledby="contacto">
   <div>
-    <h2 id="contacto">{words.slice(0, -1).join(' ')}<br>{words.at(-1)}<span>.</span></h2>
-    <p>{lead}</p>
+    <h2 id="contacto">{words.slice(0, -1).join(' ')}<br>{words.at(-1)}</h2>
+    <a class="text-link wa-contact" href={wa(quote)} target="_blank" rel="noopener noreferrer"
+       data-conversion="whatsapp_home_final" data-context="home"><Icon name="whatsapp-logo" />Consultar por WhatsApp</a>
   </div>
-  <noscript><a class="button" href={wa(quote)} target="_blank" rel="noopener noreferrer"><Icon name="whatsapp" /> Cotizar por WhatsApp</a></noscript>
-  <ContactForm submit="Pedir propuesta">
+  <ContactForm>
     <Fragment slot="detalle">
       {selects.map(s => (
         <div class="form-field">
-          <label for={s.id} class={s.required ? 'req' : undefined}>{s.label}{!s.required && <> <span class="optional-label">(opcional)</span></>}</label>
+          <label for={s.id}>{s.label}{!s.required && <> <span class="optional-label">(opcional)</span></>}</label>
           <select id={s.id} name={s.name} required={s.required}>
             <option value="">Elegí una opción</option>
             {s.options.map(o => <option value={o}>{o}</option>)}

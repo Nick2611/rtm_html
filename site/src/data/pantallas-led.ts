@@ -1,3 +1,4 @@
+import posterLeones from '@repo/miniaturas_videos/salon_leones.jpg';
 import { defineLanding } from '../lib/landing';
 
 export default defineLanding({
@@ -12,41 +13,38 @@ export default defineLanding({
   },
   hero: {
     h1: ['Pantallas', 'LED'],
-    accent: 'fabricación, venta e instalación',
-    lead: 'A medida, instaladas en todo el país.',
-    image: 'proyectos_imagenes/proyecto_18.webp',
+    lead: 'Las fabricamos a medida, para interior y exterior. Las instalamos en todo el país.',
+    image: 'proyectos_imagenes/proyecto_17.webp',
   },
-  statement: 'Cada pantalla, hecha a medida.',
-  facts: [{ icon: 'factory', text: 'Fabricación propia' }, { icon: 'map-pin', text: 'Instalación en todo el país' }, { icon: 'wrench', text: 'Repuestos y service' }],
   models: {
     title: 'Modelos',
-    groups: { indoor: 'Interior', outdoor: 'Exterior y eventos' },
-    specs: [['pixelPitch', 'Pitch'], ['brilloPorM2', 'Brillo'], ['tamañoDelPanel', 'Panel']],
-    note: 'También series especiales y para vehículos.',
+    lead: 'Cuanto más cerca se mira, más chico conviene el paso de píxel.',
+    groups: { indoor: 'Interior', outdoor: 'Exterior' },
+    specs: ['Paso de píxel', 'Panel'],
   },
   process: {
     steps: [
-      { title: 'Relevamiento', text: 'Antes de cotizar, evaluamos las medidas del espacio, la distancia de visión y el consumo eléctrico.' },
-      { title: 'Fabricación e instalación', text: 'Armamos la pantalla a medida y nos ocupamos de la estructura, el montaje y la puesta en marcha.' },
-      { title: 'Repuestos y servicio técnico', text: 'Después de la instalación, contamos con módulos, fuentes y placas de repuesto.' },
+      { title: 'Relevamiento', text: 'Medimos el espacio y la distancia.' },
+      { title: 'Fabricación e instalación', text: 'Hacemos la estructura y el montaje.' },
+      { title: 'Servicio técnico', text: 'Tenemos módulos, fuentes y placas de repuesto.' },
     ],
   },
   projects: {
-    title: 'Instaladas y funcionando',
+    title: 'Proyectos',
     items: [
-      { image: 'proyectos_imagenes/proyecto_2.webp', caption: 'Estación de servicio' },
-      { image: 'proyectos_imagenes/proyecto_16.webp', caption: 'Showroom de vehículos' },
-      { image: 'proyectos_imagenes/proyecto_3.webp', caption: 'Escenario de evento' },
-      { image: 'proyectos_imagenes/proyecto_15.webp', caption: 'Salón de eventos' },
-      { image: 'proyectos_imagenes/proyecto_17.webp', caption: 'Hall corporativo' },
+      { image: 'proyectos_imagenes/proyecto_16.webp', caption: 'Showroom de vehículos', alt: 'Pantalla LED de pared en un local con piso de mármol, mostrando la foto de un auto deportivo azul.' },
+      { image: 'proyectos_imagenes/proyecto_12.webp', caption: 'Estación de servicio', alt: 'Cuatro pantallas LED encendidas sobre los surtidores de una estación de servicio, de noche.' },
+      { image: 'proyectos_imagenes/proyecto_15.webp', caption: 'Salón de eventos', alt: 'Salón de eventos con una pantalla LED horizontal y dos verticales detrás de la mesa principal.' },
+      { image: 'proyectos_imagenes/proyecto_17.webp', caption: 'Hall corporativo', alt: 'Hall oscuro con una pantalla LED en la pared y otra en el frente del mostrador, las dos en celeste.' },
+      { image: 'proyectos_imagenes/proyecto_6.webp', caption: 'Oficina', alt: 'Dos paneles LED de gran formato encendidos en azul con el logo de M&M Propiedades, a los lados de la entrada de una oficina.' },
+      { image: posterLeones, caption: 'Salón de Leones', alt: 'Una pantalla LED horizontal y dos verticales detrás de la mesa principal de un salón.', video: '/proyectos_videos/salon_leones.mp4' },
     ],
   },
   closing: {
     title: 'Cotizá tu proyecto',
-    lead: 'Contanos dónde va la pantalla, qué querés mostrar y para cuándo la necesitás. Te respondemos con el modelo, la medida y el precio.',
   },
   wa: {
     quote: 'Hola, quiero cotizar una pantalla LED.\n\nDónde va: \nMedida aproximada: \nUso previsto: ',
-    advice: 'Hola, estoy viendo pantallas LED y quiero asesoramiento para elegir la serie y el pitch.',
+    advice: 'Hola, estoy viendo pantallas LED y quiero asesoramiento para elegir el modelo y el paso de píxel.',
   },
 });

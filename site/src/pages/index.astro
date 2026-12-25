@@ -2,9 +2,9 @@
 /**
  * Home: el prototipo Continuo v7 con la estructura de seis bloques (portada, según tu negocio,
  * proyectos y clientes, cómo trabajamos, cotizá tu proyecto y pie). Una pantalla modular en 3D se
- * desarma con el scroll hasta dejar un panel junto a las líneas de producto (scripts/home/pantalla.ts);
- * pagina.ts maneja el menú, el carrusel y los logos.
- * CONTRATO Ads/GA4: form_hero||home (a #cotizar), projects_hero||, whatsapp_header||home,
+ * desarma con el scroll hasta dejar un panel junto a las líneas de producto (scripts/home/pantalla.ts).
+ * La cabecera, las fotos, los clientes, el pie y el acceso a WhatsApp son las piezas de todo el sitio.
+ * CONTRATO Ads/GA4: form_hero||home (a #cotizar), projects_hero||, whatsapp_header||home, whatsapp_home_final||home,
  * whatsapp_floating||home, phone_footer||home y servicios_category_click|servicios_home| en cada
  * línea de producto. title, description, canonical "/", og y JSON-LD (Organization + WebSite) son
  * los de producción. Las anclas #about, #clientes y #contacto las usan los menús y pies del resto
@@ -12,35 +12,29 @@
  */
 import '../styles/home.css';
 import Base from '../layouts/Base.astro';
-import Sprite from '../components/home/Sprite.astro';
-import Header from '../components/home/Header.astro';
+import Header from '../components/Header.astro';
 import Hero from '../components/home/Hero.astro';
 import Products from '../components/home/Products.astro';
-import Installations from '../components/home/Installations.astro';
-import Clients from '../components/home/Clients.astro';
-import Services from '../components/home/Services.astro';
+import Rail from '../components/sitio/Rail.astro';
+import Marcas from '../components/sitio/Marcas.astro';
+import Steps from '../components/sitio/Steps.astro';
 import Contact from '../components/home/Contact.astro';
-import Footer from '../components/home/Footer.astro';
-import Dock from '../components/home/Dock.astro';
-import Lightbox from '../components/home/Lightbox.astro';
+import Footer from '../components/Footer.astro';
+import Dock from '../components/Dock.astro';
+import { instalaciones } from '../data/home/instalaciones';
 import { organization, website } from '../data/schema';
+import { wa } from '../data/site';
 
 const advice = 'Hola, quiero cotizar una pantalla LED para mi negocio.';
 const quote = 'Hola, quiero cotizar una pantalla LED.\n\nDónde va: \nMedida aproximada: \nPara cuándo: ';
 const steps = [
-  { title: 'Vemos el lugar', text: 'Medimos el espacio y la distancia desde donde se va a mirar. Así elegimos el tamaño justo.' },
+  { title: 'Vemos el lugar', text: 'Medimos el espacio y la distancia.' },
   { title: 'Te pasamos una propuesta', text: 'Con el modelo, la medida y el precio.' },
-  { title: 'La instalamos', text: 'Hacemos la estructura y el montaje, y la dejamos funcionando.' },
-];
-const reasons = [
-  { title: 'Un solo equipo.', text: 'El mismo equipo vende, instala y atiende el servicio técnico.' },
-  { title: 'Repuestos en Argentina.', text: 'Tenemos módulos, fuentes y placas para que tu pantalla no quede apagada.' },
-  { title: 'Todo el país.', text: 'Instalamos en cualquier provincia.' },
+  { title: 'La instalamos', text: 'En todo el país, con repuestos en Argentina.' },
 ];
 const faq = [
-  { question: '¿Cuánto cuesta una pantalla?', answer: 'Depende de la medida, de si va adentro o afuera y de la distancia desde donde se mira. Con esos datos te pasamos un precio.' },
-  { question: '¿Alquilan pantallas?', answer: 'No. Vendemos, instalamos y damos servicio técnico.' },
-  { question: '¿Instalan fuera de Buenos Aires?', answer: 'Sí. Instalamos en todo el país.' },
+  { question: '¿Cuánto cuesta una pantalla?', answer: 'Depende de la medida, de la distancia desde donde se mira y de si va en interior o exterior.' },
+  { question: '¿Alquilan pantallas?', answer: 'No, sólo las vendemos.' },
 ];
 ---
 <Base
@@ -48,37 +42,23 @@ const faq = [
   description="Especialistas en desarrollo, fabricación e instalación de pantallas LED para interior y exterior. Soluciones profesionales y a medida."
   path="/"
   ogImage="/proyectos_imagenes/proyecto_18.webp"
-  viewport="width=device-width, initial-scale=1, viewport-fit=cover"
-  themeColor={{ light: '#f8f8f7', dark: '#141416' }}
-  breadcrumb={[]}
   jsonLd={[organization, website]}
 >
-  <!-- Sin JavaScript: el menú del teléfono queda abierto en una segunda fila de la cabecera y el formulario
-       (que mandaría nombre y teléfono en la URL) cede su lugar a WhatsApp (Contact.astro). La media query
-       es la del diseño de teléfono de home.css. -->
-  <noscript><style is:inline>
-    #menu, .arrows, #contact-form {display:none!important}
-    @media (max-width:850px), (max-width:980px) and (max-height:520px) and (pointer:coarse) {
-      :root {--head:calc(clamp(60px,9svh,78px) + var(--inset) + 44px)}
-      header {grid-template-rows:1fr 44px}
-      #nav {display:flex; position:static; grid-area:2/1/3/-1; width:auto; max-height:none; padding:0; border:0; background:none; font-size:1rem; gap:20px}
-    }
-  </style></noscript>
-  <Sprite />
-  <Header advice={advice} />
+  <!-- Sin JavaScript el formulario mandaría nombre y teléfono en la URL: cede su lugar a WhatsApp (Contact.astro). -->
+  <noscript><style is:inline>#contact-form {display:none!important}</style></noscript>
+  <Header context="home" advice={advice} cta={{ conversion: 'whatsapp_header' }} />
   <main id="contenido" tabindex="-1">
     <div class="story wrap">
-      <Hero h1={['Pantallas LED para que', 'tu negocio se vea']} lead="En RTM nos ocupamos de todo el proyecto. Elegimos la pantalla, la instalamos y le damos servicio técnico." />
+      <Hero h1={['Pantallas LED para que', 'tu negocio se vea']} lead="Elegimos la pantalla con vos, la instalamos y le damos servicio técnico." />
       <Products />
     </div>
-    <Installations />
-    <Clients />
-    <Services steps={steps} reasons={reasons} />
-    <Contact title="Cotizá tu proyecto" lead="Contanos el proyecto y te pasamos un modelo, una medida y un precio." quote={quote} faq={faq} />
+    <Rail id="proyectos" titleId="projects-title" title="Proyectos" items={instalaciones} />
+    <Marcas id="clientes" titleId="clients-title" title="Clientes" />
+    <Steps title="Cómo trabajamos" titleId="about" steps={steps} />
+    <Contact title="Cotizá tu proyecto" quote={quote} faq={faq} />
   </main>
-  <Footer />
-  <Dock advice={advice} />
-  <Lightbox />
+  <Footer context="home" advice={advice} email={false} wa={null} />
+  <Dock href={wa(advice)} conversion="whatsapp_floating" context="home" />
   <script>
     import { iniciarPantalla } from '../scripts/home/pantalla';
     import { iniciarPagina } from '../scripts/home/pagina';

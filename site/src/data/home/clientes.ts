@@ -1,15 +1,16 @@
 import type { ImageMetadata } from 'astro';
-import bcra from '@repo/logos_clientes/BCRA_logo.svg.webp';
-import shell from '@repo/logos_clientes/Logo-Shell.webp';
-import aa2000 from '@repo/logos_clientes/2560px-Aerop_arg_2000_logo.svg.webp';
-import tyc from '@repo/logos_clientes/TyCSp.webp';
-import caba from '@repo/logos_clientes/Logotipo_de_la_Ciudad_de_Buenos_Aires.svg.webp';
-import minciencia from '@repo/logos_clientes/Mincienciaarg.webp';
-import echeverria from '@repo/logos_clientes/logo_ee_v2-01.webp';
-import speed from '@repo/logos_clientes/logo-speed.webp';
-import olimpico from '@repo/logos_clientes/Olympic_rings_without_rims.svg.webp';
+import shell from '../../assets/clientes/shell.webp';
+import tyc from '../../assets/clientes/tyc.webp';
+import aa2000 from '../../assets/clientes/aeropuertos.webp';
+import speed from '../../assets/clientes/speed.webp';
+import caba from '../../assets/clientes/caba.webp';
+import olimpico from '../../assets/clientes/olimpico.webp';
+import bcra from '../../assets/clientes/bcra.webp';
+import echeverria from '../../assets/clientes/echeverria.webp';
+import minciencia from '../../assets/clientes/ciencia.webp';
+import unlam from '../../assets/clientes/unlam.webp';
 
-/** Clientes de la cinta: los nueve logos de logos_clientes/, los mismos que publica la home. */
+/** Clientes de la cinta: los diez logos de logos_clientes/ a una tinta (scripts/imagenes/logos.py). */
 export const clientes: { src: ImageMetadata; alt: string }[] = [
   { src: shell, alt: 'Shell' },
   { src: tyc, alt: 'TyC Sports' },
@@ -17,6 +18,7 @@ export const clientes: { src: ImageMetadata; alt: string }[] = [
   { src: speed, alt: 'Speed' },
   { src: caba, alt: 'Ciudad de Buenos Aires' },
   { src: olimpico, alt: 'Comité Olímpico' },
+  { src: unlam, alt: 'Universidad Nacional de La Matanza' },
   { src: bcra, alt: 'Banco Central de la República Argentina' },
   { src: echeverria, alt: 'Municipio de Esteban Echeverría' },
   { src: minciencia, alt: 'Ministerio de Ciencia, Tecnología e Innovación' },

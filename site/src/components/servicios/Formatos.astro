@@ -1,0 +1,25 @@
+---
+/** "Productos": los cuatro de la página anterior, cada uno con la portada de su landing. */
+import { Image } from 'astro:assets';
+import Icon from '../Icon.astro';
+import { escena, foto } from '../../lib/fotos';
+import { formatos } from '../../data/servicios';
+---
+<section class="wrap formatos" aria-labelledby="formatos-title">
+  <div class="formatos__cabeza">
+    <h2 id="formatos-title">Productos</h2>
+    <a class="text-link" href="/productos.html">Ver el catálogo<Icon name="arrow-right" /></a>
+  </div>
+  <ul>
+    {formatos.map(f => (
+      <li>
+        <a href={f.href}>
+          <Image src={escena(f.escena)?.alta ?? foto(f.foto)} alt="" widths={[320, 480, 640, 860]}
+                 sizes="(max-width: 850px) 45vw, (max-width: 1660px) 22vw, 360px" loading="lazy" />
+          <strong>{f.titulo}<Icon name="arrow-right" /></strong>
+          <span>{f.texto}</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+</section>

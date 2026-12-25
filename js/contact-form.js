@@ -82,6 +82,7 @@
     'soluciones:unidades-de-colectivos': 'Cartelería LED para colectivos',
     'soluciones:unidades-comercios': 'Unidades LED para comercios',
     'soluciones:porticos': 'Pórticos y señalización vial',
+    porticos: 'Pórticos y señalización vial',
     'soluciones:disenos-especiales': 'Diseños especiales y proyectos a medida',
     'iluminacion-profesional:beam': 'Iluminación: cabezales móviles Beam',
     'iluminacion-profesional:3en1': 'Iluminación: cabezales móviles 3 en 1',
@@ -243,8 +244,8 @@
 
     const referrer = sanitizeContextValue(documentLike?.referrer, 1000);
     const referrerUrl = referrer ? locationUrl({ href: referrer }) : null;
-    const product = queryValue(url.searchParams, QUERY_PARAM_NAMES.product)
-      || (referrerUrl ? queryValue(referrerUrl.searchParams, QUERY_PARAM_NAMES.product) : '');
+    // El modelo sale sólo de esta URL: el de la página anterior puede ser una ficha que ya se cerró.
+    const product = queryValue(url.searchParams, QUERY_PARAM_NAMES.product);
     const category = queryValue(url.searchParams, QUERY_PARAM_NAMES.category)
       || (referrerUrl ? queryValue(referrerUrl.searchParams, QUERY_PARAM_NAMES.category) : '');
     const page = sanitizeContextValue(url.pathname || '/', 500);
@@ -512,7 +513,8 @@
 
     revealErrors(invalidFields);
     invalidFields[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
-    invalidFields[0].focus();
+    // Sin preventScroll el foco corta el desplazamiento suave y el campo queda tapado arriba.
+    invalidFields[0].focus({ preventScroll: true });
     return false;
   }
 

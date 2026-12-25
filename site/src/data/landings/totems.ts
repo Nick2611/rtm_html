@@ -13,36 +13,34 @@ export default defineLanding({
   hero: {
     h1: ['Tótems LED', 'verticales'],
     accent: 'para comercios, lobbies y vía pública',
-    lead: 'Interior y exterior, instalados en todo el país.',
+    lead: 'Para interior y exterior. Los fabricamos y los instalamos en todo el país.',
     image: 'proyectos_imagenes/conjunto_3_2.webp',
   },
-  statement: 'Vertical, a la altura de la vista.',
-  facts: [{ icon: 'monitor', text: 'Interior desde P1.53' }, { icon: 'drop', text: 'Exterior IP65' }, { icon: 'columns', text: 'Simple o doble cara' }],
   models: {
     title: 'Modelos',
+    lead: 'Los de exterior tienen más brillo y protección contra el agua.',
     groups: { indoor: 'Interior', outdoor: 'Exterior' },
-    specs: [['pixelPitch', 'Pitch'], ['dimensionesDelDisplay', 'Pantalla'], ['proteccion', 'Protección']],
-    note: 'Exterior en simple o doble cara.',
+    specs: ['Paso de píxel', 'Pantalla'],
   },
   process: {
     steps: [
-      { title: 'Relevamiento', text: 'Ubicación, distancia de lectura y luz.' },
-      { title: 'Fabricación e instalación', text: 'Base, anclaje y puesta en marcha.' },
-      { title: 'Repuestos y service', text: 'Módulos, fuentes y placas después de instalar.' },
+      { title: 'Relevamiento', text: 'Vemos el lugar, la luz y la distancia.' },
+      { title: 'Fabricación e instalación', text: 'Hacemos la base y el anclaje.' },
+      { title: 'Servicio técnico', text: 'Tenemos módulos, fuentes y placas de repuesto.' },
     ],
   },
   projects: {
-    title: 'Tótems instalados',
+    title: 'Proyectos',
     items: [
-      { image: 'proyectos_imagenes/conjunto_4_1.webp', caption: 'Vía pública' },
-      { image: 'proyectos_imagenes/conjunto_4_2.webp', caption: 'Costanera' },
-      { image: 'proyectos_imagenes/conjunto_3_1.webp', caption: 'Local comercial' },
-      { image: 'proyectos_imagenes/proyecto_6.webp', caption: 'Inmobiliaria' },
+      { image: 'proyectos_imagenes/conjunto_4_2.webp', caption: 'Costanera de Posadas', alt: 'Tótem LED con publicidad junto a las letras de Posadas, con cielo celeste.' },
+      { image: 'proyectos_imagenes/conjunto_4_1.webp', caption: 'El mismo tótem, al atardecer', alt: 'Tótem LED encendido frente al río al atardecer.' },
+      { image: 'proyectos_imagenes/conjunto_3_2.webp', caption: 'Local comercial', alt: 'Tótem LED encendido junto a un sillón, en un ambiente con luz tenue.' },
+      { image: 'proyectos_imagenes/conjunto_3_1.webp', caption: 'Tótem de interior', alt: 'Tótem LED encendido con la foto de una mujer con remera roja, en un local oscuro.' },
     ],
   },
   closing: {
     title: 'Cotizá tu tótem',
-    lead: 'Decinos dónde va y si es interior o exterior.',
+    example: 'Dónde va, si es interior o exterior y la medida aproximada.',
   },
   wa: {
     quote: 'Hola, quiero cotizar un tótem LED.\n\nDónde va: \nInterior o exterior: \nMedida aproximada: ',

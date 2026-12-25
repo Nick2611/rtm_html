@@ -1,0 +1,130 @@
+/* Proyectos: la base del sitio (continuo.css) más la portada a sangre, la galería y el visor. */
+@import './continuo.css';
+/* El visor no llega al lugar de la barra de desplazamiento: se pinta de su mismo negro. */
+html:has(dialog[open]) {background:#141416}
+
+/* Portada: la foto cubre el primer pantallazo y deja asomar la galería. El degradado va sólo detrás del texto y de
+   la cabecera; siempre oscura, en los dos temas. */
+.portada-obra {position:relative; display:grid; min-height:min(88svh, 960px); background:#141416; color:#f8f8f7; isolation:isolate}
+.portada-obra > img {position:absolute; inset:0; z-index:-2; width:100%; height:100%; object-fit:cover; object-position:58% 42%}
+.portada-obra::before {
+  content:""; position:absolute; inset:0; z-index:-1;
+  background:linear-gradient(to top, rgb(20 20 22 / .92), rgb(20 20 22 / .5) 34%, transparent 62%), linear-gradient(rgb(20 20 22 / .66), transparent 22%);
+}
+.portada-obra .wrap {
+  align-self:end; display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:20px 48px;
+  padding-block:calc(var(--head) + 24px) clamp(28px, 3.4vw, 56px);
+}
+.portada-obra h1 {font-size:clamp(2.9rem, 6.6vw, 7.2rem); letter-spacing:-.056em; line-height:.96}
+.portada-obra a {justify-content:flex-start; gap:12px; color:#e4e4e6; font-size:var(--text-min); line-height:1.35; text-align:left}
+.portada-obra a strong {color:#f8f8f7; font-weight:590}
+.portada-obra a svg {width:1.35em; height:1.35em; flex:none; transition:transform .28s var(--ease)}
+
+/* Galería: filas que se arman solas. Cada foto entra entera; el ancho sigue a su proporción (--r) y todas las de una
+   fila quedan del mismo alto. --alto es el alto buscado: las dos primeras que deja el filtro van más grandes. El
+   relleno final evita que la última fila se estire. */
+.obras {
+  --alto:min(20.5vw, 330px);
+  display:flex; flex-wrap:wrap; align-items:flex-start; gap:clamp(24px, 2.2vw, 36px) clamp(12px, 1.6vw, 24px);
+  padding-block:clamp(24px, 2.6vw, 40px) calc(var(--air) / 2);
+}
+.obras li {flex:calc(var(--r) * 100) 1 calc(var(--r) * var(--alto)); position:relative; max-width:100%; min-width:0; scroll-margin-top:96px}
+.obras li:nth-child(-n+2 of :not([hidden])) {--alto:min(26vw, 410px)}
+.obras::after {content:""; flex:100000 1 0}
+.obra {display:block; min-height:0; font-size:var(--text-min); line-height:1.4; transition:transform .16s var(--ease)}
+.obra__foto {position:relative; display:block; overflow:hidden; margin-bottom:14px; border-radius:var(--r-photo); background:var(--soft)}
+.obra__foto img {width:100%; aspect-ratio:var(--r); object-fit:cover; transition:transform .28s var(--ease)}
+.obra strong {display:block; font-size:1.1875rem; font-weight:590; letter-spacing:-.022em}
+.obra > span:last-child:not(.obra__foto) {display:block; color:var(--gray)}
+/* La obra tiene un video o más de una foto. */
+.obra__extra {
+  position:absolute; left:12px; bottom:12px; display:grid; place-items:center; width:40px; height:40px;
+  border-radius:50%; background:rgb(20 20 22 / .82); color:#f8f8f7;
+}
+.obra__extra svg {width:20px; height:20px; fill:currentColor}
+.obra:active {transform:scale(.985)}
+/* Doce al principio; el resto, con "Ver más proyectos". Sin JavaScript se ven todos y el botón no está. */
+.obras-mas {display:none}
+@media (scripting:enabled) {
+  .obras:not([data-todos]) li:nth-child(n+13 of :not([hidden])) {display:none}
+  .obras:not([data-todos]):has(+ [data-mas]:not([hidden]))::after {content:none}
+  .obras-mas {display:block; font-size:var(--text-min); margin-block:calc(12px - var(--air) / 2) calc(var(--air) / 2)}
+}
+/* Desde este ancho entran de a tres por fila: la doceava quedaría sola y enorme. */
+@media (scripting:enabled) and (min-width:1662px) {
+  .obras:not([data-todos]) li:nth-child(n+12 of :not([hidden])) {display:none}
+}
+.obra:focus-visible {border-radius:var(--r-photo)}
+
+/* Visor: pantalla completa sobre negro en los dos temas. */
+.visor {
+  position:fixed; inset:0; width:100%; height:100dvh; max-width:none; max-height:none; margin:0; padding:0; border:0;
+  background:#141416; --ink:#f8f8f7; color:var(--ink); overflow:hidden; opacity:0; transform:scale(.98);
+  transition:opacity .18s cubic-bezier(.32,.72,0,1), transform .18s cubic-bezier(.32,.72,0,1), display .18s allow-discrete, overlay .18s allow-discrete;
+}
+.visor[open] {opacity:1; transform:none; transition-duration:.28s}
+@starting-style {.visor[open] {opacity:0; transform:scale(.97)}}
+.visor.visor--inmediato {transition:none}
+.visor::backdrop {background:#141416}
+.visor__tira {
+  display:flex; height:100%; overflow:auto hidden; scroll-snap-type:x mandatory; overscroll-behavior:contain; scrollbar-width:none;
+}
+.visor__tira::-webkit-scrollbar {display:none}
+.visor__tira:focus-visible {outline:none}
+.visor__tira li {
+  flex:none; display:grid; place-items:center; width:100%; height:100%; scroll-snap-align:start; scroll-snap-stop:always;
+  padding:68px clamp(12px, 6.5vw, 96px) calc(104px + env(safe-area-inset-bottom)); cursor:zoom-out;
+}
+.visor__tira :is(img, video) {width:auto; height:auto; max-width:100%; max-height:100%; min-height:0; border-radius:14px; cursor:auto}
+/* Los videos miden 848 px de ancho: crecen hasta llenar el alto libre. */
+.visor__tira video {width:min(100%, 1280px); height:100%; object-fit:contain}
+.visor button {width:48px; height:48px; border-radius:50%; background:rgb(20 20 22 / .7); color:#f8f8f7; transition:transform .16s var(--ease), background-color .16s ease}
+.visor button:active {transform:scale(.97)}
+.visor button svg {width:24px; height:24px}
+.visor__cerrar {position:absolute; top:calc(10px + env(safe-area-inset-top)); right:max(12px, env(safe-area-inset-right))}
+.visor__paso {position:absolute; top:50%; margin-top:-42px}
+.visor__paso--previo {left:max(16px, env(safe-area-inset-left))}
+.visor__paso--siguiente {right:max(16px, env(safe-area-inset-right))}
+.visor__paso[aria-disabled=true] {opacity:.3; cursor:default}
+.visor__pie {
+  position:absolute; inset:auto 0 0; display:flex; align-items:center; justify-content:space-between; gap:4px 32px;
+  padding:12px max(clamp(20px, 6.5vw, 96px), env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) max(clamp(20px, 6.5vw, 96px), env(safe-area-inset-left));
+  font-size:var(--text-min); pointer-events:none;
+}
+.visor__pie > * {pointer-events:auto}
+.visor__pie p {color:#bcbcc2; line-height:1.4}
+.visor__pie strong {color:#f8f8f7; font-weight:590}
+.visor__pie a {gap:8px; flex:none; font-weight:570; letter-spacing:-.018em; text-decoration:underline; text-decoration-color:rgb(248 248 247 / .4); text-underline-offset:6px}
+.visor__pie a svg {width:1.05em; height:1.05em}
+
+@media (hover:hover) and (pointer:fine) {
+  .obra:hover img {transform:scale(1.025)}
+  .obras-mas button:hover svg {transform:translateY(3px)}
+  .portada-obra a:hover svg {transform:scale(1.12)}
+  .visor button:not([aria-disabled=true]):hover {background:#303035}
+}
+@media (max-width:850px), (max-width:980px) and (max-height:520px) and (pointer:coarse) {
+  .portada-obra {min-height:min(82svh, 720px)}
+  .portada-obra .wrap {display:grid; gap:12px}
+  .portada-obra h1 {font-size:clamp(2.7rem, 13.4vw, 5rem)}
+  .obras {--alto:32vw}
+  .obras li:nth-child(-n+2 of :not([hidden])) {--alto:38vw}
+  /* Con el dedo se pasa deslizando: las flechas bajan junto al texto y la foto usa casi todo el ancho. */
+  .visor__tira li {padding:64px 3vw calc(150px + env(safe-area-inset-bottom))}
+  .visor__paso {top:auto; bottom:calc(12px + env(safe-area-inset-bottom)); margin:0}
+  .visor__paso--previo {left:auto; right:68px}
+  .visor__paso--siguiente {right:14px}
+  .visor__pie {display:grid; padding:0 20px calc(12px + env(safe-area-inset-bottom)); min-height:138px; align-content:space-between}
+  .visor__pie a {justify-self:start; min-height:48px}
+}
+/* Teléfono vertical: una foto apaisada ocupa la fila y las verticales van de a dos, con la misma forma. */
+@media (max-width:600px) {
+  .obras {display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); grid-auto-flow:dense; gap:24px 12px}
+  .obras::after {content:none}
+  .obras li:not([data-vertical]) {grid-column:1 / -1}
+  .obras li[data-vertical] img {aspect-ratio:4/5}
+}
+@media (max-width:980px) and (max-height:520px) and (pointer:coarse) {
+  .visor__tira li {padding:8px 72px calc(60px + env(safe-area-inset-bottom))}
+  .visor__pie {display:flex; min-height:0; padding-right:140px}
+}

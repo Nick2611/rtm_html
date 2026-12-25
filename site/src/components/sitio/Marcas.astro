@@ -1,0 +1,67 @@
+---
+/**
+ * La cinta de clientes en movimiento, la misma en todas las páginas. Los logos salen de data/home/clientes.ts:
+ * son clientes de RTM en general, no compradores del producto de la página. Una por página.
+ * Va suelta en <main>, fuera de .wrap. La lista está tres veces para girar sin corte hasta 3400 px de ancho;
+ * las copias son aria-hidden. NUNCA se frena con el puntero encima, un clic ni un toque: lo pidió el
+ * dueño varias veces. Sólo se detiene con el foco del teclado y fuera de la pantalla. Con movimiento reducido queda una sola lista quieta, en renglones.
+ */
+import { Image } from 'astro:assets';
+import { clientes } from '../../data/home/clientes';
+
+interface Props { id: string; titleId: string; title: string }
+const { id, titleId, title } = Astro.props;
+// Todos los logos ocupan la misma superficie: en una caja fija, los cuadrados quedaban mucho más chicos que los anchos.
+const ancho = ({ width, height }: { width: number; height: number }) => Math.round(Math.min(150, Math.sqrt(5600 * width / height)));
+---
+<section class="marcas" id={id} aria-labelledby={titleId}>
+  <h2 id={titleId}>{title}</h2>
+  <div class="clients" role="group" aria-label="Logos de clientes. El movimiento se detiene mientras está enfocado." tabindex="0">
+    {[0, 1, 2].map(copy => (
+      <ul aria-hidden={copy ? 'true' : undefined}>
+        {clientes.map(c => <li><Image src={c.src} alt={copy ? '' : c.alt} width={ancho(c.src)} densities={[1, 2]} loading="lazy" style={`--w:${ancho(c.src)}px`} /></li>)}
+      </ul>
+    ))}
+  </div>
+</section>
+
+<script>
+  const watch = new IntersectionObserver(entries => {
+    for (const e of entries) e.target.toggleAttribute('data-away', !e.isIntersecting);
+  });
+  document.querySelectorAll('.marcas .clients').forEach(el => watch.observe(el));
+</script>
+
+<style is:global>
+  .marcas {padding-block:calc(var(--air) / 2)}
+  .marcas h2 {width:fit-content; margin:0 0 clamp(26px,2.8vw,44px) calc(max(var(--edge), (100% - var(--max)) / 2) - .04em); font-size:clamp(2.15rem,3.6vw,3.6rem); letter-spacing:-.045em}
+  .clients {
+    display:flex; overflow:hidden; user-select:none; -webkit-user-select:none;
+    -webkit-mask-image:linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+    mask-image:linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+  }
+  .clients:focus-visible {outline-offset:-3px; -webkit-mask-image:none; mask-image:none}
+  .clients ul {display:flex; align-items:center; flex:none; animation:marcas 53s linear infinite}
+  .clients:is(:focus-visible, [data-away]) ul {animation-play-state:paused}
+  .clients li {display:flex; align-items:center; justify-content:center; width:212px}
+  .clients img {width:var(--w); height:auto; opacity:.78}
+  @keyframes marcas {to {transform:translateX(-100%)}}
+  @media (max-width:850px), (max-width:980px) and (max-height:520px) and (pointer:coarse) {
+    .clients ul {animation-duration:38s}
+    .clients li {width:152px}
+    .clients img {width:calc(var(--w) * .8)}
+  }
+  @media (prefers-color-scheme:dark) {
+    .clients img {filter:invert(1); opacity:.88}
+  }
+  @media (prefers-reduced-motion:reduce) {
+    .clients {width:min(var(--max), 100% - 2 * var(--edge)); margin-inline:auto; -webkit-mask-image:none; mask-image:none}
+    .clients ul {flex:1 1 0; flex-wrap:wrap; gap:18px clamp(24px,3.2vw,56px); animation:none}
+    .clients li {width:auto}
+    .clients [aria-hidden=true] {display:none}
+  }
+  @media print {
+    .clients ul {flex:1 1 0; flex-wrap:wrap; animation:none}
+    .clients [aria-hidden=true] {display:none}
+  }
+</style>

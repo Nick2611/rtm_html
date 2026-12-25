@@ -13,38 +13,38 @@ export default defineLanding({
   hero: {
     h1: ['Iluminación', 'profesional'],
     accent: 'para escenarios, salones y producciones',
-    lead: 'Cabezales, barras y flashes para show.',
+    lead: 'Cabezales móviles, barras y flashes.',
     image: 'proyectos_imagenes/conjunto_2_1.webp',
   },
-  statement: 'El rig, según tu espacio.',
-  facts: [{ icon: 'lightbulb', text: 'Beam, spot y wash' }, { icon: 'flashlight', text: 'Cabezales 7R y 20R' }, { icon: 'wrench', text: 'Service de lo que entregamos' }],
   models: {
     title: 'Modelos',
-    groups: { beam: 'Beam', '3en1': '3 en 1', 'barras-moviles': 'Barras móviles', flashes: 'Flashes' },
-    specs: [['potencia', 'Potencia'], ['leds', 'LEDs']],
-    note: 'Con repuestos y service posventa.',
+    lead: 'El beam hace un haz fino y largo. El 3 en 1 suma spot y wash.',
+    groups: { beam: 'Beam', 'barras-moviles': 'Barras móviles', '3en1': '3 en 1', flashes: 'Flashes' },
+    specs: ['Potencia', 'Lámpara', 'LED'],
   },
   process: {
     steps: [
-      { title: 'Definición del rig', text: 'Espacio, altura y tipo de show.' },
-      { title: 'Selección y entrega', text: 'Equipos verificados antes de entregar.' },
-      { title: 'Repuestos y service', text: 'Lámparas y placas de lo que entregamos.' },
+      { title: 'Elección de equipos', text: 'Según el espacio, la altura y el show.' },
+      { title: 'Prueba y entrega', text: 'Probamos cada equipo antes de entregarlo.' },
+      { title: 'Servicio técnico', text: 'Tenemos lámparas y placas de repuesto.' },
     ],
   },
+  // Las fotos son de pantallas y pistas LED de RTM: el epígrafe no le atribuye las luces.
   projects: {
-    title: 'Salones y shows',
+    title: 'Otros proyectos',
+    lead: 'También hacemos la pantalla y la pista.',
     items: [
-      { image: 'proyectos_imagenes/conjunto_2_2.webp', caption: 'Salón de eventos' },
-      { image: 'imagenes_productos/iluminacion_profesional/3_en_1/cmr_250_led/cmr250-3.webp', caption: 'Cabezal 3 en 1' },
-      { image: 'imagenes_productos/iluminacion_profesional/barra_movil/barramovil-1.webp', caption: 'Barra móvil' },
+      { image: 'proyectos_imagenes/conjunto_2_2.webp', caption: 'Salón de eventos', alt: 'Salón con luces rosas, una pista LED con video y una pantalla LED sobre el escenario.' },
+      { image: 'proyectos_imagenes/conjunto_1_1.webp', caption: 'Escenario', alt: 'Banda en vivo detrás de un piso LED de colores.' },
+      { image: 'proyectos_imagenes/proyecto_15.webp', caption: 'Salón con tres pantallas', alt: 'Salón de eventos con una pantalla LED horizontal y dos verticales detrás de la mesa principal.' },
     ],
   },
   closing: {
-    title: 'Armemos tu rig',
-    lead: 'Espacio, altura de montaje y equipos que ya tenés.',
+    title: 'Cotizá tu iluminación',
+    example: 'Cómo es el espacio, altura de montaje y qué equipos ya tenés.',
   },
   wa: {
     quote: 'Hola, quiero cotizar equipos de iluminación.\n\nTipo de espacio: \nAltura de montaje: \nEquipos que ya tengo: ',
-    advice: 'Hola, estoy viendo los equipos de iluminación y quiero asesoramiento para armar el rig.',
+    advice: 'Hola, estoy viendo los equipos de iluminación y quiero asesoramiento para armar el equipo de luces.',
   },
 });

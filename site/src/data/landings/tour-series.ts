@@ -13,38 +13,37 @@ export default defineLanding({
   hero: {
     h1: ['Pantallas LED', 'para eventos'],
     accent: 'montaje rápido y traslado permanente',
-    lead: 'Gabinetes livianos, planos o curvos.',
+    lead: 'Gabinetes livianos, planos o curvos, que se arman rápido.',
     image: 'proyectos_imagenes/proyecto_14.webp',
   },
-  statement: 'Se arma, se desarma, viaja.',
-  facts: [{ icon: 'lock-simple', text: 'Traba rápida' }, { icon: 'arrows-out-line-horizontal', text: 'Versiones curvas' }, { icon: 'drop', text: 'IP65 frontal' }],
   models: {
     title: 'Modelos',
     groups: { indoor: 'Interior', outdoor: 'Exterior' },
-    specs: [['pixelPitch', 'Pitch'], ['tamañoDelPanel', 'Panel'], ['brilloPorM2', 'Brillo']],
-    note: 'Versiones curvas y de mantenimiento frontal.',
+    specs: ['Paso de píxel', 'Panel'],
   },
   process: {
     steps: [
-      { title: 'Definición', text: 'Medida de escenario, interior o exterior.' },
-      { title: 'Prueba de armado', text: 'Montaje completo antes de entregar.' },
-      { title: 'Repuestos y service', text: 'Módulos, fuentes y placas después de entregar.' },
+      { title: 'Medida del escenario', text: 'Nos decís el tamaño y si va al aire libre.' },
+      { title: 'Prueba de armado', text: 'La armamos completa antes de entregarla.' },
+      { title: 'Servicio técnico', text: 'Tenemos módulos, fuentes y placas de repuesto.' },
     ],
   },
   projects: {
-    title: 'En eventos',
+    title: 'Proyectos',
     items: [
-      { image: 'proyectos_imagenes/proyecto_15.webp', caption: 'Salón de fiestas' },
-      { image: 'proyectos_imagenes/proyecto_3.webp', caption: 'Show en vivo' },
-      { image: 'proyectos_imagenes/conjunto_2_1.webp', caption: 'Pista y pantallas' },
+      { image: 'proyectos_imagenes/proyecto_15.webp', caption: 'Salón de eventos', alt: 'Salón de eventos con una pantalla LED horizontal y dos verticales detrás de la mesa principal.' },
+      { image: 'proyectos_imagenes/conjunto_2_2.webp', caption: 'Salón con pista LED', alt: 'Salón con luces rosas, una pista LED con video y una pantalla LED sobre el escenario.' },
+      { image: 'proyectos_imagenes/proyecto_14.webp', caption: 'Pantalla de interior', alt: 'Pantalla con hojas y el nombre Enramada sobre fondo oscuro.' },
+      { image: 'proyectos_imagenes/proyecto_3.webp', caption: 'Show sobre un camión', alt: 'Camión escenario con pantallas LED de Speed Unlimited, de noche.' },
     ],
   },
   closing: {
-    title: 'Contanos tu escenario',
-    lead: 'Medida, interior o exterior y fechas por año.',
+    title: 'Cotizá tu pantalla',
+    lead: 'No alquilamos pantallas.',
+    example: 'Medida del escenario, si es interior o exterior y para cuándo.',
   },
   wa: {
     quote: 'Hola, quiero cotizar una pantalla LED Tour Series.\n\nMedida de escenario: \nInterior o exterior: \nFechas por año: ',
-    advice: 'Hola, estoy viendo las Tour Series y quiero asesoramiento para elegir el gabinete y el pitch.',
+    advice: 'Hola, estoy viendo las Tour Series y quiero asesoramiento para elegir el modelo y el paso de píxel.',
   },
 });

@@ -1,28 +1,27 @@
 ---
 /**
  * El formulario de /js/contact-form.js. La home cambia el campo del mensaje por sus selectores (slot
- * "detalle") y el texto del botón; las demás páginas lo usan tal cual.
+ * "detalle"); las demás páginas lo usan tal cual. `example` es el ejemplo de lo que hay que contar.
  */
-interface Props { submit?: string }
-const { submit = 'Pedir asesoramiento' } = Astro.props;
+interface Props { example?: string }
+const { example = 'Dónde va, medida aproximada y para cuándo.' } = Astro.props;
 ---
         <form class="contact-form" id="contact-form" data-contact-form data-clarity-mask="true" novalidate>
           <p class="form-product-context" data-form-product-context hidden></p>
           <div class="form-field">
-            <label for="nombre" class="req">Nombre</label>
-            <input id="nombre" name="nombre" type="text" placeholder="Tu nombre" autocomplete="given-name" minlength="2" maxlength="80" required>
+            <label for="nombre">Nombre</label>
+            <input id="nombre" name="nombre" type="text" autocomplete="given-name" minlength="2" maxlength="80" required>
             <span class="error-message" aria-live="polite">Ingresá tu nombre.</span>
           </div>
           <div class="form-field">
-            <label for="telefono" class="req">Teléfono o WhatsApp</label>
+            <label for="telefono">Teléfono o WhatsApp</label>
             <input id="telefono" name="telefono" type="tel" placeholder="+54 9 11 1234-5678" inputmode="tel" autocomplete="tel" maxlength="25" required>
-            <span class="field-hint">Usamos este número únicamente para responder tu consulta.</span>
             <span class="error-message" aria-live="polite">Ingresá un teléfono válido.</span>
           </div>
           <slot name="detalle">
-          <div class="form-field full">
-            <label for="mensaje" class="req">¿Qué necesitás?</label>
-            <textarea id="mensaje" name="consulta" placeholder="Por ejemplo: dónde se instalaría, tamaño aproximado y para cuándo lo necesitás." rows="5" minlength="10" maxlength="2000" required></textarea>
+          <div class="form-field">
+            <label for="mensaje">¿Qué necesitás?</label>
+            <textarea id="mensaje" name="consulta" placeholder={example} rows="5" minlength="10" maxlength="2000" required></textarea>
             <span class="error-message" aria-live="polite">Describí tu consulta.</span>
           </div>
           </slot>
@@ -31,68 +30,76 @@ const { submit = 'Pedir asesoramiento' } = Astro.props;
             <summary>Agregar más detalles <span>(opcional)</span></summary>
             <div class="form-optional__grid">
               <div class="form-field">
-                <label for="apellido">Apellido <span class="optional-label">(opcional)</span></label>
-                <input id="apellido" name="apellido" type="text" placeholder="Tu apellido" autocomplete="family-name" minlength="2" maxlength="80">
+                <label for="apellido">Apellido</label>
+                <input id="apellido" name="apellido" type="text" autocomplete="family-name" minlength="2" maxlength="80">
                 <span class="error-message" aria-live="polite">Revisá el apellido ingresado.</span>
               </div>
               <div class="form-field">
-                <label for="empresa">Empresa u organización <span class="optional-label">(opcional)</span></label>
-                <input id="empresa" name="empresa" type="text" placeholder="Si corresponde" autocomplete="organization" minlength="2" maxlength="120">
+                <label for="empresa">Empresa u organización</label>
+                <input id="empresa" name="empresa" type="text" autocomplete="organization" minlength="2" maxlength="120">
                 <span class="error-message" aria-live="polite">Revisá el nombre ingresado.</span>
               </div>
               <div class="form-field">
-                <label for="tipo-cliente">Tipo de cliente <span class="optional-label">(opcional)</span></label>
+                <label for="tipo-cliente">Tipo de cliente</label>
                 <select id="tipo-cliente" name="tipoCliente" data-client-type-select>
-                  <option value="">Seleccionar tipo de cliente</option>
+                  <option value="">Elegí una opción</option>
                 </select>
                 <span class="error-message" aria-live="polite">Revisá el tipo de cliente.</span>
               </div>
               <div class="form-field">
-                <label for="tipo-solucion">Solución de interés <span class="optional-label">(opcional)</span></label>
+                <label for="tipo-solucion">Producto</label>
                 <select id="tipo-solucion" name="tipoSolucion" data-solution-select>
-                  <option value="">Seleccionar tipo de solución</option>
+                  <option value="">Elegí una opción</option>
                 </select>
-                <span class="error-message" aria-live="polite">Revisá la solución seleccionada.</span>
+                <span class="error-message" aria-live="polite">Revisá el producto elegido.</span>
               </div>
-              <div class="form-field full" data-other-client-field hidden>
-                <label for="otro-tipo-cliente">Especificá el tipo de cliente <span class="optional-label">(opcional)</span></label>
-                <input id="otro-tipo-cliente" name="otroTipoCliente" type="text" placeholder="Contanos a qué actividad te dedicás" minlength="2" maxlength="80" disabled>
-                <span class="error-message" aria-live="polite">Especificá el tipo de cliente.</span>
+              <div class="form-field" data-other-client-field hidden>
+                <label for="otro-tipo-cliente">¿A qué te dedicás?</label>
+                <input id="otro-tipo-cliente" name="otroTipoCliente" type="text" minlength="2" maxlength="80" disabled>
+                <span class="error-message" aria-live="polite">Contanos a qué te dedicás.</span>
               </div>
             </div>
           </details>
-          <div class="form-actions">
-            <button class="btn btn--primary" type="submit" id="submit-btn">
-              <span class="btn-text">{submit}</span>
-              <span class="btn-loading" style="display:none">Enviando...</span>
-            </button>
-          </div>
+          <button type="submit" id="submit-btn">
+            <span class="btn-text">Pedir cotización</span>
+            <span class="btn-loading" style="display:none">Enviando...</span>
+          </button>
           <p class="form-status" data-form-status role="status" aria-live="polite"></p>
           <div class="privacy-notice">
-            Al enviar este formulario, aceptás que RTM Pantallas LED procese tus datos de contacto para responder a tu consulta.
-            <a href="/privacidad.html">Ver política de privacidad</a>
+            Al enviar, aceptás que RTM use tus datos para responderte.
+            <a href="/privacidad.html">Política de privacidad</a>
           </div>
         </form>
-<script is:inline src="/js/contact-form.js?v=20261213-form2" defer></script>
-<style>
-.contact-form { display: grid; gap: 24px; min-width: 0; }
-.form-field { display: grid; gap: 8px; }
-label { font-weight: 600; }
-.req::after { content: ' *'; color: var(--red-strong); }
-input, textarea, select { width: 100%; min-width: 0; padding: 14px 16px; min-height: 54px; border: 1px solid var(--line-light); border-radius: var(--radius-sm); background: var(--white); color: var(--ink); font: inherit; }
-textarea { resize: vertical; }
-input::placeholder, textarea::placeholder { color: var(--muted-light); opacity: 1; }
-.error-message { display: none; color: var(--red-strong); }
-.error .error-message { display: block; }
-.error input, .error textarea { border-color: var(--red-strong); }
-.field-hint, .privacy-notice, .optional-label, summary span { font-size: var(--fs-small); color: var(--muted-light); }
-.form-optional summary { padding-block: 12px; min-height: 48px; cursor: pointer; }
-.form-optional__grid { display: grid; gap: 20px; padding-top: 20px; }
-.privacy-notice a { display: inline-block; text-underline-offset: 4px; }
-.form-status:empty { display: none; }
-.form-status { border-left: 3px solid var(--ink); padding-left: 16px; }
-.form-status.error { border-color: var(--red-strong); }
-/* El enlace a WhatsApp que contact-form.js agrega cuando el envío falla. */
-.form-status :global(a) { text-decoration: underline; text-underline-offset: 4px; }
-@media (min-width: 700px) { .form-optional__grid { grid-template-columns: 1fr 1fr; } .full { grid-column: 1 / -1; } }
-</style>
+<!-- Hasta que contact-form.js está listo, enviar recargaba la página con el nombre y el teléfono en la URL. El envío espera
+     al script; si el script no llega, queda WhatsApp. -->
+<script is:inline>
+  (() => {
+    const form = document.getElementById('contact-form'), status = form.querySelector('[data-form-status]');
+    let waiting = false, failed = false;
+    const ready = () => form.dataset.contactFormReady === 'true';
+    function fail() {
+      failed = true;
+      const link = document.querySelector('.wa-contact').cloneNode();
+      link.className = '';
+      Object.assign(link.dataset, { conversion:'whatsapp_click', conversionPlacement:'form_error' });
+      link.textContent = 'Escribinos por WhatsApp';
+      status.classList.add('error');
+      status.replaceChildren('No pudimos cargar el formulario. ', link);
+    }
+    form.addEventListener('submit', event => {
+      if (ready()) return;
+      event.preventDefault();
+      if (failed) return fail();
+      waiting = true;
+      status.textContent = 'Estamos cargando el formulario. Se envía solo en unos segundos.';
+    });
+    new MutationObserver(() => {
+      if (!ready() || !waiting) return;
+      waiting = false;
+      status.textContent = '';
+      form.requestSubmit();
+    }).observe(form, { attributeFilter:['data-contact-form-ready'] });
+    window.rtmFormFailed = fail;
+  })();
+</script>
+<script is:inline src="/js/contact-form.js?v=20261225-form3" defer onerror="rtmFormFailed()"></script>

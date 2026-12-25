@@ -1,0 +1,80 @@
+---
+/**
+ * Ficha de modelo: un solo diálogo por página. La abre cualquier
+ * <a data-ficha="<slug>" href={modelo.href}>; ver scripts/sitio/ficha.ts (historial, foco y gestos) y
+ * styles/ficha.css. Los modelos salen de lib/fichas.ts y se recorren en el orden recibido.
+ * CONTRATO: "Cotizar este modelo" es whatsapp_click con el placement que pasa la página. Lleva data-category y
+ * data-model, igual que el detalle del catálogo (js/products.js).
+ */
+import { getImage } from 'astro:assets';
+import '../../styles/ficha.css';
+import Icon from '../Icon.astro';
+import { wa } from '../../data/site';
+import type { FichaModelo } from '../../lib/fichas';
+import { foto, recortada } from '../../lib/fotos';
+import { jsonScript } from '../../lib/visor';
+import type { FichaData } from '../../scripts/sitio/ficha';
+
+interface Props { models: FichaModelo[]; context: string; placement: string }
+const { models, context, placement } = Astro.props;
+
+const data: FichaData[] = await Promise.all(models.map(async m => {
+  // Los tres primeros datos van destacados; abajo, el resto y el detalle completo de los que se acortaron.
+  const main = m.specs.slice(0, 3), rest = m.specs.filter((s, i) => i > 2 || s.short);
+  // Un dato que ya está arriba en corto lleva otro nombre abajo.
+  const detail: Record<string, string> = { 'Paso de píxel': 'Pasos disponibles', Panel: 'Panel con fondo', Pantalla: 'Pantalla con fondo', Lámpara: 'Lámpara y duración' };
+  return {
+    slug: m.slug, category: m.category, name: m.name, use: m.use ?? '', description: m.description, quote: wa(m.quote),
+    main: main.map(s => [s.label, s.short ?? s.value] as [string, string]),
+    rest: rest.map(s => [(main.includes(s) && detail[s.label]) || s.label, s.value] as [string, string]),
+    photos: await Promise.all(m.photos.map(async p => {
+      const src = foto(p.path);
+      const [full, thumb] = await Promise.all([
+        getImage({ src, width: Math.min(src.width, 1200), format: 'webp' }),
+        getImage({ src, width: Math.min(src.width, 128), format: 'webp' }),
+      ]);
+      return { src: full.src, thumb: thumb.src, w: Number(full.attributes.width), h: Number(full.attributes.height), alt: p.alt, cut: recortada(p.path) };
+    })),
+  };
+}));
+---
+{models.length > 0 && (
+  <dialog class="ficha" id="ficha" aria-labelledby="ficha-nombre">
+    <div class="ficha__shell">
+      <div class="ficha__bar">
+        <span class="ficha__grip" aria-hidden="true"></span>
+        <div class="ficha__step" hidden={models.length < 2}>
+          <button type="button" data-f="prev" aria-label="Modelo anterior"><Icon name="caret-left" /></button>
+          <button type="button" data-f="next" aria-label="Modelo siguiente"><Icon name="caret-right" /></button>
+        </div>
+        <button type="button" data-f="close" autofocus aria-label="Cerrar ficha"><Icon name="x" /></button>
+      </div>
+      <div class="ficha__body" data-f="body">
+        <div class="ficha__photos" data-f="photos">
+          <ul data-f="strip" aria-label="Fotos del modelo. Usá las flechas para cambiar."></ul>
+          <div data-f="thumbs" role="group" aria-label="Elegir foto"></div>
+          <p class="sr" data-f="photo" role="status"></p>
+          <p class="sr" data-f="say" role="status"></p>
+        </div>
+        <div class="ficha__info" data-f="info">
+          <h2 id="ficha-nombre" data-f="name">{models[0].name}</h2>
+          <p class="ficha__use" data-f="use"></p>
+          <p class="ficha__text" data-f="description"></p>
+          <dl class="ficha__main" data-f="main"></dl>
+          <dl class="ficha__rest" data-f="rest"></dl>
+        </div>
+      </div>
+      <div class="ficha__foot">
+        <a class="button" data-f="quote" href={data[0].quote} target="_blank" rel="noopener noreferrer"
+           data-conversion="whatsapp_click" data-conversion-placement={placement} data-context={context}><Icon name="whatsapp-logo" />Cotizar este modelo</a>
+      </div>
+    </div>
+    <script type="application/json" data-modelos set:html={jsonScript(data)} />
+  </dialog>
+)}
+
+<script>
+  import { iniciarFicha } from '../../scripts/sitio/ficha';
+  const dialog = document.querySelector<HTMLDialogElement>('dialog.ficha');
+  if (dialog) iniciarFicha(dialog);
+</script>

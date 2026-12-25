@@ -13,35 +13,33 @@ export default defineLanding({
   hero: {
     h1: ['Pórticos LED', 'de señalización vial'],
     accent: 'para rutas, autopistas y avenidas',
-    lead: 'Mensajería variable, a medida del pescante.',
+    lead: 'Carteles de mensaje variable, a la medida del pescante.',
     image: 'imagenes_productos/soluciones/LPR1264.webp',
   },
-  statement: 'Legible a la velocidad de paso.',
-  facts: [{ icon: 'squares-four', text: 'Tres formatos' }, { icon: 'sun', text: 'Lectura a pleno sol' }, { icon: 'wrench', text: 'Instalación sobre pescante' }],
   models: {
     title: 'Modelos',
-    groups: { modelos: 'Señalización vial' },
-    specs: [['pixelPitch', 'Pitch'], ['brilloPorM2', 'Brillo'], ['tamañoDelPanel', 'Panel']],
-    note: 'La medida final sale del pescante.',
+    specs: ['Panel'],
   },
   process: {
     steps: [
-      { title: 'Relevamiento', text: 'Ancho, velocidad de lectura y alimentación.' },
-      { title: 'Fabricación e instalación', text: 'Montaje y puesta en marcha.' },
-      { title: 'Repuestos y service', text: 'Módulos, fuentes y placas después de instalar.' },
+      { title: 'Relevamiento', text: 'Vemos el ancho y la velocidad de paso.' },
+      { title: 'Fabricación e instalación', text: 'Montamos el cartel sobre el pescante.' },
+      { title: 'Servicio técnico', text: 'Tenemos módulos, fuentes y placas de repuesto.' },
     ],
   },
+  // No hay fotos de pórticos instalados: se muestran otros trabajos al aire libre y cada epígrafe dice qué es.
   projects: {
-    title: 'Así se ven',
+    title: 'Otros proyectos',
+    lead: 'Tótems, pantallas y lunetas para la calle.',
     items: [
-      { image: 'imagenes_productos/soluciones/LPR9648.webp', caption: 'Control vehicular' },
-      { image: 'imagenes_productos/soluciones/LPR1248-2.webp', caption: 'Con pescante' },
-      { image: 'imagenes_productos/soluciones/LPR1264-2.webp', caption: 'Panel LED' },
+      { image: 'proyectos_imagenes/conjunto_4_2.webp', caption: 'Costanera de Posadas', alt: 'Tótem LED con publicidad junto a las letras de Posadas, con cielo celeste.' },
+      { image: 'proyectos_imagenes/proyecto_12.webp', caption: 'Estación de servicio', alt: 'Cuatro pantallas LED encendidas sobre los surtidores de una estación de servicio, de noche.' },
+      { image: 'proyectos_imagenes/conjunto_7_2.webp', caption: 'Luneta en un colectivo', alt: 'Luneta LED encendida con una publicidad en la parte trasera de un colectivo.' },
     ],
   },
   closing: {
-    title: 'Consultá por tu pórtico',
-    lead: 'Decinos dónde va y el ancho disponible.',
+    title: 'Cotizá tu pórtico',
+    example: 'Dónde va, ancho disponible y para cuándo.',
   },
   wa: {
     quote: 'Hola, quiero consultar por un pórtico LED.\n\nDónde va: \nAncho disponible: \nVelocidad de paso: ',

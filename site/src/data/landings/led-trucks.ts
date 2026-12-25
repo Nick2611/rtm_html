@@ -1,3 +1,4 @@
+import posterSpeed from '@repo/miniaturas_videos/speed_mini.jpg';
 import { defineLanding } from '../../lib/landing';
 
 export default defineLanding({
@@ -13,39 +14,40 @@ export default defineLanding({
   hero: {
     h1: ['LED Trucks'],
     accent: 'publicidad móvil sobre camión',
-    lead: 'Entregamos el camión funcionando.',
+    lead: 'Montamos la pantalla y el sonido. Te entregamos el camión funcionando.',
     image: 'proyectos_imagenes/proyecto_11.webp',
+    focus: '72% 50%',
   },
-  statement: 'Tu pantalla, en movimiento.',
-  facts: [{ icon: 'factory', text: 'Fabricación e instalación propias' }, { icon: 'speaker-high', text: 'Sonido integrado' }, { icon: 'sun', text: 'Alta resolución exterior' }],
   models: {
-    title: 'Camiones con pantalla',
+    title: 'Dónde va la pantalla',
     gallery: [
-      { image: 'proyectos_imagenes/proyecto_1.webp', caption: 'Recorrido urbano' },
-      { image: 'proyectos_imagenes/proyecto_10.webp', caption: 'Pantalla en caja' },
+      { image: 'proyectos_imagenes/proyecto_1.webp', caption: 'Un lateral', alt: 'Camión con una pantalla LED en el lateral, con gráfica de Buenos Aires 2018 y una mascota posando al lado.' },
+      { image: 'proyectos_imagenes/proyecto_11.webp', caption: 'Arriba de la caja', alt: 'Camión con una pantalla LED sobre la caja, con gente sentada en un espacio armado en la vereda.' },
+      { image: 'proyectos_imagenes/proyecto_10.webp', caption: 'Toda la caja', alt: 'Camión negro con la caja cubierta por pantallas LED, estacionado al sol.' },
     ],
   },
   process: {
     steps: [
-      { title: 'Relevamiento', text: 'Medidas, estructura y consumo de la unidad.' },
-      { title: 'Fabricación e instalación', text: 'Pantalla, alimentación y sonido, probados en calle.' },
-      { title: 'Repuestos y service', text: 'Módulos, fuentes y placas durante la operación.' },
+      { title: 'Relevamiento', text: 'Medimos la caja y vemos la estructura.' },
+      { title: 'Fabricación e instalación', text: 'Montamos la pantalla y el sonido, y los probamos.' },
+      { title: 'Servicio técnico', text: 'Tenemos módulos, fuentes y placas de repuesto.' },
     ],
   },
   projects: {
-    title: 'En la calle',
+    title: 'Proyectos',
     items: [
-      { image: 'proyectos_imagenes/proyecto_3.webp', caption: 'Show sobre camión' },
-      { image: 'proyectos_imagenes/proyecto_9.webp', caption: 'Escenario móvil' },
-      { image: 'proyectos_imagenes/conjunto_7_2.webp', caption: 'Pantalla en colectivo' },
+      { image: posterSpeed, caption: 'Camión de Speed Unlimited', alt: 'Camión negro de Speed Unlimited con varias pantallas LED encendidas en rojo y naranja.', video: '/obras/speed.mp4' },
+      { image: 'proyectos_imagenes/proyecto_9.webp', caption: 'Escenario móvil', alt: 'Escenario móvil con escaleras y una pantalla LED de Mercado Libre en la parte de arriba.' },
+      { image: 'proyectos_imagenes/proyecto_3.webp', caption: 'Show sobre un camión', alt: 'Camión escenario con pantallas LED de Speed Unlimited, de noche.' },
     ],
   },
   closing: {
-    title: 'Contanos tu campaña',
-    lead: 'Unidad propia, tipo de campaña y zona de recorrido.',
+    title: 'Cotizá tu LED Truck',
+    lead: 'No alquilamos camiones.',
+    example: 'Si ya tenés camión, medida de la caja y para qué lo vas a usar.',
   },
   wa: {
-    quote: 'Hola, quiero consultar por un LED Truck.\n\nTengo unidad propia: \nTipo de campaña: \nZona de recorrido: ',
-    advice: 'Hola, estoy viendo los LED Trucks y quiero asesoramiento para mi campaña.',
+    quote: 'Hola, quiero cotizar un LED Truck.\n\nTengo camión propio: \nMedida de la caja: \nPara qué lo voy a usar: ',
+    advice: 'Hola, estoy viendo los LED Trucks y quiero cotizar uno.',
   },
 });

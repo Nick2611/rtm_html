@@ -1,5 +1,7 @@
 import type { ImageMetadata } from 'astro';
 import products from '@repo/data/products.json';
+import { fichas, type FichaModelo } from './fichas';
+import { foto } from './fotos';
 
 /**
  * Una landing de producto = un archivo en src/data/landings/<slug>.ts con esta forma.
@@ -10,75 +12,44 @@ import products from '@repo/data/products.json';
 export interface Landing {
   slug: string;              // = nombre del .html en /productos y data-context del tracking
   category: string;          // slug de la categoría en data/products.json
-  product: string;           // nombre corto para aria-label ("Pantallas LED")
+  product: string;           // nombre corto ("Pantallas LED")
   trackingVersion: string;   // ?v= de conversion-tracking.js
   seo: { title: string; description: string; ogImage: string };
-  hero: { h1: string[]; accent?: string; lead: string; image: string; focus?: string }; // focus: object-position ("30% 50%")
-  statement: string;                        // frase corta del producto (máx. 6 palabras)
-  facts: { icon: string; text: string }[];  // 3 datos verificables (máx. 4 palabras), íconos Phosphor
+  hero: {
+    h1: string[]; accent?: string;
+    lead: string;            // bajada de la portada
+    image: string;           // foto real para cuando no hay escena (lib/fotos.ts)
+    focus?: string;          // object-position de esa foto ("30% 50%")
+  };
   models: {
     title: string;
-    groups?: Record<string, string>;        // slug de subcategoría → nombre visible
-    specs?: [key: string, label: string][]; // hasta 3 campos del modelo
-    note?: string;
-    gallery?: Media[];                      // sólo si la categoría no tiene modelos (LED Trucks)
+    lead?: string;                          // una frase bajo el título
+    groups?: Record<string, string>;        // slug de subcategoría → nombre visible; el orden es el de la página
+    specs?: string[];                       // datos de la tarjeta, por su nombre en lib/fichas.ts ("Paso de píxel")
+    gallery?: (Media & { image: string })[];  // sólo si la categoría no tiene modelos (LED Trucks)
   };
-  process: { lead?: string; steps: { title: string; text: string }[] };
-  projects: { title: string; items: Media[] };  // 3 a 5 fotos reales
-  closing: { title: string; lead: string };
+  process: { steps: { title: string; text: string }[] };
+  projects?: { title: string; lead?: string; items: Media[] };  // fotos reales de obra; sin fotos del producto, no va
+  closing: { title: string; lead?: string; example?: string };  // example: lo que hay que contar, en el campo del mensaje
   wa: { quote: string; advice: string };
 }
-export interface Media { image: string; caption: string }
+/** `image`: la ruta de la foto en el repo o, en un video, su póster importado. */
+export interface Media { image: string | ImageMetadata; caption: string; alt: string; video?: string }
 
 export const defineLanding = (l: Landing) => l;
 
-// Todas las fotos del repo, resueltas por ruta ("proyectos_imagenes/proyecto_2.webp").
-const images = import.meta.glob<{ default: ImageMetadata }>(
-  ['@repo/proyectos_imagenes/*.webp', '@repo/imagenes_productos/**/*.webp', '@repo/imagenes_productos_restantes/**/*.webp'],
-  { eager: true },
-);
-export function image(path: string): ImageMetadata {
-  const hit = Object.entries(images).find(([k]) => k.endsWith(`/${path}`));
-  if (!hit) throw new Error(`Imagen inexistente: ${path}`);
-  return hit[1].default;
-}
+/** Media de una landing con su foto cargada: los items de components/sitio/Rail.astro. */
+export const withImage = (items: Media[]) => items.map(m => ({ ...m, image: typeof m.image === 'string' ? foto(m.image) : m.image }));
 
-// Valores del catálogo en forma corta: "P1.25 / ... / P4" → "P1.25 a P4", "500 - 600 nits" → "500 a 600 nits",
-// "960 x 960 x 100 mm" → "960 × 960 mm".
-export function shortSpec(value: string): string {
-  const v = String(value).trim();
-  if (v.includes(' / ')) { const parts = v.split(' / '); return `${parts[0]} a ${parts.at(-1)}`; }
-  const dims = v.match(/^(\d+(?:[.,]\d+)?)\s*x\s*(\d+(?:[.,]\d+)?)(?:\s*x\s*\d+(?:[.,]\d+)?)?\s*(mm|cm|m)$/i);
-  if (dims) return `${dims[1]} × ${dims[2]} ${dims[3]}`;
-  // Sólo rangos numéricos ("500 - 600 nits"); "MSD-260 - 2000 horas" no es un rango.
-  return /^\d/.test(v) ? v.replace(/(\d)\s+-\s+(\d)/g, '$1 a $2') : v;
-}
+export interface ModelGroup { name: string; slug: string; models: FichaModelo[] }
 
-export interface ModelCard {
-  name: string; group: string; href: string; image: ImageMetadata; specs: [string, string][];
-}
-/** `slug` es el de la subcategoría: la plantilla lo usa como ancla #modelos-<slug> y el menú de
- *  productos enlaza ahí, para que "Indoor" caiga en el bloque Indoor de la landing. */
-export function modelGroups(l: Landing): { name: string; slug: string; models: ModelCard[] }[] {
+/** Los modelos de la landing por subcategoría. `slug` es el ancla #modelos-<slug> que usan los enlaces de Ads. */
+export function modelGroups(l: Landing): ModelGroup[] {
   const category = products.categories.find(c => c.slug === l.category);
   if (!category) throw new Error(`Categoría inexistente en products.json: ${l.category}`);
+  const models = fichas(l.category), order = Object.keys(l.models.groups ?? {});
   return (category.subcategories ?? [])
-    .filter(sub => sub.models?.length)
-    .map(sub => {
-      const name = l.models.groups?.[sub.slug] ?? sub.name;
-      return {
-        name,
-        slug: sub.slug,
-        models: sub.models.map((m: any) => ({
-          name: m.name,
-          group: name,
-          href: `/productos.html?cat=${category.slug}&sub=${sub.slug}&model=${m.slug}`,
-          image: image(m.image),
-          specs: (l.models.specs ?? [])
-            .map(([key, label]) => [label, key === 'pixelPitch' ? m.pixelPitch : m.specs?.[key]] as [string, string])
-            .filter(([, value]) => value)
-            .map(([label, value]) => [label, shortSpec(value)] as [string, string]),
-        })),
-      };
-    });
+    .map(sub => ({ name: l.models.groups?.[sub.slug] ?? sub.name, slug: sub.slug, models: models.filter(m => m.sub === sub.slug) }))
+    .filter(group => group.models.length)
+    .sort((a, b) => order.indexOf(a.slug) - order.indexOf(b.slug));
 }

@@ -363,7 +363,8 @@
     const context = {
       page: getPageName(),
       ...getBodyContext(),
-      ...getQueryContext(),
+      // El catálogo lo apaga cuando la visita deja el modelo o la categoría con los que llegó.
+      ...(globalScope?.document?.body?.dataset?.queryContext === 'off' ? {} : getQueryContext()),
       ...sanitizeDetail(detail),
       ...getUtmContext()
     };

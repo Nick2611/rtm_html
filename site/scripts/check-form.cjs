@@ -1,5 +1,5 @@
-// Prueba del formulario de contacto (js/contact-form.js) sobre el build de Astro, en la home y en
-// /productos/pantallas-led.html. Ejecutar después de `npx astro build`, con Playwright, Google
+// Prueba del formulario de contacto (js/contact-form.js) sobre el build de Astro, en la home y en las
+// landings de producto. Ejecutar después de `npx astro build`, con Playwright, Google
 // Chrome y WebKit disponibles:
 //   node site/scripts/check-form.cjs [carpeta del build, por defecto site/dist]
 // Variable opcional CHECK=F1,F3 para correr sólo esos casos.
@@ -27,9 +27,12 @@ const CORS = { 'access-control-allow-origin':'*', 'access-control-allow-headers'
 const VALID = { '#nombre':'Laura Gómez', '#telefono':'11 4555-1234', '#mensaje':'Necesito una pantalla para la vidriera del local.' };
 // La home pide para qué es y la inversión, y deja opcional el mensaje ("Contanos más").
 const PAGES = [
-  { path:'/', home:true, submit:'Pedir propuesta', required:['nombre', 'telefono', 'tipoProyecto', 'inversion'],
+  { path:'/', home:true, submit:'Pedir cotización', required:['nombre', 'telefono', 'tipoProyecto', 'inversion'],
     valid:{ ...VALID, '#tipo-proyecto':'Local o empresa', '#inversion':'USD 5.000 a 15.000' } },
-  { path:'/productos/pantallas-led.html', submit:'Pedir asesoramiento', required:['nombre', 'telefono', 'consulta'], valid:VALID }
+  { path:'/productos/pantallas-led.html', submit:'Pedir cotización', required:['nombre', 'telefono', 'consulta'], valid:VALID },
+  // Las demás landings usan el mismo bloque (components/landings/Contact.astro): se prueba lo que depende de la página.
+  ...['totems', 'pisos-led', 'iluminacion-profesional', 'led-trucks', 'porticos', 'tour-series', 'soluciones'].map(slug => (
+    { path:`/productos/${slug}.html`, submit:'Pedir cotización', required:['nombre', 'telefono', 'consulta'], valid:VALID, checks:['F1', 'F10', 'F17', 'F18', 'F21', 'F22'] }))
 ];
 const VIEWPORTS = [
   { name:'393x852', viewport:{ width:393, height:852 }, touch:true },
@@ -110,7 +113,9 @@ async function whatsappFallback(page, label) {
   }));
   const url = new URL(attributes.href);
   assert.equal(url.origin + url.pathname, 'https://wa.me/5491151531530', label + ': número de WhatsApp');
-  assert.match(url.searchParams.get('text') || '', /pantalla LED/, label + ': WhatsApp sin el mensaje de la página');
+  const message = new URL(await page.locator('#cotizar .wa-contact').getAttribute('href')).searchParams.get('text');
+  assert.ok(message, label + ': la página no tiene mensaje de WhatsApp');
+  assert.equal(url.searchParams.get('text'), message, label + ': WhatsApp sin el mensaje de la página');
   assert.deepEqual([attributes.conversion, attributes.placement, attributes.target], ['whatsapp_click', 'form_error', '_blank'],
     label + ': medición del enlace a WhatsApp');
   return link;
@@ -254,14 +259,11 @@ const CHECKS = {
 
   async F15(open) {
     const { page } = await open();
-    const description = () => page.locator('#telefono').evaluate(el => (el.getAttribute('aria-describedby') || '')
-      .split(/\s+/).filter(Boolean).map(id => document.getElementById(id)?.textContent.trim() || '').join(' | '));
-    assert.match(await description(), /únicamente para responder/, 'F15: la ayuda del teléfono no está vinculada');
     await fill(page, { '#telefono':'123' });
     await submit(page);
-    const described = await description();
-    assert.match(described, /únicamente para responder/, 'F15: con error se pierde la ayuda: "' + described + '"');
-    assert.match(described, /números/, 'F15: con error falta el mensaje: "' + described + '"');
+    const described = await page.locator('#telefono').evaluate(el => (el.getAttribute('aria-describedby') || '')
+      .split(/\s+/).filter(Boolean).map(id => document.getElementById(id)?.textContent.trim() || '').join(' | '));
+    assert.match(described, /números/, 'F15: el error no está vinculado al teléfono: "' + described + '"');
   },
 
   async F16(open) {
@@ -321,6 +323,47 @@ const CHECKS = {
     const email = buildEmail(value);
     assert.match(email.text, /Inversión estimada: Más de USD 50\.000\nPara cuándo: Este mes/, 'F19: el correo no muestra la inversión');
     assert.match(email.html, />Más de USD 50\.000</, 'F19: el correo HTML no muestra la inversión');
+  },
+
+  // contact-form.js llega tarde o no llega: los datos no van a la URL y la consulta no se pierde.
+  async F21(open) {
+    const { page, state } = await open();
+    const script = '**/js/contact-form.js*';
+    let arrives;
+    const late = new Promise(done => { arrives = done; });
+    await page.route(script, async route => { await late; await route.continue(); });
+    await page.goto(page.url(), { waitUntil:'commit' });
+    await page.waitForSelector('#submit-btn');
+    await fill(page);
+    await page.locator('#submit-btn').click();
+    assert.match(await status(page), /cargando el formulario/, 'F21: no avisa que el formulario todavía carga');
+    assert.equal(state.posts.length, 0);
+    arrives();
+    await page.waitForFunction(() => /enviada/.test(document.querySelector('[data-form-status]').textContent), null, { timeout:8000 });
+    await accepted(page, state, 'F21 script lento');
+    await page.unroute(script);
+    await page.route(script, route => route.abort());
+    await page.goto(page.url());
+    await fill(page);
+    await page.locator('#submit-btn').click();
+    await whatsappFallback(page, 'F21 sin script');
+    assert.equal(new URL(page.url()).search, '', 'F21: los datos quedaron en la URL');
+    assert.equal(state.posts.length, 1);
+  },
+
+  // El correo dice de qué página salió la consulta, y WhatsApp sigue a mano una sola vez con su marca.
+  async F22(open) {
+    const { page, state } = await open();
+    await fill(page);
+    await submit(page);
+    await accepted(page, state, 'F22');
+    assert.equal(state.posts[0].context.page, page.config.path, 'F22: página de origen');
+    assert.ok(buildEmail(validateSubmission(state.posts[0]).value).text.includes(page.config.path), 'F22: el correo no dice la página');
+    if (page.config.home) return;
+    const link = page.locator('#cotizar [data-conversion="whatsapp_click"][data-conversion-placement="landing_final"]');
+    assert.equal(await link.count(), 1, 'F22: WhatsApp junto al formulario');
+    assert.equal(await link.getAttribute('data-context'), page.config.path.slice(11, -5));
+    assert.match(await link.getAttribute('href'), /^https:\/\/wa\.me\//);
   },
 
   // Ni Clarity ni gtag reciben lo que se eligió en los selectores, ni el nombre o el teléfono.
@@ -442,7 +485,7 @@ async function run(engine, origin) {
     for (const config of PAGES) {
       for (const size of VIEWPORTS) {
         for (const [id, check] of Object.entries(CHECKS)) {
-          if (only && !only.includes(id)) continue;
+          if ((only && !only.includes(id)) || (config.checks && !config.checks.includes(id))) continue;
           await record([engine.name(), config.path, size.name, id].join(' '), errors => check(opener(config, size, errors)));
         }
       }

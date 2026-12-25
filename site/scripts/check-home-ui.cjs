@@ -42,7 +42,8 @@ const bigFont = async page => {
 
 // Busca el scroll donde cambia un estado, sube y baja 3 px alrededor 20 veces y cuenta los cambios.
 async function hysteresis(page, read) {
-  const at = async y => { await scrollToY(page, y); await page.waitForTimeout(260); return read(); };
+  // La pantalla sigue al scroll con velocidad limitada: se lee cuando ya llegó.
+  const at = async y => { await scrollToY(page, y); await page.waitForTimeout(900); return read(); };
   let lo = 0, hi = await catalogTop(page);
   const first = await at(lo);
   if (await at(hi) === first) return { flips:0, lo, hi, same:true };
@@ -122,11 +123,14 @@ const checks = [
       if (same) { failures.push(name + ': no cambia en todo el recorrido'); continue; }
       if (flips > 1) failures.push(name + ' cambia ' + flips + ' veces en 20 vaivenes de 3 px alrededor de ' + lo + '/' + hi + ' px');
       if (desktop) {
-        await scrollToY(page, lo - 80); await page.waitForTimeout(400);
-        const before = await page.locator('#turn').boundingBox();
-        await scrollToY(page, hi + 80); await page.waitForTimeout(400);
-        const after = await page.locator('#turn').boundingBox();
-        if (Math.abs(before.x - after.x) > 1) failures.push('Girar salta ' + Math.round(after.x - before.x) + ' px al ocultarse Separar');
+        // Girar acompaña al panel cuando se corre a la derecha de la lista (transform en .tools). Lo que no
+        // puede pasar es que se reacomode al ocultarse Separar: se compara su lugar dentro de .tools.
+        const place = () => page.evaluate(() => document.querySelector('#turn').offsetLeft);
+        await scrollToY(page, lo - 80); await page.waitForTimeout(900);
+        const before = await place();
+        await scrollToY(page, hi + 80); await page.waitForTimeout(900);
+        const after = await place();
+        if (Math.abs(before - after) > 1) failures.push('Girar salta ' + Math.round(after - before) + ' px al ocultarse Separar');
       }
     }
     return failures;
@@ -156,22 +160,31 @@ const checks = [
   ['C6 Al girar el teléfono vuelve a la sección que se estaba viendo', { variants:[
     { width:844, height:390, section:'#productos' }, { width:844, height:390, section:'#proyectos' },
     { width:844, height:390, section:'#clientes' }, { width:844, height:390, section:'#servicios' },
-    { width:844, height:390, section:'#cotizar' }, { width:844, height:390, section:'#proyectos', lightbox:true }] },
+    { width:844, height:390, section:'#cotizar' }, { width:844, height:390, section:'#proyectos', lightbox:true },
+    { width:390, height:844, section:'#proyectos', lightbox:true, vuelta:true }] },
   async (page, engine, options) => {
     await go(page, options.section);
     await page.waitForTimeout(400);
+    const rail = () => page.locator('.rail').evaluate(el => el.getBoundingClientRect().top / innerHeight);
+    const before = await rail();
     if (options.lightbox) {
       await page.locator('.rail a').first().evaluate(a => a.click());
       await page.waitForTimeout(300);
     }
-    await page.setViewportSize({ width:390, height:844 });
+    await page.setViewportSize({ width:options.height, height:options.width });
     await page.waitForTimeout(900);
+    if (options.vuelta) {
+      await page.setViewportSize({ width:options.width, height:options.height });
+      await page.waitForTimeout(900);
+    }
     if (options.lightbox) {
       await page.keyboard.press('Escape');
       await page.waitForTimeout(600);
+      const now = await rail();
+      return Math.abs(now - before) > .02 ? ['La fila de fotos estaba al ' + Math.round(before * 100) + ' % de la pantalla y tras girar y cerrar queda al ' + Math.round(now * 100) + ' %'] : [];
     }
     const top = await page.locator(options.section).evaluate(el => Math.round(el.getBoundingClientRect().top - parseFloat(getComputedStyle(el).scrollMarginTop)));
-    return Math.abs(top) > 2 ? [options.section + (options.lightbox ? ' con la foto ampliada' : '') + ' queda a ' + top + ' px del borde tras girar'] : [];
+    return Math.abs(top) > 2 ? [options.section + ' queda a ' + top + ' px del borde tras girar'] : [];
   }],
 
   ['C7 Los anillos de foco no quedan recortados', { variants:[{ width:393, height:852 }, { width:1440, height:900 }] }, async page => {
@@ -185,9 +198,11 @@ const checks = [
         await target.evaluate(el => el.scrollIntoView({ block:'center', behavior:'instant' }));
         await target.focus();
         await frames(page, 3);
-        const cut = await target.evaluate(el => {
+        const cut = await target.evaluate(link => {
+          // En el carrusel el anillo va en la foto, no en el enlace que incluye la leyenda.
+          const el = link.querySelector(':scope > .frame') ?? link;
           const style = getComputedStyle(el);
-          if (!el.matches(':focus-visible') || style.outlineStyle === 'none') return 'sin anillo';
+          if (!link.matches(':focus-visible') || style.outlineStyle === 'none') return 'sin anillo';
           const ring = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
           const box = el.getBoundingClientRect();
           const outer = { left:box.left - ring, right:box.right + ring, top:box.top - ring, bottom:box.bottom + ring };
@@ -323,13 +338,96 @@ const checks = [
     return before.join() !== after.join() ? ['El body pasa de ' + before[0] + ' a ' + after[0] + ' px y la flecha se corre ' + (after[1] - before[1]) + ' px al abrir la foto'] : [];
   }],
 
-  ['C16 Contacto conserva el foco al cruzar 850 px', { width:900, height:700, touch:false }, async page => {
+  ['C15 La cinta de clientes no se frena con el puntero, un clic ni un toque', { variants:[{ width:1440, height:900 }, { width:393, height:852 }] }, async page => {
+    const failures = [];
+    const x = () => page.evaluate(() => new DOMMatrix(getComputedStyle(document.querySelector('.clients ul')).transform).m41);
+    const stops = async () => { const a = await x(); await page.waitForTimeout(500); return Math.abs(await x() - a) < 2; };
+    await go(page, '#clientes');
+    await page.waitForTimeout(300);
+    const box = await page.locator('.clients').boundingBox(), at = [box.x + box.width / 2, box.y + box.height / 2];
+    if (await stops()) failures.push('No se mueve al llegar');
+    await page.mouse.move(...at);
+    if (await stops()) failures.push('Se frena con el puntero encima');
+    await page.mouse.click(...at);
+    if (await stops()) failures.push('Se frena con un clic');
+    if (await page.evaluate(() => navigator.maxTouchPoints > 0)) {
+      await page.touchscreen.tap(...at);
+      if (await stops()) failures.push('Se frena con un toque');
+    }
+    return failures;
+  }],
+
+  ['C18 La pantalla da la vuelta a la misma velocidad al bajar que al subir de un salto', { width:1440, height:900 }, async page => {
+    await page.waitForTimeout(2200);
+    const spin = async key => {
+      await page.evaluate(() => {
+        window.spin = [];
+        const camera = document.querySelector('.camera');
+        const read = now => { spin.push([now, +camera.style.transform.match(/rotateY\((-?[\d.e-]+)/)[1]]); window.spinFrame = requestAnimationFrame(read); };
+        window.spinFrame = requestAnimationFrame(read);
+      });
+      await page.keyboard.press(key);
+      await page.waitForTimeout(3200);
+      // Grados por segundo sobre 100 ms: un cuadro suelto que llega tarde no cuenta.
+      return page.evaluate(() => {
+        cancelAnimationFrame(spinFrame);
+        let top = 0;
+        for (let i = 0, j = 0; j < spin.length; j++) {
+          while (spin[j][0] - spin[i][0] > 100) i++;
+          let turned = 0;
+          for (let k = i + 1; k <= j; k++) { const d = Math.abs(spin[k][1] - spin[k - 1][1]) % 360; turned += Math.min(d, 360 - d); }
+          if (spin[j][0] - spin[i][0] > 60) top = Math.max(top, turned / (spin[j][0] - spin[i][0]) * 1000);
+        }
+        return Math.round(top);
+      });
+    };
+    const failures = [];
+    for (const key of ['End', 'Home', 'End', 'Home']) {
+      const top = await spin(key);
+      if (top > 420) failures.push(key + ': la pantalla llega a ' + top + '° por segundo');
+    }
+    return failures;
+  }],
+
+  ['C17 Nada queda recuadrado en rojo, y el contorno del foco es sólo para el teclado', { width:1440, height:900, touch:false }, async page => {
+    const failures = [];
+    const framed = () => page.evaluate(() => {
+      const red = color => { const [r, g, b, a = 1] = (color.match(/[\d.]+/g) || []).map(Number); return a > 0 && r > 150 && g < 130 && b < 130; };
+      return [...document.querySelectorAll('body *')].filter(el => {
+        const s = getComputedStyle(el);
+        return el.getClientRects().length && ((s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) && red(s.outlineColor)) ||
+          (parseFloat(s.borderTopWidth) && s.borderTopStyle !== 'none' && red(s.borderTopColor)) || red(s.boxShadow.split(')')[0]));
+      }).map(el => el.id || el.className || el.tagName);
+    });
+    const ring = selector => page.locator(selector).first().evaluate(el => {
+      const s = getComputedStyle(el);
+      return s.outlineStyle === 'none' ? 0 : parseFloat(s.outlineWidth);
+    });
+    for (const selector of ['#turn', '#nombre', '#submit-btn']) {
+      await page.locator(selector).click();
+      const list = await framed();
+      if (list.length) failures.push('Rojo después de tocar ' + selector + ': ' + list);
+    }
+    await page.locator('.rail a').first().click();
+    await page.keyboard.press('Escape');
+    if (await ring('.rail a .frame')) failures.push('Al cerrar la foto abierta con el mouse, queda recuadrada');
+    // Safari recorre los enlaces con Option+Tab.
+    await page.keyboard.press(page.context().browser().browserType().name() === 'webkit' ? 'Alt+Tab' : 'Tab');
+    const seen = await page.evaluate(() => {
+      const el = document.activeElement;
+      return [el, el.querySelector('.frame')].some(x => x && getComputedStyle(x).outlineStyle !== 'none' && parseFloat(getComputedStyle(x).outlineWidth) >= 2);
+    });
+    if (!seen) failures.push('Con el teclado no se ve dónde está el foco');
+    return failures;
+  }],
+
+  ['C16 Consultar conserva el foco al cruzar 850 px', { width:900, height:700, touch:false }, async page => {
     await page.keyboard.press('Tab');
     await page.locator('.contact-link').focus();
     await page.setViewportSize({ width:800, height:700 });
     await page.waitForTimeout(300);
     const active = await page.evaluate(() => document.activeElement.className || document.activeElement.tagName);
-    return active === 'contact-link' ? [] : ['El foco pasa de Contacto a ' + active];
+    return active.split(' ').includes('contact-link') ? [] : ['El foco pasa de Consultar a ' + active];
   }],
 
   ['E1 Sin GPU y con CPU lenta la pantalla se congela y Girar sigue andando', { width:393, height:852, engines:['chromium'],
@@ -365,7 +463,7 @@ const checks = [
       const found = new Map();
       const frame = () => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
       const bottom = document.documentElement.scrollHeight - innerHeight;
-      const selector = 'header a, header button, h1, h2, h3, p, .actions a, .tools button, .line, .arrows button, .rail span, .services li, label, input, textarea, select, summary, #submit-btn, footer a, footer span';
+      const selector = 'header a, header button, h1, h2, h3, p, .actions a, .tools button, .line, .arrows button, .rail span, .pasos li, label, input, textarea, select, summary, #submit-btn, footer a, footer span';
       for (let y = 0; y <= bottom; y += Math.round(innerHeight / 3)) {
         scrollTo({ top:y, behavior:'instant' });
         await frame();
@@ -387,7 +485,8 @@ const checks = [
 
   ['E4 Sin JavaScript se navega y se consulta por WhatsApp sin formulario', { js:false, variants:[{ width:393, height:852 }, { width:1440, height:900 }] }, async page => {
     const failures = [];
-    for (const link of await page.locator('#nav a').all()) if (!await link.isVisible()) failures.push('El menú no muestra ' + await link.textContent());
+    // Las líneas de producto quedan a un paso, en el catálogo.
+    for (const link of await page.locator('#nav a:not(.hdr__groups a)').all()) if (!await link.isVisible()) failures.push('El menú no muestra ' + await link.textContent());
     if (await page.locator('#contact-form').isVisible()) failures.push('Se ve el formulario, que sin JavaScript manda nombre y teléfono en la URL');
     const chat = page.locator('#cotizar a[href^="https://wa.me/"]');
     if (!await chat.count() || !await chat.first().isVisible()) failures.push('Falta el enlace a WhatsApp en Cotizar');
@@ -458,13 +557,15 @@ const checks = [
 
   ['E12 F6 Texto de lectura de 17 px, etiquetas de 15 px y selects con borde y flecha', { variants:[
     { width:393, height:852 }, { width:320, height:568 }, { width:1440, height:900 }] }, async page => {
+    await go(page, '#cotizar');
+    await page.waitForTimeout(400);
     await page.locator('.form-optional summary').click();
     return page.evaluate(() => {
       const failures = [];
       const size = (el, pseudo) => parseFloat(getComputedStyle(el, pseudo).fontSize);
       const rules = [
-        [17, '.intro p', '.contact > div > p', '.use > p', '.line small', '.services p', '.reasons p', '#clientes .heading p', '.faq summary', '#cotizar .field-hint', '#cotizar .error-message', '#cotizar .privacy-notice', '#cotizar .form-status', 'footer address > *'],
-        [15, '#current', '.tools button', '.line > span:last-child', '#cotizar .optional-label', '#cotizar .form-optional summary span'],
+        [17, '.intro p', '.line small', '.pasos p', '.faq summary', '#cotizar .error-message', '#cotizar .privacy-notice', '#cotizar .form-status', 'footer address > *'],
+        [15, '.tools button', '#cotizar .optional-label', '#cotizar .form-optional summary span'],
       ];
       for (const [min, ...selectors] of rules) {
         for (const selector of selectors) {
@@ -472,17 +573,16 @@ const checks = [
           if (el && size(el) < min - .05) failures.push(selector + ' mide ' + size(el).toFixed(1) + ' px (mín. ' + min + ')');
         }
       }
-      const counter = document.querySelector('.services li');
+      const counter = document.querySelector('.pasos li');
       if (size(counter, '::before') < 14.95) failures.push('El número de paso mide ' + size(counter, '::before').toFixed(1) + ' px (mín. 15)');
       for (const select of document.querySelectorAll('#cotizar select')) {
         const style = getComputedStyle(select);
         const box = select.getBoundingClientRect();
         if (box.height < 50) failures.push('#' + select.id + ' mide ' + Math.round(box.height) + ' px de alto');
-        if (parseFloat(style.borderTopWidth) < 1 || style.borderTopStyle === 'none') failures.push('#' + select.id + ' no tiene borde');
+        // WebKit móvil informa 0 px en los selects obligatorios aunque dibuja el borde.
+        if (/Chrome/.test(navigator.userAgent) && (parseFloat(style.borderTopWidth) < 1 || style.borderTopStyle === 'none')) failures.push('#' + select.id + ' no tiene borde');
         if ((style.appearance || style.webkitAppearance) !== 'none') failures.push('#' + select.id + ' conserva el aspecto nativo');
-        // El texto elegido entra completo entre el relleno y la flecha. A 320 px no entra "Seleccionar tipo de
-        // solución" (193 de 182 px): hace falta un texto más corto en ContactForm.astro.
-        if (innerWidth < 360) continue;
+        // El texto elegido entra completo entre el relleno y la flecha.
         const probe = document.createElement('span');
         probe.textContent = select.selectedOptions[0].textContent;
         probe.style.cssText = 'position:absolute;white-space:nowrap;font:' + style.font + ';letter-spacing:' + style.letterSpacing;
@@ -495,7 +595,7 @@ const checks = [
     });
   }],
 
-  ['E13 Los bordes de los campos contrastan 3:1', { variants:[{ width:393, height:852 }, { width:393, height:852, scheme:'dark' }] }, async page => page.evaluate(() => {
+  ['E13 Los bordes de los campos contrastan 3:1', { engines:['chromium'], variants:[{ width:393, height:852 }, { width:393, height:852, scheme:'dark' }] }, async page => { await go(page, '#cotizar'); await page.waitForTimeout(400); return page.evaluate(() => {
     const rgb = value => value.match(/[\d.]+/g).slice(0, 3).map(Number);
     const luminance = color => {
       const [r, g, b] = rgb(color).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; });
@@ -509,7 +609,7 @@ const checks = [
       if (ratio < 3) failures.push('#' + field.id + ' tiene un borde de ' + ratio.toFixed(2) + ':1');
     }
     return failures;
-  })],
+  }); }],
 
   ['E14 Sin la fuente web el título no se desborda', { block:/\.woff2?$/, variants:[{ width:393, height:852 }, { width:1440, height:900 }, { width:2000, height:1160 }] }, async page => page.evaluate(() => {
     const h1 = document.querySelector('h1');

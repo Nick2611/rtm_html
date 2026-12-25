@@ -1,0 +1,26 @@
+---
+/**
+ * El cierre de todas las landings: el formulario, con WhatsApp como alternativa.
+ * CONTRATO: la sección es #cotizar (sitelinks de Ads y "Completar formulario") y "Consultar por WhatsApp" es
+ * whatsapp_click|landing_final. El formulario es ContactForm.astro con /js/contact-form.js, sincronizado con
+ * backend/lambda/send-email; el correo dice de qué página salió. Su aspecto está en continuo.css y landing.css.
+ * Sin JavaScript el formulario mandaría nombre y teléfono en la URL (GET): se oculta y queda WhatsApp.
+ */
+import ContactForm from '../ContactForm.astro';
+import Icon from '../Icon.astro';
+import { wa } from '../../data/site';
+import type { Landing } from '../../lib/landing';
+
+interface Props { context: string; closing: Landing['closing']; quote: string }
+const { context, closing, quote } = Astro.props;
+---
+<section id="cotizar" class="wrap contact" aria-labelledby="cta-title">
+  <div>
+    <h2 id="cta-title">{closing.title}</h2>
+    {closing.lead && <p>{closing.lead}</p>}
+    <a class="text-link wa-contact" href={wa(quote)} target="_blank" rel="noopener noreferrer"
+       data-conversion="whatsapp_click" data-conversion-placement="landing_final" data-context={context}><Icon name="whatsapp-logo" />Consultar por WhatsApp</a>
+  </div>
+  <noscript><style is:inline>#cotizar form {display:none !important}</style></noscript>
+  <ContactForm example={closing.example} />
+</section>

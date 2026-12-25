@@ -1,14 +1,17 @@
 /**
  * Pantalla modular en 3D del prototipo Continuo. Seis gabinetes muestran una señal continua; con el
- * scroll cinco se apartan y el sexto viaja hasta Productos, donde se mece de frente. Tocar o arrastrar
- * gira el panel; al subir se reconstruye la pantalla. Todo el movimiento sale de pose(progress).
+ * scroll cinco se apartan y el sexto viaja hasta Productos. En escritorio da una vuelta completa mientras se
+ * recorre la lista, en un sentido al bajar y en el otro al subir. Tocar o arrastrar gira el panel; al subir más se reconstruye
+ * la pantalla. Todo el movimiento sale de pose(progress).
  */
 type Tile = { el: HTMLElement; x: number; y: number; face: CanvasRenderingContext2D };
 type Rotation = { angle: number; target: number; dragging: boolean; turn: () => void };
+type Follower = { value: number; speed: number };
 type Drag = { start: number; id: number; angle: number; width: number; timer?: number; held?: boolean };
 type Layout = {
   mobile: boolean; width: number; height: number; lead: number; travel: number;
   x: number; y: number; zoom: number; perspective: number; emphasis: number; depth: number;
+  turnFrom: number; turnLength: number; tile: number;
 };
 
 export function iniciarPantalla(): void {
@@ -23,10 +26,27 @@ export function iniciarPantalla(): void {
   const join = $<HTMLButtonElement>('#join');
   const sample = $('.sample');
   const chapter = $('.catalog');
+  const lines = $('.lines');
   const wallLabel = stage.getAttribute('aria-label')!;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const clamp = (t: number) => Math.max(0, Math.min(1, t));
   const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+  // Sigue a un objetivo con masa: arranca y frena suave y nunca pasa de `top` unidades por segundo. Un golpe
+  // de rueda o un flick mueven el objetivo de una vez; el panel recorre igual todo el camino.
+  function follow(state: Follower, target: number, time: number, top: number, dt: number) {
+    if (dt <= 0) return;
+    const pull = 2 / time * dt;
+    const decay = 1 / (1 + pull + .48 * pull * pull + .235 * pull ** 3);
+    const reach = top * time;
+    const gap = Math.max(-reach, Math.min(reach, state.value - target));
+    const push = (state.speed + 2 / time * gap) * dt;
+    const next = state.value - gap + (gap + push) * decay;
+    state.speed = (state.speed - 2 / time * push) * decay;
+    const passed = (target - state.value > 0) === (next > target);
+    const settled = Math.abs(next - target) < .0004 && Math.abs(state.speed) < .004;
+    state.value = passed || settled ? target : next;
+    if (passed || settled) state.speed = 0;
+  }
   function ease(from: number, to: number, value: number) {
     const t = clamp((value - from) / (to - from));
     return t * t * (3 - 2 * t);
@@ -191,18 +211,14 @@ export function iniciarPantalla(): void {
   const intro = $('.intro');
   let layout: Layout, time = saveData ? 2 : 0, lastFrame = 0, frame = 0;
   let inView = true, sampleVisible = false, arrived = false, ready = false, solo = false, toolsHidden = false;
-  let progress = 0, gap = 0, mouseX = 0, mouseY = 0, pan = 0, tilt = 0, slow = 0;
+  let progress = 0, gap = 0, mouseX = 0, mouseY = 0, pan = 0, tilt = 0, slow = 0, turned = 0, placed = false;
+  const travelled: Follower = { value:0, speed:0 }, spun: Follower = { value:0, speed:0 };
   // Al girar el teléfono, la sección que estaba arriba vuelve arriba. Los motores mueven el scroll al girar
   // (Chrome lo ancla, WebKit a veces lo lleva a otra sección), así que vale el último scroll registrado con
-  // el diseño anterior, o el actual si ese no llegó a registrarse. La portada no se realinea.
+  // el diseño anterior, o el actual si ese no llegó a registrarse. La portada no se realinea,
+  // y con la foto ampliada abierta de volver al lugar se ocupa sitio/rail.ts.
   const sections = [...document.querySelectorAll<HTMLElement>('main section:not(.intro)')];
-  let tops: number[] = [], lastY = scrollY, realign: HTMLElement | undefined;
-  // Con la foto ampliada abierta espera a que se cierre.
-  function realignNow() {
-    if (!realign || document.querySelector('dialog[open]')) return;
-    realign.scrollIntoView({ behavior:'instant' });
-    realign = undefined;
-  }
+  let tops: number[] = [], lastY = scrollY;
 
   // Se leen las posiciones sólo cuando cambia el diseño. El scroll no recalcula geometría.
   function measure() {
@@ -211,24 +227,34 @@ export function iniciarPantalla(): void {
     tops = sections.map(section => section.getBoundingClientRect().top + scrollY);
     const start = stage.getBoundingClientRect();
     const end = sample.getBoundingClientRect();
-    const catalog = chapter.getBoundingClientRect().top + scrollY;
+    const box = chapter.getBoundingClientRect();
+    const catalog = box.top + scrollY;
     const mobile = end.width > 0;
-    const zoom = mobile ? detail.el.offsetWidth / hero.el.offsetWidth : 1.92;
+    // En escritorio el panel se centra en el espacio que deja la lista a su derecha y ocupa el 62 % de
+    // ese ancho: la lista manda y el panel la acompaña.
+    const free = box.right - lines.getBoundingClientRect().right;
+    const zoom = mobile ? detail.el.offsetWidth / hero.el.offsetWidth : Math.min(1.92, free * .62 / hero.el.offsetWidth);
+    const travel = Math.max(1, mobile ? Math.min(catalog * .82, catalog - end.height * .46) : catalog);
     layout = {
       mobile, width:innerWidth, height:innerHeight,
       lead:mobile ? Math.max(0, tools.getBoundingClientRect().bottom + scrollY - dock.getBoundingClientRect().top + 12) : 0,
-      travel:Math.max(1, mobile ? Math.min(catalog * .82, catalog - end.height * .46) : catalog),
-      x:mobile ? end.left + end.width / 2 - start.left - start.width / 2 : 0,
+      travel,
+      x:mobile ? end.left + end.width / 2 - start.left - start.width / 2 : Math.max(0, box.right - free / 2 - start.left - start.width / 2),
       y:mobile ? end.top + end.height / 2 - start.top - start.height / 2 : 0,
       zoom, perspective:mobile ? parseFloat(getComputedStyle(sample).perspective) / zoom : start.width,
       emphasis:innerWidth < 310 ? .14 : .5,
-      depth:start.width * 1.74
+      depth:start.width * 1.74,
+      // El giro con el scroll empieza al llegar el panel y dura lo que queda fija la pantalla (en escritorio)
+      // o lo que tarda el panel en salir de la vista (en el teléfono).
+      turnFrom:travel,
+      turnLength:Math.max(innerHeight * .6, mobile ? 0 : box.bottom + scrollY - innerHeight - travel),
+      tile:hero.el.offsetHeight
     };
     if (previous && innerWidth !== previous.width &&
-        (innerWidth > innerHeight) !== (previous.width > previous.height) && matchMedia('(pointer:coarse)').matches) {
+        (innerWidth > innerHeight) !== (previous.width > previous.height) && matchMedia('(pointer:coarse)').matches &&
+        !document.querySelector('dialog[open]')) {
       const near = (y: number) => sections.find((_, i) => Math.abs(y - before[i]) < 64);
-      realign = near(lastY) ?? near(scrollY);
-      realignNow();
+      (near(lastY) ?? near(scrollY))?.scrollIntoView({ behavior:'instant' });
     }
     wake();
   }
@@ -244,24 +270,36 @@ export function iniciarPantalla(): void {
     const opening = (1 - ease(0, 1.65, time)) * drift;
     const space = Math.max(gap, opening);
     const reveal = Math.sin(Math.PI * ease(.36, .79, p));
-    // El módulo conserva la misma orientación al pasar de la pantalla a la lista de productos.
+    // El módulo conserva la misma orientación al pasar de la pantalla a la lista de productos. En escritorio
+    // da una vuelta completa con el scroll, con arranque y final suaves; el dorso aparece a mitad de vuelta.
+    // En el teléfono el panel sale de la vista enseguida: gira 26° y la vuelta queda para el toque.
     const sway = motion.matches ? 0 : Math.sin(time * .92);
-    const detailYaw = -5 + 22 * sway;
-    const detailPitch = -5 + (motion.matches ? 0 : 3 * Math.cos(time * .78));
-    const detailRoll = -2 + 2 * sway;
-    const yaw = mix(-22 - 13 * opening + (idle * 23 + pan * 11) * drift + 57 * orbit, detailYaw, focus) - 32 * reveal;
+    // La vuelta se suma aparte del viaje: si se mezclan, al subir rápido se deshace en lo que dura el viaje.
+    const spin = mobile ? 0 : Math.sign(turned) * 360 * ease(0, 1, Math.abs(turned));
+    const detailYaw = -12 + (mobile ? 26 * turned : 0) + 5 * sway;
+    const detailPitch = -5 + 3 * (mobile ? turned : Math.sin(Math.PI * Math.abs(turned))) + (motion.matches ? 0 : 2 * Math.cos(time * .78));
+    const detailRoll = -2 + 1.5 * sway;
+    const yaw = mix(-22 - 13 * opening + (idle * 23 + pan * 11) * drift + (mobile ? 57 : 34) * orbit, detailYaw, focus) - (mobile ? 32 : 14) * reveal + spin;
     const pitch = mix(-8 + 12 * opening + (Math.sin(time * 1.16) * 7 - tilt * 7) * drift + 20 * orbit, detailPitch, focus);
     const roll = mix(-5 - 3 * opening + Math.sin(time * .9) * 3 * drift + 10 * orbit, detailRoll, focus);
-    const scale = mix(1 - .105 * space - .2 * orbit, zoom, focus) + reveal * layout.emphasis;
-    const dx = x * ease(.36, .73, p);
+    const scale = mix(1 - .105 * space - .2 * orbit, zoom, focus) + reveal * (mobile ? layout.emphasis : .16);
+    // En escritorio el corrimiento empieza antes: los módulos que se apartan hacia la izquierda no llegan a
+    // la lista; lo que alcance a cruzarse pasa por detrás de ella.
+    const dx = x * (mobile ? ease(.36, .73, p) : ease(.12, .6, p));
     const dy = y * flight;
     const perspective = mix(layout.depth, layout.perspective, focus);
     const bob = drift * Math.sin(time * 1.39) * 1.8;
     carrier.style.transform = 'translate3d(' + dx + 'px,' + dy + 'px,0) translateY(' + bob + 'cqw) scale(' + scale + ')';
     carrier.style.perspective = perspective + 'px';
+    // En escritorio Girar y la sombra acompañan al panel cuando se corre a la derecha de la lista. Girar
+    // sube lo que el panel achica respecto del tamaño anterior (1,92), así no queda lejos de él.
+    const shrink = mobile ? 1 : mix(1, zoom / 1.92, focus);
+    const rise = mobile ? 0 : (1.92 - zoom) * layout.tile / 2 * focus;
+    tools.style.transform = mobile ? '' : 'translate(' + dx + 'px,' + -rise + 'px)';
     camera.style.transform = orientation(pitch, yaw, roll);
     if (mobile) detail.el.style.transform = orientation(detailPitch, detailYaw, detailRoll);
-    shadow.style.transform = 'scale(' + (1 - .45 * orbit - .25 * focus - bob * .025) + ',.7)';
+    shadow.style.transform = 'translate(' + (mobile ? 0 : dx) + 'px,' + -rise + 'px) scale(' +
+      (1 - .45 * orbit - .25 * focus - bob * .025) * shrink + ',.7)';
     shadow.style.opacity = String((mobile ? 1 - ease(.14, .37, p) : 1 - orbit * .7) * .23);
     // El dorso queda disponible al girar el panel manualmente.
     const delta = ((model.angle - screen.angle + 180) % 360 + 360) % 360 - 180;
@@ -274,7 +312,10 @@ export function iniciarPantalla(): void {
       // Se repliegan por diagonales mientras el último módulo viaja al catálogo.
       const delay = (x + y + 1.5) * .044;
       const entry = (1 - ease(delay * 4, 1.05 + delay * 4, time)) * drift;
-      const leave = tile === hero ? 0 : ease(.16 + delay, .42 + delay, p);
+      // En escritorio se apartan antes: la lista ocupa parte de la columna de la pantalla y, en pantallas
+      // altas, se ve debajo de ella desde el principio.
+      const parting = mobile ? .16 : .08;
+      const leave = tile === hero ? 0 : ease(parting + delay, parting + .26 + delay, p);
       const offset = mix(space * 16 + orbit * 22 - .36, -100, tile === hero ? lift : 0);
       const depth = (x - y) * (orbit * 3 + space * 2) * (1 - lift) - leave * 46 + entry * (y * 6 - x * 3);
       el.style.opacity = String(1 - ease(.15, .86, leave));
@@ -317,7 +358,27 @@ export function iniciarPantalla(): void {
     lastFrame = now;
     const damp = (a: number, b: number, ms: number) => motion.matches || Math.abs(a - b) < .001 ? b : mix(a, b, 1 - Math.exp(-dt / ms));
     const target = motion.matches ? 0 : clamp((scrollY - layout.lead) / Math.max(1, layout.travel - layout.lead));
-    progress = Math.abs(target - progress) > .65 ? target : damp(progress, target, 72);
+    const turn = motion.matches ? 0 : clamp((scrollY - layout.turnFrom) / layout.turnLength);
+    if (!placed || motion.matches) {
+      // Al cargar la página ya desplazada el panel aparece en su lugar, sin recorrer el camino.
+      travelled.value = target;
+      spun.value = turn;
+      placed = true;
+    } else if (layout.mobile) {
+      // En el teléfono el panel viaja dentro de la página: si queda atrás del scroll sale de la vista.
+      travelled.value = Math.abs(target - travelled.value) > .65 ? target : damp(travelled.value, target, 72);
+      spun.value = damp(spun.value, turn, 220);
+    } else {
+      // En escritorio la escena está fija: el viaje completo tarda al menos 1,3 s y la vuelta, unos 2 s,
+      // por rápido que sea el scroll. La lista tapa lo que cruza por detrás (home.css, .lines).
+      follow(travelled, target, .34, .78, dt / 1000);
+      // Una vuelta entera es la misma posición que ninguna. Al saltar arriba (Inicio, Atrás) con más de media
+      // vuelta dada, se completa hacia adelante en vez de desandarla. Cuenta dónde va a estar en medio segundo.
+      if (!turn && spun.value + spun.speed / 2 > .5) spun.value -= 1;
+      follow(spun, turn, .42, .5, dt / 1000);
+    }
+    progress = travelled.value;
+    turned = spun.value;
     gap = damp(gap, +spread, 125);
     pan = damp(pan, mouseX, 160);
     tilt = damp(tilt, mouseY, 160);
@@ -344,7 +405,7 @@ export function iniciarPantalla(): void {
         setPaused(true);
       }
     } else if (closeUp !== shownZoom) show(closeUp, false);
-    if (active || progress !== target || gap !== +spread || screen.angle !== screen.target || model.angle !== model.target) wake();
+    if (active || progress !== target || turned !== turn || gap !== +spread || screen.angle !== screen.target || model.angle !== model.target) wake();
   }
   stage.addEventListener('pointermove', e => {
     if (e.pointerType !== 'mouse' || e.buttons) return;
@@ -363,10 +424,7 @@ export function iniciarPantalla(): void {
   }
   document.addEventListener('visibilitychange', syncMotion);
   document.querySelectorAll('dialog').forEach(dialog => {
-    new MutationObserver(() => {
-      if (!dialog.open) realignNow();
-      syncMotion();
-    }).observe(dialog, { attributes:true, attributeFilter:['open'] });
+    new MutationObserver(syncMotion).observe(dialog, { attributes:true, attributeFilter:['open'] });
   });
   new IntersectionObserver(([entry]) => {
     inView = entry.isIntersecting;

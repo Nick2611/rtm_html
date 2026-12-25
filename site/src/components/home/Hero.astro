@@ -6,7 +6,7 @@
  * CONTRATO: "Cotizar mi proyecto" lleva al formulario, form_hero con data-context="home" (GA4:
  * form_cta_click, placement hero). "Ver proyectos" es projects_hero, sin contexto.
  */
-import Icon from './Icon.astro';
+import Icon from '../Icon.astro';
 
 // h1: una entrada por renglón. El punto rojo lo pone el CSS.
 interface Props { h1: string[]; lead: string }
@@ -17,7 +17,7 @@ const { h1, lead } = Astro.props;
   <p>{lead}</p>
   <div class="actions">
     <a class="button" href="#cotizar" data-conversion="form_hero" data-context="home">Cotizar mi proyecto</a>
-    <a class="text-link" href="#proyectos" data-conversion="projects_hero">Ver proyectos <Icon name="down" /></a>
+    <a class="text-link" href="#proyectos" data-conversion="projects_hero">Ver proyectos<Icon name="arrow-down" /></a>
   </div>
 </section>
 
@@ -45,8 +45,8 @@ const { h1, lead } = Astro.props;
         </div>
       </template>
       <div class="tools" hidden>
-        <button id="join" type="button"><Icon name="split" /> <span>Separar</span></button>
-        <button id="turn" type="button"><Icon name="turn" /> Girar</button>
+        <button id="join" type="button"><Icon name="squares-four" /><span>Separar</span></button>
+        <button id="turn" type="button"><Icon name="arrow-clockwise" />Girar</button>
       </div>
       <p class="sr" id="motion-help">Mantené presionado el panel o usá la tecla P para pausar o reanudar la animación.</p>
       <p id="view" class="sr" role="status"></p>

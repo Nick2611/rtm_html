@@ -1,26 +1,37 @@
 ---
 /**
- * Landing de Pantallas LED (propuesta A). Página propia, fuera de [slug].astro.
+ * Landing de Pantallas LED. Página propia, fuera de [slug].astro: suma el selector de espacios y el formulario.
+ * Lo demás son las mismas piezas que en las otras landings (components/landings/ y components/sitio/).
+ * Orden: portada, espacios, modelos, instalaciones, clientes, pasos, contacto y pie.
  * CONTRATO (Google Ads y tracking): title, description, canonical y og salen de data/pantallas-led.ts;
- * anclas #modelos-title #proceso-title #cotizar; cada CTA lleva data-conversion,
- * data-conversion-placement y data-context="pantallas-led". Base.astro pone el head y el tracking.
+ * anclas #modelos-title #proceso-title #cotizar; cada CTA lleva data-conversion, data-conversion-placement y
+ * data-context="pantallas-led". landing_modelos está dos veces, igual que en producción: la consulta por espacio
+ * (Casos.astro) y "Cotizar este modelo" de la ficha.
  */
+import '../../styles/landing.css';
+import '../../styles/landing-modelos.css';
 import '../../styles/pantallas-led.css';
 import Base from '../../layouts/Base.astro';
-import Sprite from '../../components/pantallas-led/Sprite.astro';
-import Header from '../../components/pantallas-led/Header.astro';
-import Hero from '../../components/pantallas-led/Hero.astro';
+import Header from '../../components/Header.astro';
+import Hero from '../../components/landings/Hero.astro';
+import Modelos from '../../components/landings/Modelos.astro';
+import Steps from '../../components/sitio/Steps.astro';
 import Casos from '../../components/pantallas-led/Casos.astro';
-import Catalog from '../../components/pantallas-led/Catalog.astro';
-import Installations from '../../components/pantallas-led/Installations.astro';
-import Services from '../../components/pantallas-led/Services.astro';
-import Contact from '../../components/pantallas-led/Contact.astro';
-import Footer from '../../components/pantallas-led/Footer.astro';
-import QuickWhatsApp from '../../components/pantallas-led/QuickWhatsApp.astro';
+import Contact from '../../components/landings/Contact.astro';
+import Rail from '../../components/sitio/Rail.astro';
+import Marcas from '../../components/sitio/Marcas.astro';
+import Ficha from '../../components/sitio/Ficha.astro';
+import Footer from '../../components/Footer.astro';
+import Dock from '../../components/Dock.astro';
+import Icon from '../../components/Icon.astro';
 import l from '../../data/pantallas-led';
+import { wa } from '../../data/site';
+import { escena, foto } from '../../lib/fotos';
+import { modelGroups, withImage } from '../../lib/landing';
 
 const path = `/productos/${l.slug}.html`;
 const context = l.slug;
+const groups = modelGroups(l);
 ---
 <Base
   title={l.seo.title}
@@ -28,22 +39,38 @@ const context = l.slug;
   path={path}
   ogImage={l.seo.ogImage}
   trackingVersion={l.trackingVersion}
+  viewport="width=device-width, initial-scale=1, viewport-fit=cover"
+  themeColor={{ light: '#f8f8f7', dark: '#141416' }}
   breadcrumb={[
     { name: 'Inicio', path: '/' },
     { name: 'Productos', path: '/productos.html' },
     { name: l.product, path },
   ]}
 >
-  <Sprite />
-  <Header context={context} advice={l.wa.advice} current={path} />
+  <Header context={context} advice={l.wa.advice} current="/productos.html" tone="dark" />
   <main id="contenido" tabindex="-1">
-    <Hero context={context} h1={l.hero.h1} quote={l.wa.quote} />
+    <Hero
+      title={l.hero.h1}
+      sub={l.hero.accent}
+      lead={l.hero.lead}
+      context={context}
+      quoteHref={wa(l.wa.quote)}
+      catalogHref="#modelos-title"
+      scene={escena(l.slug)}
+      photo={foto(l.hero.image)}
+    />
     <Casos context={context} />
-    <Catalog context={context} quote={l.wa.quote} />
-    <Installations />
-    <Services steps={l.process.steps} />
-    <Contact context={context} title={l.closing.title} lead={l.closing.lead} quote={l.wa.quote} />
+    <Modelos title={l.models.title} lead={l.models.lead} groups={groups} specs={l.models.specs} />
+    {l.projects && <Rail id="proyectos" titleId="works-title" title={l.projects.title} lead={l.projects.lead} items={withImage(l.projects.items)} />}
+    <p class="wrap mas-proyectos">
+      <a class="text-link" href="/proyectos.html"
+         data-conversion="content_cta_click" data-conversion-placement="landing_final_proyectos" data-context={context}>Ver todos los proyectos<Icon name="arrow-right" /></a>
+    </p>
+    <Marcas id="clientes" titleId="clientes-title" title="Clientes" />
+    <Steps title="Cómo trabajamos" steps={l.process.steps} />
+    <Contact context={context} closing={l.closing} quote={l.wa.quote} />
   </main>
   <Footer context={context} advice={l.wa.advice} />
-  <QuickWhatsApp context={context} advice={l.wa.advice} />
+  <Ficha models={groups.flatMap(g => g.models)} context={context} placement="landing_modelos" />
+  <Dock href={wa(l.wa.advice)} conversion="whatsapp_click" placement="landing_persistent" context={context} />
 </Base>

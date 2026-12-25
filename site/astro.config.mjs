@@ -7,6 +7,9 @@ export default defineConfig({
   site: 'https://pantallasledrtm.com',
   // Google Ads y el índice apuntan a /productos/*.html: `file` genera exactamente esas rutas.
   build: { format: 'file' },
+  // Pide el HTML de la página siguiente al pasar el puntero o enfocar un enlace (el toque lo suma Base.astro).
+  // Es precarga, no prerender: prerender ejecutaría la página y contaría visitas falsas en Ads, GA4 y Clarity.
+  prefetch: { prefetchAll: true, defaultStrategy: 'hover' },
   vite: {
     // Las fotos viven en la raíz del repo; @repo las importa para que Astro genere tamaños responsive.
     resolve: { alias: { '@repo': repo } },

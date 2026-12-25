@@ -1,0 +1,17 @@
+---
+/**
+ * Obra en grande, a pantalla completa y sobre negro en los dos temas. Recorre todas las fotos y videos de las obras
+ * que muestra el filtro. scripts/proyectos/visor.ts arma las fotos y mantiene #obra-<id> en la dirección.
+ */
+import Icon from '../Icon.astro';
+---
+<dialog class="visor" aria-label="Proyecto en grande">
+  <ul class="visor__tira" tabindex="0" aria-label="Fotos y videos. Usá las flechas para cambiar."></ul>
+  <button type="button" class="visor__cerrar" aria-label="Cerrar" autofocus><Icon name="x" /></button>
+  <button type="button" class="visor__paso visor__paso--previo" aria-label="Anterior"><Icon name="arrow-left" /></button>
+  <button type="button" class="visor__paso visor__paso--siguiente" aria-label="Siguiente"><Icon name="arrow-right" /></button>
+  <div class="visor__pie">
+    <p aria-live="polite"><strong></strong> <span></span></p>
+    <a><span></span><Icon name="arrow-right" /></a>
+  </div>
+</dialog>

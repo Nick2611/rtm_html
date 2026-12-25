@@ -1,11 +1,19 @@
 ---
-import Icon from './Icon.astro';
-import { EMAIL, PHONE, PHONE_LABEL, products, wa } from '../data/site';
-
 /**
- * CONTRATO Ads/GA4: el footer de producción no es igual en todas las páginas. La home y proyectos
- * sólo miden el teléfono; el catálogo usa catalog-footer. Por eso el mail y el WhatsApp son opcionales.
+ * Pie único del sitio, sobre la banda gris: logo, contacto, productos, páginas y una línea legal.
+ * CONTRATO Ads/GA4: el teléfono mide phone_footer con el contexto de la página, menos en Servicios y la 404,
+ * que nunca lo midieron. El mail mide
+ * email_footer salvo email={false} (home y proyectos: se ve, sin evento). WhatsApp va sólo donde la página lo
+ * mide: por defecto whatsapp_click|landing_footer; el catálogo pasa catalog-footer y home, proyectos,
+ * servicios, guía y privacidad pasan wa={null}.
+ * El filtro #positivo del logo está en Header.astro.
  */
+import { Image } from 'astro:assets';
+import logo from '@repo/rtm_logo/rtmLogo-transparente.png';
+import Icon from './Icon.astro';
+import { ADDRESS, EMAIL, PHONE, PHONE_LABEL, SOCIAL, wa } from '../data/site';
+import { menuGroups, paginas } from '../lib/menu';
+
 interface Props {
   context: string;
   advice: string;
@@ -13,60 +21,85 @@ interface Props {
   wa?: { placement: string; context?: string } | null;
 }
 const { context, advice, email = true, wa: waLink = { placement: 'landing_footer' } } = Astro.props;
+const phone = context !== 'services' && context !== '404';
+const productos = menuGroups.flatMap(g => g.items);
 ---
-<footer class="footer">
-  <div class="wrap">
-    <div class="footer__top">
-      <img class="footer__logo" src="/rtm_logo/rtmLogo-transparente.png" alt="RTM Pantallas LED" width="300" height="60" loading="lazy">
-      <p class="footer__claim t-h3">Fabricación, instalación y servicio técnico en toda la Argentina.</p>
-    </div>
-
-    <div class="footer__grid">
-      <nav aria-label="Productos">
-        <h2 class="footer__label">Productos</h2>
-        {products.map(p => <a href={p.href}>{p.label}</a>)}
-      </nav>
-      <nav aria-label="Empresa">
-        <h2 class="footer__label">Empresa</h2>
-        <a href="/index.html#about">Nosotros</a>
-        <a href="/index.html#clientes">Clientes</a>
-        <a href="/proyectos.html">Proyectos</a>
-        <a href="/guia.html#guia-productos">Guía de productos</a>
-      </nav>
-      <div>
-        <h2 class="footer__label">Contacto</h2>
-        <a href={`tel:+${PHONE}`} data-conversion="phone_footer" data-context={context}><Icon name="phone" />{PHONE_LABEL}</a>
-        {email && <a href={`mailto:${EMAIL}`} data-conversion="email_footer" data-context={context}><Icon name="envelope-simple" />{EMAIL}</a>}
-        {waLink && <a href={wa(advice)} target="_blank" rel="noopener noreferrer"
-           data-conversion="whatsapp_click" data-conversion-placement={waLink.placement}
-           data-context={waLink.context ?? context}><Icon name="whatsapp-logo" />WhatsApp</a>}
-      </div>
-    </div>
-
-    <div class="footer__legal">
+<footer class="pie">
+  <div class="pie__in">
+    <a class="pie__logo" href="/index.html">
+      <Image src={logo} alt="RTM Pantallas LED, inicio" widths={[240, 368, 510]} sizes="(max-width: 850px) 118px, 170px" loading="lazy" />
+    </a>
+    <nav class="pie__products" aria-label="Productos">
+      <p>Productos</p>
+      <ul>{productos.map(p => <li><a href={p.href}>{p.label}</a></li>)}</ul>
+    </nav>
+    <nav aria-label="El sitio">
+      <p>RTM</p>
+      <ul>
+        <li><a href="/productos.html">Catálogo</a></li>
+        {paginas.map(p => <li><a href={p.href}>{p.label}</a></li>)}
+      </ul>
+    </nav>
+    <address>
+      <p>Contacto</p>
+      <a href={`tel:+${PHONE}`} data-conversion={phone ? 'phone_footer' : undefined} data-context={phone ? context : undefined}>{PHONE_LABEL}</a>
+      <a href={`mailto:${EMAIL}`} data-conversion={email ? 'email_footer' : undefined} data-context={email ? context : undefined}>{EMAIL}</a>
+      {waLink && <a href={wa(advice)} target="_blank" rel="noopener noreferrer"
+         data-conversion="whatsapp_click" data-conversion-placement={waLink.placement}
+         data-context={waLink.context ?? context}>WhatsApp</a>}
+      <span>{ADDRESS}</span>
+    </address>
+    <div class="pie__legal">
       <p>© {new Date().getFullYear()} RTM Pantallas LED</p>
       <a href="/privacidad.html">Política de privacidad</a>
+      {SOCIAL.map(s => <a class="pie__red" href={s.href} target="_blank" rel="noopener noreferrer" aria-label={s.label}><Icon name={s.icon} /></a>)}
     </div>
   </div>
 </footer>
 
-<style>
-  .footer { background: var(--ink); color: var(--white); padding-block: clamp(64px, 8vw, 112px) 40px; }
-  .footer a { color: var(--muted-dark); text-decoration: none; transition: color 0.3s var(--ease); }
-  .footer a:hover { color: var(--white); }
-  .footer__top { display: grid; gap: 28px; padding-bottom: 64px; border-bottom: 1px solid var(--line-dark); }
-  .footer__logo { width: min(320px, 70vw); height: auto; }
-  .footer__claim { max-width: 26ch; color: var(--white); }
-  .footer__grid { display: grid; gap: 48px; padding-block: 56px; }
-  .footer__grid > * { display: grid; gap: 14px; align-content: start; }
-  .footer__grid a { display: inline-flex; align-items: center; gap: 12px; min-height: 32px; font-size: var(--fs-small); }
-  .footer__grid :global(svg) { width: 20px; height: 20px; }
-  .footer__label { font-size: var(--fs-small); font-weight: 600; color: var(--white); margin-bottom: 4px; }
-  .footer__legal { display: flex; flex-wrap: wrap; gap: 12px 32px; padding-top: 28px; border-top: 1px solid var(--line-dark); color: var(--muted-dark); font-size: var(--fs-small); }
-  .footer__legal p { margin-right: auto; }
-
-  @media (min-width: 800px) {
-    .footer__top { grid-template-columns: 1fr 1fr; align-items: end; }
-    .footer__grid { grid-template-columns: 1.4fr 1fr 1.2fr; }
+<style is:global>
+  .pie {background:var(--soft); color:var(--ink); font-size:var(--text-min)}
+  .pie__in {
+    width:min(var(--max), 100% - 2 * var(--edge)); margin-inline:auto;
+    display:grid; grid-template-columns:1fr auto auto auto; gap:32px clamp(32px,5.5vw,96px); align-items:start;
+    padding-block:clamp(36px,3.4vw,52px) calc(10px + env(safe-area-inset-bottom));
+  }
+  .pie__logo {justify-self:start; margin-top:-22px}
+  .pie__logo img {width:clamp(130px,10.8vw,170px); margin-left:-4.2%; filter:url(#positivo)}
+  .pie :is(p, address span) {color:var(--gray); font-size:inherit; line-height:1.4}
+  .pie :is(nav, address) > p {margin-bottom:4px}
+  .pie address {display:grid; justify-items:start; font-style:normal}
+  .pie address span {max-width:15em; margin-top:9px}
+  .pie a {min-height:40px; font-weight:520; letter-spacing:-.012em}
+  .pie__products ul {display:grid; grid-template-rows:repeat(4,auto); grid-auto-flow:column; column-gap:clamp(24px,2.6vw,48px)}
+  .pie__legal {
+    grid-column:1/-1; display:flex; flex-wrap:wrap; align-items:center; gap:0 28px;
+    padding-top:8px;
+  }
+  .pie__legal p {margin-right:auto}
+  .pie__legal a {min-height:44px; font-weight:470}
+  .pie__red {width:44px}
+  .pie__red + .pie__red {margin-left:-20px}
+  .pie__red svg {width:26px; height:26px; fill:currentColor}
+  @media (hover:hover) and (pointer:fine) {
+    .pie a:hover {text-decoration:underline; text-underline-offset:5px}
+  }
+  @media (max-width:1100px) {
+    .pie__in {grid-template-columns:auto auto 1fr}
+    .pie__logo {grid-column:1/-1; margin:-14px 0 -20px}
+  }
+  @media (max-width:850px), (max-width:980px) and (max-height:520px) and (pointer:coarse) {
+    .pie__in {grid-template-columns:minmax(0,1fr); gap:20px; padding-top:24px}
+    .pie__logo img {width:118px}
+    .pie__logo {margin:0 0 -8px}
+    .pie address {grid-row:2; overflow-wrap:anywhere}
+    .pie address span {max-width:none; margin-block:6px 4px}
+    .pie a {min-height:44px}
+    .pie nav ul {display:grid; grid-template:none / repeat(2,minmax(0,1fr)); grid-auto-flow:row; column-gap:20px}
+    .pie__legal {gap:0 22px; padding-inline-end:var(--clearance)}
+    .pie__legal p {flex-basis:100%; margin:12px 0 2px}
+  }
+  @media (prefers-color-scheme:dark) {
+    .pie__logo img {filter:none}
   }
 </style>

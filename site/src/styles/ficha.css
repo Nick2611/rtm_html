@@ -1,0 +1,130 @@
+/* Ficha de modelo (components/sitio/Ficha.astro). Usa los colores de continuo.css y nada más de cada página.
+   En pantallas anchas es un diálogo centrado: la foto ocupa la mitad izquierda, de borde a borde. En el teléfono
+   es una hoja que sube desde abajo y se cierra deslizándola. El corte es el de scripts/sitio/ficha.ts. */
+.ficha {
+  --pad:clamp(20px, 2.6vw, 36px);
+  width:min(1160px, 94vw); height:min(740px, 90dvh); max-width:none; max-height:none; margin:auto; padding:0; border:0;
+  border-radius:28px; overflow:hidden; overscroll-behavior:contain;
+  background:var(--paper); color:var(--ink); font-size:max(17px, 1.0625rem);
+  opacity:0; transform:translateY(16px) scale(.985);
+  transition:opacity .18s ease, transform .18s cubic-bezier(.32,.72,0,1), overlay .18s allow-discrete, display .18s allow-discrete;
+}
+.ficha::backdrop {
+  background:rgb(10 10 12 / .74); opacity:0;
+  transition:opacity .18s ease, overlay .18s allow-discrete, display .18s allow-discrete;
+}
+.ficha[open] {opacity:1; transform:none; transition-duration:.28s}
+.ficha[open]::backdrop {opacity:1; transition-duration:.28s}
+@starting-style {
+  .ficha[open] {opacity:0; transform:translateY(16px) scale(.985)}
+  .ficha[open]::backdrop {opacity:0}
+}
+/* Mientras sale no tapa la página: el toque siguiente ya llega a la tarjeta de abajo. */
+.ficha:not([open]), .ficha:not([open])::backdrop {pointer-events:none}
+.ficha:is(.is-still, .is-held), .ficha.is-still::backdrop {transition:none}
+html:has(.ficha[open]:not([data-bar])) {scrollbar-gutter:auto}
+/* El fondo del diálogo no llega al lugar de la barra: se pinta del mismo gris. */
+html:has(.ficha[open][data-bar]) {background:color-mix(in srgb, var(--paper) 26%, #0a0a0c)}
+html:has(.ficha[open][data-bar]) body {background:var(--paper)}
+
+.ficha__shell {display:grid; grid-template:auto minmax(0,1fr) auto / minmax(0,1.15fr) minmax(0,1fr); height:100%}
+.ficha__body {display:contents}
+.ficha__photos {grid-area:1 / 1 / -1 / 2; position:relative; min-height:0; background:var(--tile)}
+.ficha__bar {display:flex; align-items:center; justify-content:space-between; padding:14px 14px 0 calc(var(--pad) - 10px)}
+.ficha__info {min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:clamp(12px,2vh,28px) var(--pad) 20px}
+.ficha__foot {padding:14px var(--pad) var(--pad)}
+.ficha__grip {display:none}
+
+.ficha__step {display:flex; gap:2px}
+.ficha__bar button {width:44px; height:44px; border-radius:50%; color:var(--ink); flex:none}
+.ficha__bar svg {width:22px; height:22px}
+.ficha__bar button:active {transform:scale(.94)}
+.ficha :focus-visible {outline:var(--ring) solid var(--ink); outline-offset:2px}
+
+.ficha [data-f=strip] {
+  display:flex; height:100%; margin:0; padding:0; list-style:none;
+  overflow:auto hidden; scroll-snap-type:x mandatory; scrollbar-width:none; overscroll-behavior-x:contain;
+}
+.ficha [data-f=strip]::-webkit-scrollbar {display:none}
+.ficha [data-f=strip]:focus-visible {outline-offset:-3px}
+/* Las fotos de catálogo traen fondo blanco y llenan el panel con ese blanco; los recortes se apoyan en el gris. */
+.ficha [data-f=strip] li {flex:0 0 100%; min-width:0; scroll-snap-align:center; scroll-snap-stop:always; padding:var(--pad); background:#fff}
+.ficha:has([data-f=thumbs]:not([hidden])) [data-f=strip] li {padding-bottom:112px}
+.ficha [data-f=strip] li.is-cut {background:none}
+.ficha [data-f=strip] img {width:100%; height:100%; object-fit:contain; background:center / contain no-repeat; user-select:none; -webkit-user-select:none}
+.ficha [data-f=thumbs] {position:absolute; inset:auto 16px 24px; display:flex; justify-content:center; gap:8px}
+/* En una sola fila: con poco ancho se achican, y nunca tapan la foto. */
+.ficha [data-f=thumbs] button {flex:0 1 60px; min-width:0; min-height:0; height:auto; aspect-ratio:1; padding:5px; border-radius:14px; background:#fff; box-shadow:inset 0 0 0 1px var(--field)}
+.ficha [data-f=thumbs] button.is-cut {background:var(--tile)}
+.ficha [data-f=thumbs] button[aria-current=true] {box-shadow:inset 0 0 0 2px var(--ink)}
+.ficha [data-f=thumbs] img {width:100%; height:100%; object-fit:contain; border-radius:8px}
+
+.ficha__use {margin-top:10px; color:var(--gray)}
+.ficha h2 {margin:0; font-size:clamp(2.2rem,3.6vw,3.4rem); line-height:1; letter-spacing:-.05em; overflow-wrap:anywhere}
+.ficha__text {margin-top:16px; color:var(--ink)}
+.ficha dl {margin:0}
+.ficha dt {color:var(--gray)}
+.ficha dd {margin:0}
+.ficha__main {display:flex; flex-wrap:wrap; gap:14px 26px; margin-top:24px !important}
+.ficha__main dd {font-size:1.25rem; font-weight:590; letter-spacing:-.03em; line-height:1.25}
+.ficha__rest {margin-top:16px !important}
+.ficha__rest > div {display:grid; grid-template-columns:minmax(0,9.5em) minmax(0,1fr); gap:4px 16px; padding:11px 0}
+.ficha__rest > div + div {border-top:1px solid var(--line)}
+
+.ficha .button {width:100%; min-height:56px; border-radius:999px; font-size:max(17px, 1.0625rem)}
+.ficha .button svg {width:1.4em; height:1.4em; flex:none}
+
+@media (hover:hover) and (pointer:fine) {
+  .ficha__bar button:hover {background:var(--soft)}
+}
+
+@media (max-width:850px) {
+  .ficha {
+    --pad:20px;
+    width:100%; height:92dvh; margin:auto 0 0; border-radius:28px 28px 0 0;
+    opacity:1; transform:translateY(100%);
+  }
+  @starting-style {.ficha[open] {opacity:1; transform:translateY(100%)}}
+  .ficha__shell {display:flex; flex-direction:column}
+  .ficha__bar {position:relative; flex:none; padding:14px 8px 4px 10px; touch-action:none}
+  .ficha__grip {display:block; position:absolute; top:8px; left:calc(50% - 22px); width:44px; height:5px; border-radius:5px; background:var(--field, #8a8a8f)}
+  .ficha__body {display:block; flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain}
+  .ficha__photos {margin-inline:12px; border-radius:20px; overflow:hidden}
+  .ficha [data-f=strip] {height:min(32dvh, 100vw)}
+  .ficha:has([data-f=thumbs]:not([hidden])) [data-f=strip] li {padding-bottom:var(--pad)}
+  /* Las miniaturas van debajo de la foto, sobre la hoja. */
+  .ficha:has([data-f=thumbs]:not([hidden])) .ficha__photos {border-radius:0; overflow:visible; background:none}
+  .ficha:has([data-f=thumbs]:not([hidden])) [data-f=strip] {border-radius:20px; background:var(--tile)}
+  .ficha [data-f=thumbs] {position:static; gap:6px; padding-top:10px}
+  .ficha [data-f=thumbs] button {flex-basis:46px; padding:4px; border-radius:12px}
+  .ficha__info {overflow:visible; padding:18px var(--pad) 24px}
+  .ficha h2 {font-size:clamp(2rem,9vw,2.8rem)}
+  .ficha__main {gap:14px 28px; margin-top:20px !important}
+  .ficha__foot {flex:none; padding:12px var(--pad) max(14px, env(safe-area-inset-bottom)); border-top:1px solid var(--line)}
+}
+/* Teléfono apaisado: foto a la izquierda y datos a la derecha, con todo el alto. */
+@media (max-width:980px) and (max-height:520px) {
+  .ficha {width:100%; height:100dvh; border-radius:0}
+  .ficha__shell {display:grid; grid-template:auto minmax(0,1fr) auto / minmax(0,1fr) minmax(0,1fr)}
+  .ficha__body {display:contents}
+  .ficha__photos, .ficha:has([data-f=thumbs]:not([hidden])) .ficha__photos {margin:0; border-radius:0; overflow:hidden}
+  .ficha [data-f=strip], .ficha:has([data-f=thumbs]:not([hidden])) [data-f=strip] {height:100%; border-radius:0}
+  .ficha :is([data-f=thumbs], .ficha__grip) {display:none}
+  .ficha__info {overflow-y:auto; padding-block:4px 12px}
+  .ficha__foot {padding-block:8px}
+  .ficha .button {min-height:46px}
+  .ficha h2 {font-size:1.8rem}
+}
+@media (max-width:360px) {
+  .ficha__rest > div {grid-template-columns:minmax(0,1fr)}
+}
+@media (prefers-color-scheme:dark) {
+  .ficha {background:#1b1b1e}
+}
+@media (forced-colors:active) {
+  .ficha {border:1px solid CanvasText}
+  .ficha [data-f=thumbs] [aria-current=true] {outline:2px solid Highlight}
+}
+@media print {
+  .ficha {display:none !important}
+}

@@ -1,109 +1,15 @@
-/* Home: el prototipo Continuo v7 (prototipos/continuo/estilos.css).
-   Sólo la carga esta página. Los estilos del formulario llevan el prefijo #cotizar para ganarle a
-   los estilos con scope de ContactForm.astro. */
-@import '@fontsource-variable/inter-tight/wght.css';
+/* Home: el prototipo Continuo v7 (prototipos/continuo/estilos.css). Sólo la carga esta página.
+   La base común (fuente, tokens, reset, tipografía, botones, filas, pasos, contacto y formulario) está en
+   continuo.css, que va primero; acá queda lo propio de la home: la historia con la pantalla 3D, el panel
+   suelto y los ajustes de la portada que dependen de la escena. */
+@import './continuo.css';
 :root {
-  --paper: #f8f8f7;
-  --ink: #141416;
-  --gray: #59595f;
-  --line: #d5d5d6;
-  --soft: #e9e9e8;
-  --red: #e84a45;
-  --green: #25d366;
-  /* Borde de los campos: 3:1 contra el fondo. */
-  --field: #8a8a8f;
-  /* --side es el margen del diseño; --edge no entra en la zona del notch con el iPhone apaisado. */
-  --side: clamp(20px, 5.4vw, 100px);
-  --edge: max(var(--side), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
-  --dock-right:max(16px, env(safe-area-inset-right));
-  --dock-size:44px;
-  --dock-space:calc(var(--dock-right) + var(--dock-size) + 8px);
-  --clearance:max(0px, var(--dock-space) - var(--edge));
-  --ease: cubic-bezier(.22,.8,.2,1);
-  --max: 1500px;
-  --head: clamp(72px, 7vw, 100px);
   --page: max(100svh, 650px);
-  font: 470 100%/1.5 "Inter Tight Variable", Arial, sans-serif;
-  background: var(--paper);
-  color: var(--ink);
-  -webkit-font-smoothing: antialiased;
-  -webkit-text-size-adjust: 100%;
-  scroll-behavior: smooth;
-  /* Con barras de desplazamiento clásicas, abrir la foto ampliada no corre la página. */
-  scrollbar-gutter: stable;
-  --foot: calc(74px + env(safe-area-inset-bottom));
-  scroll-padding-bottom: var(--foot);
 }
-* {box-sizing:border-box}
-body, h1, h2, h3, ul, p, ol, figure, dd {margin:0}
-ul, ol {list-style:none; padding:0}
-[hidden] {display:none !important}
-img, canvas {max-width:100%; height:auto; display:block}
-button, a, summary {
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  min-height:44px;
-  gap:10px;
-  text-decoration:none;
-  cursor:pointer;
-  color:inherit;
-  touch-action:manipulation;
-  -webkit-tap-highlight-color:transparent;
-}
-button, input, textarea, select {color:inherit; background:none; padding:0; font:inherit; border:0}
-button, .button, .circle, .text-link, .icon {transition:transform .28s var(--ease)}
-:is(button, .button, .text-link, .circle):active {transform:scale(.965)}
-summary {list-style:none}
-summary::-webkit-details-marker {display:none}
-:focus-visible {outline:3px solid var(--red); outline-offset:4px}
-/* La pantalla, el panel y las fotos tocan el borde de un contenedor que recorta: el anillo va adentro. */
-:is(.stage, .sample, .rail a):focus-visible {outline-offset:-3px}
-main {overflow-x:clip}
-main:focus {outline:none}
-.sr, .skip-link:not(:focus) {position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden; white-space:nowrap}
-.skip-link:focus {position:fixed; z-index:9; top:10px; left:10px; padding:12px; background:var(--paper)}
-.wrap {width:min(var(--max), 100% - 2 * var(--edge)); margin-inline:auto}
-.icon {width:1.26em; height:1.26em; flex:none; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round}
-.i-whatsapp {stroke:none; fill:currentColor}
-.i-whatsapp {width:1.42em; height:1.42em}
-h1,h2,h3 {font-weight:590; line-height:1; letter-spacing:-.054em; text-wrap:balance}
-h1, h2 {margin-left:-.04em}
-h1::after {content:"."; color:var(--red)}
-h1 span, h2 span {color:var(--red)}
-h2 {font-size:clamp(3.3rem,5.2vw,5.55rem)}
-h3 {font-size:clamp(1.5rem,2.2vw,2.25rem); letter-spacing:-.035em}
-p {letter-spacing:-.012em; color:var(--gray); line-height:1.5; text-wrap:pretty}
-.button, #submit-btn {
-  background:var(--ink);
-  color:var(--paper);
-  border-radius:8px;
-  min-height:56px;
-  padding:12px 24px;
-  gap:12px;
-  font-weight:580;
-  letter-spacing:-.012em;
-}
-.button .i-whatsapp {color:var(--green)}
-.text-link {font-weight:570; letter-spacing:-.018em}
-.actions a {white-space:nowrap}
-.circle {width:46px; height:46px; border:1px solid var(--line); border-radius:50%; flex:none}
-
-/* La cabecera pertenece al primer plano y sale con el texto. */
-header {
-  display:grid;
-  grid-template-columns:1fr auto 1fr;
-  height:var(--head);
-  align-items:center;
-  position:absolute;
-  inset:0 0 auto;
-  z-index:4;
-}
-.logo {justify-self:start}
-.logo img {width:clamp(130px,10.8vw,170px); margin-left:-5%; filter:url(#positivo)}
-header nav {display:flex; align-items:center; gap:clamp(24px,3vw,58px); font-size:.975rem; letter-spacing:-.01em; font-weight:520}
-.contact-link {justify-self:end; gap:20px; padding-inline:19px; border:1px solid var(--line); border-radius:8px; font-weight:560}
-#menu {display:none}
+/* La pantalla y el panel tocan el borde de un contenedor que recorta: el anillo va adentro. */
+:is(.stage, .sample):focus-visible {outline-offset:-3px}
+/* La cabecera va encima de la portada, que le deja su lugar: la pantalla 3D arranca arriba de todo. */
+body > .hdr {position:absolute; inset:0 0 auto}
 
 /* La pantalla se desarma hasta dejar un gabinete junto al catálogo. */
 .story {display:grid; grid-template-columns:45% 55%}
@@ -115,21 +21,20 @@ header nav {display:flex; align-items:center; gap:clamp(24px,3vw,58px); font-siz
   align-items:flex-start;
   justify-content:center;
   min-height:var(--page);
-  padding-block:76px;
+  padding-block:76px calc(var(--air) / 2);
 }
-.catalog {justify-content:flex-start; padding-top:clamp(40px,6svh,76px)}
+/* El catálogo ocupa las dos columnas: la lista se extiende sobre parte de la columna de la pantalla y el
+   panel se corre a la derecha de la lista (pantalla.ts, measure). */
+.catalog {grid-column:1/-1; grid-row:2; justify-content:flex-start; padding-top:clamp(40px,6svh,76px); pointer-events:none}
+/* La sección se pinta sobre la escena: sólo su contenido recibe el puntero, así Girar y el arrastre siguen
+   andando en la columna de la pantalla. */
+.catalog-head > *, .lines {pointer-events:auto}
 /* La portada mide lo que su texto más un margen ligado al alto: ese alto es el recorrido de la
    pantalla 3D (pantalla.ts, travel). Con la portada de un alto de pantalla y el texto centrado, el
    resto del alto quedaba vacío entre los botones y Productos: 697 px a 2000 × 1160. */
 .intro {grid-row:1; min-height:0; padding-top:calc(var(--head) + clamp(32px,14svh,180px)); padding-bottom:clamp(96px,14svh,180px)}
-/* La letra es la de siempre: 11,4em llenan la columna de 45 %. El renglón más largo, "Pantallas LED para
-   que", mide 9,11em y deja aire a la derecha. */
-h1 {font-size:calc(min(var(--max), 100vw - 2 * var(--edge)) * .45 / 11.4); letter-spacing:-.052em; line-height:.965; font-weight:610}
-.intro p, .contact p {
-  max-width:22em; font-size:clamp(1.1rem,1.45vw,1.52rem);
-  margin-top:clamp(22px,2.1vw,40px); line-height:1.46;
-}
-.actions {display:flex; flex-wrap:wrap; gap:clamp(22px,2.15vw,40px); align-items:center; margin-top:clamp(30px,2.6vw,48px); font-size:clamp(1rem,1.18vw,1.22rem)}
+/* El renglón más largo del H1, "Pantallas LED para que", mide 9,11em: llena la columna de 45 %. */
+.intro h1 {font-size:calc(min(var(--max), 100vw - 2 * var(--edge)) * .45 / 9.3)}
 .track {display:contents}
 .demo {
   position:sticky;
@@ -201,192 +106,42 @@ h1 {font-size:calc(min(var(--max), 100vw - 2 * var(--edge)) * .45 / 11.4); lette
   margin:clamp(18px,2.1vw,40px) auto 0; font-size:.9375rem; color:var(--gray);
 }
 .tools button {gap:8px; font-weight:520; white-space:nowrap}
-.tools .icon {width:20px; height:20px}
+.tools svg {width:22px; height:22px; fill:currentColor; transition:transform .28s var(--ease)}
 .tools button:hover {color:var(--ink)}
 @media (hover:hover) and (prefers-reduced-motion:no-preference) {
-  #turn:hover .icon {transform:rotate(-25deg)}
-  #join:hover .icon {transform:scale(1.16)}
+  #turn:hover svg {transform:rotate(25deg)}
+  #join:hover svg {transform:scale(1.16)}
+  .line:hover > :last-child svg {transform:translateX(3px)}
+  .line:hover .thumb img {transform:scale(1.05)}
 }
+.thumb {transition:transform .16s var(--ease)}
+.line:active .thumb {transform:scale(.985)}
 
-/* Según tu negocio: las líneas agrupadas por uso */
+/* Según tu negocio: las líneas de producto agrupadas por uso */
 .catalog-head {display:contents}
 .sample {display:none}
-.lines {width:min(94%,600px); margin-top:24px}
-.use + .use {margin-top:clamp(24px,2.4vw,36px)}
-.use h3 {font-size:1.3rem; letter-spacing:-.03em; line-height:1.15}
-.use > p {font-size:1.0625rem; margin-top:4px}
-.line {display:grid; width:100%; text-align:left; grid-template-columns:80px 1fr auto; gap:22px; padding:12px 0; border-bottom:1px solid var(--line)}
-.line img {width:100%; height:64px; object-fit:contain; mix-blend-mode:multiply; transition:transform .42s var(--ease)}
-.line strong {display:block; font-size:1.48rem; letter-spacing:-.04em; font-weight:580}
-.line small {display:block; color:var(--gray); font-size:1.0625rem}
-.line>span:last-child {display:flex; align-items:center; gap:10px; font-size:.94rem}
-html:has(dialog[open]) {overflow:hidden}
-body:has(dialog[open]) .dock {visibility:hidden}
-dialog {width:min(960px,94vw); max-width:none; border:0; border-radius:12px; padding:0; color:var(--ink); background:var(--paper); overscroll-behavior:contain}
-dialog::backdrop {background:rgb(10 10 12 / .72)}
-dialog[open] {animation:open .35s var(--ease)}
-@keyframes open {from {opacity:0; transform:translateY(18px)}}
-.close {background:var(--paper)}
-
-/* Instalaciones, alcance y contacto */
-#proyectos {--card:min(72vw,1150px); --gap:clamp(14px,2vw,32px); padding-top:5svh}
-/* Clientes sigue a Proyectos en el mismo bloque: título chico, con su línea al lado. */
-#clientes {padding-top:clamp(32px,4vw,64px)}
-#clientes .heading {justify-content:flex-start; align-items:baseline; flex-wrap:wrap; gap:4px 20px; margin-bottom:clamp(20px,2.4vw,40px)}
-#clientes h2 {font-size:clamp(1.5rem,2.2vw,2.25rem); letter-spacing:-.035em}
-#clientes .heading p {font-size:1.0625rem}
-.heading, .arrows, .rail span, .clients, .clients ul, .clients li {display:flex; align-items:center}
-.heading, .rail span {justify-content:space-between}
-.heading {margin-bottom:clamp(28px,4vw,68px)}
-.arrows {gap:10px}
-#current {margin-right:10px; font-size:.95rem; font-variant-numeric:tabular-nums; color:var(--gray)}
-.prev .icon, footer .circle .icon {transform:rotate(180deg)}
-/* La primera foto arranca en el borde de la columna de texto y la cinta sigue hasta el acceso a
-   WhatsApp. Centrada, quedaba corrida a la derecha del título en pantallas anchas. */
-.rail {
-  position:relative; margin-inline:calc((100% - min(var(--max), 100% - 2 * var(--edge))) / 2) var(--dock-space);
-  display:grid; grid-auto-flow:column; gap:var(--gap); grid-auto-columns:var(--card);
-  padding:6px 0;
-  scroll-snap-type:x mandatory; overflow:auto hidden; scrollbar-width:none; overscroll-behavior-x:contain;
-}
-.rail::-webkit-scrollbar {display:none}
-.rail li {scroll-snap-align:start}
-.rail a {display:block; cursor:zoom-in}
-.rail img {width:100%; height:clamp(360px,41vw,67svh); object-fit:cover; border-radius:12px; background:var(--soft)}
-.rail span {padding-top:16px; font-weight:540; font-size:1.14rem; letter-spacing:-.012em}
-#lightbox {background:none; width:fit-content; height:fit-content; max-height:100svh; overflow:visible}
-#lightbox .close {display:flex; margin:0 0 8px auto}
-#lightbox img {max-width:92vw; max-height:min(86svh,100svh - 76px); object-fit:contain}
-.clients {
-  position:relative; width:min(100% - 2 * var(--dock-space),1750px); margin:0 auto clamp(48px,6vw,96px); overflow:hidden;
-  cursor:pointer; user-select:none; -webkit-user-select:none;
-}
-.clients ul {flex:none; animation:logos 43.2s linear infinite}
-.clients li {justify-content:center; width:192px}
-.clients img {width:120px; height:50px; object-fit:contain; filter:grayscale(1) contrast(1.3); opacity:.72; mix-blend-mode:multiply}
-@media (hover:hover) {
-  .clients:hover ul {animation-play-state:paused}
-}
-.clients.paused ul {animation-play-state:paused}
-@keyframes logos {to {transform:translateX(-100%)}}
-.services, .contact {display:grid; grid-template-columns:1fr 45%; padding:clamp(72px,8vw,128px) 0; align-items:start}
-.services h2 {font-size:min(5.05vw,5.25rem); position:sticky; top:24svh}
-.services ol {counter-reset:service; grid-column:2}
-.services ol li {
-  counter-increment:service; display:grid; grid-template-columns:3rem auto; padding:0 0 44px; align-items:baseline;
-}
-.services ol li:last-child {padding-bottom:0}
-.services ol li::before {content:"0" counter(service); color:var(--gray); font-size:.9375rem; font-variant-numeric:tabular-nums}
-.services ol p {grid-column:2; font-size:1.12rem; margin-top:14px; max-width:40ch}
-/* Las razones van debajo de los pasos, en una fila de tres y sin íconos: el título en negrita abre la frase. */
-.reasons {
-  grid-column:1/-1; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px clamp(24px,3vw,56px);
-  margin-top:clamp(36px,3.4vw,56px); padding-top:clamp(24px,2.4vw,36px); border-top:1px solid var(--line);
-}
-.reasons p {font-size:1.0625rem; max-width:34ch}
-.reasons strong {color:var(--ink); font-weight:590}
-.contact {border-top:1px solid var(--line); scroll-margin-top:0}
-/* El formulario ocupa la columna derecha; las preguntas frecuentes siguen al título, a la izquierda. */
-.contact {grid-template-rows:auto 1fr}
-.contact > form {grid-column:2; grid-row:1 / span 2}
-.contact > noscript {grid-column:2; grid-row:1}
-.faq {grid-column:1; width:min(100%,30em); margin-top:clamp(36px,4vw,64px)}
-.faq details {border-bottom:1px solid var(--line)}
-.faq details:first-child {border-top:1px solid var(--line)}
-.faq summary {display:flex; justify-content:space-between; gap:16px; width:100%; padding-block:10px; text-align:left; font-size:1.0625rem; font-weight:570; letter-spacing:-.012em}
-.faq summary::after {content:"+"; flex:none; font-size:1.25rem; line-height:1; color:var(--gray)}
-.faq details[open] summary::after {content:"−"}
-.faq details p {padding-bottom:16px; font-size:1.0625rem}
-.contact h2 {font-size:clamp(4rem,7vw,7.8rem)}
-.contact p {max-width:20em}
-#cotizar .contact-form {display:block}
-#cotizar .form-field {display:grid; gap:6px; margin-bottom:8px; scroll-margin-block:64px}
-#cotizar .form-field label {font-weight:570}
-#cotizar .req::after {content:none}
-#cotizar :is(input, textarea, select) {
-  background:transparent; width:100%; border:1px solid var(--field); border-radius:8px;
-  padding:14px 16px; min-height:50px; color:inherit; font-weight:440;
-}
-/* Los selects pierden el aspecto nativo (en WebKit medían 25 px, sin borde) y llevan una flecha. */
-#cotizar select {
-  appearance:none; -webkit-appearance:none; padding-right:40px;
-  background:linear-gradient(45deg, transparent 50%, var(--gray) 50%) calc(100% - 22px) 50% / 6px 6px no-repeat,
-    linear-gradient(-45deg, transparent 50%, var(--gray) 50%) calc(100% - 16px) 50% / 6px 6px no-repeat;
-}
-/* "Contanos más" es opcional: dos renglones a la vista. */
-#cotizar textarea {resize:vertical; height:calc(3em + 30px)}
-#cotizar :is(input, textarea)::placeholder {color:var(--gray)}
-/* Público de 50 años o más: 17 px para lo que se lee, 15 px para etiquetas cortas. */
-#cotizar :is(.field-hint, .privacy-notice) {font-size:1.0625rem; color:var(--gray)}
-#cotizar :is(.optional-label, .form-optional span) {font-size:.9375rem; color:var(--gray)}
-/* El error ocupa su lugar desde el principio: al aparecer no corre el control siguiente. */
-#cotizar .error-message {display:block; visibility:hidden; min-height:1.4rem; font-size:1.0625rem}
-#cotizar .error :is(input, textarea) {border-color:var(--field)}
-#cotizar :is(.error .error-message, .form-status.error) {color:#ae2722; visibility:visible}
-#cotizar .form-optional {margin-bottom:22px}
-#cotizar .form-optional summary {gap:6px; min-height:44px; padding-block:0}
-#cotizar .form-optional summary:before {content:"+"; font-size:1.25rem; margin-right:4px}
-#cotizar .form-optional[open] summary:before {content:"−"}
-#cotizar .form-optional__grid {display:block; margin-top:12px; padding-top:0}
-#submit-btn {width:100%}
-/* En pantallas anchas los campos cortos van de a dos: nombre y teléfono, inversión y plazo. */
-@media (min-width:1200px) {
-  #cotizar .contact-form {display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:0 20px; align-items:start}
-  #cotizar .contact-form > * {grid-column:1/-1}
-  #cotizar .contact-form > .form-field:is(:has(#nombre), :has(#telefono), :has(#inversion), :has(#plazo)) {grid-column:auto}
-}
-#submit-btn.loading .btn-text {display:none}
-#submit-btn.loading .btn-loading {display:block !important}
-#cotizar .form-status {display:block; border:0; padding:0; font-size:1.0625rem; margin-top:12px}
-/* El build comprime el espacio entre el aviso y el enlace. */
-#cotizar .privacy-notice a {text-decoration:underline; text-underline-offset:auto; min-height:0; display:inline; margin-left:.3em}
-footer {display:grid; grid-template-columns:auto 1fr auto auto; gap:6vw; border-top:1px solid var(--line); padding:56px 0 calc(var(--foot) + 24px); align-items:start}
-footer address, footer nav {display:grid; font-style:normal; justify-items:start; font-size:.98rem}
-footer address {overflow-wrap:anywhere; font-size:1.0625rem}
-footer address span {color:var(--gray); margin-top:10px}
-.heading, .services, .contact, footer {padding-inline-end:var(--clearance)}
-.dock {
-  position:fixed; z-index:3; bottom:calc(15px + env(safe-area-inset-bottom)); right:var(--dock-right);
-  width:var(--dock-size); height:var(--dock-size); border-radius:50%;
-  background:var(--paper); border:1px solid var(--line);
-}
-.dock .i-whatsapp {width:24px; height:24px; color:#08763a}
-@media (hover:hover) {
-  header nav a:hover, footer a:hover, .tools button:hover {text-decoration:underline; text-underline-offset:5px}
-  .button:hover, #submit-btn:hover {transform:translateY(-2px)}
-  .circle:hover, .contact-link:hover, .dock:hover {border-color:var(--ink)}
-  a:hover .i-down {transform:translateY(4px)}
-  a:hover .i-away {transform:translate(2px,-2px)}
-  .line:hover .i-arrow {transform:translateX(3px)}
-  .line:hover img {transform:scale(1.1)}
-}
-@media (prefers-reduced-motion:no-preference) {
-  @supports (animation-timeline:view()) {
-    /* Ni #contacto ni #productos-title se mueven: una ancla calcula su destino con el desplazamiento
-       de entrada y quedaba cortada al terminar la animación. */
-    .rail, .services li, .contact>div>p, .contact form, .faq {
-      animation:rise linear both;
-      animation-timeline:view();
-      animation-range:entry 0% entry 70%;
-    }
-    .rail {animation-name:wide}
-    @keyframes rise {from {transform:translateY(50px)}}
-    @keyframes wide {from {transform:scale(.74) translateY(50px)}}
-  }
-}
-
-
+/* El fondo tapa a la pantalla mientras cruza hacia la derecha; el borde se funde para que no se vea un corte. */
+.lines {width:min(60%,860px); margin-top:clamp(36px,3.8vw,64px); background:var(--paper); box-shadow:34px 0 26px -4px var(--paper)}
+.use + .use {margin-top:clamp(56px,5.6vw,96px)}
+/* El grupo es un rótulo, más chico que el nombre del producto. */
+.use h3 {font-size:1.125rem; font-weight:600; letter-spacing:-.02em; line-height:1.2}
+.use ul {margin-top:clamp(6px,.6vw,10px)}
+.use li + li {border-top:1px solid var(--line)}
+.line {display:grid; align-items:center; grid-template-columns:176px minmax(0,1fr) auto; gap:clamp(24px,2.4vw,40px); padding:22px 0}
+.line strong {display:block; font-size:1.7rem; line-height:1.2; letter-spacing:-.04em; font-weight:580}
+.line small {display:block; margin-top:6px; color:var(--gray); font-size:1.0625rem}
+.line > :last-child svg {width:26px; height:26px; fill:currentColor; transition:transform .16s var(--ease)}
+/* La fila mide lo que el recuadro: sin eso el alto de la foto no tenía contra qué medirse y el equipo salía cortado. */
+.thumb {display:grid; grid-template:minmax(0,1fr) / minmax(0,1fr); height:132px; overflow:hidden; border-radius:14px; background:var(--tile)}
+.thumb img {width:100%; height:100%; padding:12px 14px; object-fit:contain; transition:transform .3s var(--ease)}
+/* Sin recorte el fondo blanco de la foto se funde con la superficie; en oscuro la superficie entera es blanca. */
+.thumb[data-encuadre=blanco] img {mix-blend-mode:multiply}
+.thumb[data-encuadre=foto] img {padding:0; object-fit:cover}
 @media (max-width:1100px) {
-  :root {--side:4vw}
-  .actions {gap:18px; font-size:.96rem}
-  .button {padding-inline:18px; min-height:52px}
   .tools {gap:22px}
-  .chapter>p, .contact p {max-width:90%}
-  .line {gap:12px; grid-template-columns:66px 1fr auto}
-  .line strong {font-size:1.3rem}
 }
 @media (min-width:851px) and (max-height:649px) {
-  :root {--head:60px; --page:max(400px,100svh)}
+  :root {--page:max(400px,100svh)}
   .intro {min-height:var(--page); padding-block:calc(var(--head) + 16px) 14px}
   .intro p {margin-top:14px; font-size:1.0625rem}
   .actions {margin-top:18px}
@@ -396,33 +151,15 @@ footer address span {color:var(--gray); margin-top:10px}
 }
 @media (max-width:850px), (max-width:980px) and (max-height:520px) and (pointer:coarse) {
   :root {
-    --side:clamp(20px,5.65vw,42px);
-    --dock-right:max(8px, env(safe-area-inset-right));
-    --head:calc(clamp(60px,9svh,78px) + var(--inset));
     --demo:min(90vw, max(224px, calc(48svh - 42px)));
     --page:calc(100svh - var(--demo));
-    --inset:env(safe-area-inset-top,0px);
     --detail:clamp(196px,64vw,365px);
   }
-  header {grid-template-columns:1fr auto auto; column-gap:18px; padding-top:var(--inset)}
-  #menu {display:flex; width:44px; margin-right:max(-10px, env(safe-area-inset-right, 0px) - var(--edge)); grid-column:3}
-  .contact-link {grid-column:2; grid-row:1; border:none; padding:0; font-size:.95rem; gap:8px}
-  #nav {
-    position:absolute; top:100%; left:calc(-1 * var(--edge)); width:100vw;
-    background:var(--paper); border-bottom:1px solid var(--line); display:none;
-    font-size:1.25rem; padding:12px var(--edge) 22px; overflow:auto; max-height:calc(100dvh - var(--head) - var(--foot));
-  }
-  #menu[aria-expanded=true] + #nav {display:grid; gap:6px; justify-items:start}
-  .logo img {width:118px}
   /* En vertical, la pantalla y todos los controles ocupan su lugar en el flujo de la página. */
   .chapter {min-height:0; min-width:0; padding:0}
   .intro {align-items:center; text-align:center; padding:calc(var(--head) + 2.7svh) 0 2.1svh}
-  h1 {font-size:min((100vw - 2 * var(--edge)) / 11.4, 7.6svh, 5.75rem); line-height:1; margin:0}
-  h2, .services h2, .contact h2 {font-size:clamp(2.45rem,10.7vw,4rem)}
-  .intro p, .contact p {font-size:clamp(1.0625rem,4.25vw,1.22rem); max-width:23em; margin-top:18px; line-height:1.42}
-  .intro p {max-width:21em; text-wrap:balance}
-  .actions {margin-top:8px}
-  .track {display:block; min-height:calc(62svh - var(--foot)); padding-bottom:5svh}
+  .intro h1 {font-size:min((100vw - 2 * var(--edge)) / 9.3, 7.6svh, 5.75rem)}
+  .track {display:block}
   .story {display:block; overflow:clip; width:100%; padding-inline:var(--edge)}
   .demo {
     position:relative; top:auto; height:var(--demo); z-index:1;
@@ -431,7 +168,7 @@ footer address span {color:var(--gray); margin-top:10px}
   .scene {margin:0; padding:0; width:min(100vw,calc((var(--demo) - 50px) * 1.46))}
   .tools {gap:28px; margin:6px 0 0}
   .tools button {gap:7px; font-size:inherit}
-  .tools .icon {width:18px; height:18px}
+  .tools svg {width:20px; height:20px}
   .stage.arrived .camera {visibility:hidden}
   .stage.arrived {pointer-events:none}
   .catalog, #proyectos, #clientes, #servicios, #cotizar {scroll-margin-top:var(--inset)}
@@ -440,7 +177,15 @@ footer address span {color:var(--gray); margin-top:10px}
     grid-template-columns:1fr 1fr; align-items:center;
   }
   .catalog-head h2 {font-size:min(10.2vw,4rem); width:fit-content}
+  .catalog {padding-bottom:calc(var(--air) / 2)}
   .lines {width:calc(100% - var(--clearance)); margin-top:0}
+  .use + .use {margin-top:52px}
+  .line {grid-template-columns:104px minmax(0,1fr) auto; gap:16px; padding:18px 0}
+  .line strong {font-size:1.35rem}
+  .line small {margin-top:4px; line-height:1.35}
+  .line > :last-child svg {width:22px; height:22px}
+  .thumb {height:104px}
+  .thumb img {padding:8px}
   .sample {
     display:block; width:min(100%,270px); aspect-ratio:1; justify-self:center; perspective:560px;
     position:relative; container-type:inline-size; touch-action:pan-y pinch-zoom;
@@ -460,113 +205,48 @@ footer address span {color:var(--gray); margin-top:10px}
     }
     @keyframes enter-mobile {from {transform:translateY(14px)}}
   }
-  .line {padding:11px 0}
-  .line img {height:54px}
-  .line>span:last-child {font-size:.9375rem}
-  #proyectos {padding-top:8svh}
-  .heading {margin-bottom:22px; flex-wrap:wrap; gap:10px}
-  .heading h2 {font-size:clamp(1.8rem,8.8vw,4rem)}
-  .arrows {gap:6px}
-  .arrows button {width:44px; height:44px}
-  #current {position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden}
-  .rail, .clients {margin-inline:var(--edge) var(--dock-space); width:auto}
-  .rail {grid-auto-columns:100%; padding-inline:0}
-  .rail img {height:clamp(250px,66vw,420px)}
-  .rail span {font-size:1rem; gap:8px}
-  .clients li {width:142px}
-  .clients img {width:100px; height:42px}
-  .clients ul {animation-duration:32s}
-  .services, .contact {grid-template-columns:minmax(0,1fr); gap:28px; padding-block:56px}
-  #cotizar .form-field {gap:4px; margin-bottom:2px}
-  .use + .use {margin-top:20px}
-  .services h2 {position:static; font-size:min(10vw,4rem)}
-  .services ol li {grid-template-columns:2.1rem 1fr; padding-bottom:24px}
-  .services ol p {margin-top:10px}
-  .contact > :is(form, noscript, .faq), .services ol, .reasons {grid-column:1; grid-row:auto}
-  .contact {grid-template-rows:none}
-  .faq {width:100%; margin-top:0}
-  .reasons {grid-template-columns:minmax(0,1fr); margin-top:0; padding-top:24px}
-  #clientes {padding-top:24px}
-  .contact h2 {font-size:min(14.8vw,5.25rem)}
-  .contact .form-status {max-width:none}
-  footer {grid-template-columns:1fr auto; row-gap:18px; padding-block:32px calc(var(--foot) + 26px)}
-  footer .circle {grid-area:1/2}
-  footer address,footer nav {grid-column:1/-1}
-  footer nav {display:flex; flex-wrap:wrap; gap:6px 20px}
 }
-@media (max-width:370px) {
-  .actions {gap:15px; font-size:.9375rem}
-}
-/* Debajo de 340 px las dos acciones no entran en un renglón y la portada empujaba la pantalla 3D
+/* Debajo de 350 px las dos acciones no entran en un renglón y la portada empujaba la pantalla 3D
    debajo de WhatsApp: queda sólo Cotizar mi proyecto. */
-@media (max-width:340px) {
+@media (max-width:349px) {
   .actions .text-link {display:none}
 }
-@media (max-width:370px) {
-  .text-link {gap:6px}
-  header {column-gap:10px}
-  .logo img {width:102px}
-  .line {gap:8px; grid-template-columns:54px 1fr auto}
-  .line>span:last-child {gap:6px}
-  .line strong {font-size:1.15rem}
-}
 @media (max-width:308px) {
-  :root {--side:5vw; --demo:92vw}
-  header {column-gap:4px}
-  .logo img {width:min(34vw,88px)}
-  .contact-link .icon {display:none}
-  h2 {font-size:11.5vw}
-  .actions {gap:4px}
-  .line>span:last-child .icon {display:none}
-  .contact, footer {overflow-wrap:anywhere}
-  .form-optional summary {flex-wrap:wrap}
-  .heading, footer nav {flex-wrap:wrap; gap:8px 14px}
-  .heading h2 {font-size:11vw}
+  :root {--demo:92vw}
   .catalog-head {grid-template-columns:minmax(0,1fr) 45%; padding:20px 0}
-  .line {grid-template-columns:16vw minmax(0,1fr) auto; gap:6px}
-  .line img {height:16vw}
-  .line small {overflow-wrap:anywhere}
-  .services h3 {font-size:1.26rem}
   .tools {gap:12px}
   .tools button {gap:4px}
-  .services ol li {grid-template-columns:1.6rem minmax(0,1fr)}
 }
-/* En el teléfono Ver producto pasa debajo del texto: la frase de 17 px usa el ancho de la fila. En em, el
-   corte sigue a la letra del navegador: 480 px con 16 px, 720 px con 24 px. La columna auto queda vacía. */
-@media (max-width:30em) {
-  .line {row-gap:2px}
-  .line img {grid-row:span 2}
-  .line>span:last-child {grid-column:2 / -1; justify-content:flex-start}
-}
-/* 280 px con 16 px, 420 px con 24 px: las palabras largas se cortan con guion y la fila no se desborda. */
-@media (max-width:17.5em) {
-  .line {grid-template-columns:54px minmax(0,1fr)}
-  .line img {height:54px}
-  .line>span:not(:last-child) {hyphens:auto; overflow-wrap:anywhere}
+/* En em, el corte sigue a la letra del navegador: 304 px con 16 px, 456 px con 24 px. */
+@media (max-width:19em) {
+  .line {grid-template-columns:60px minmax(0,1fr); column-gap:12px}
+  .line strong {font-size:1.15rem}
+  .line > span:nth-child(2) {hyphens:auto; overflow-wrap:anywhere}
+  .line > span:last-child {display:none}
+  .thumb {height:60px}
+  .thumb img {padding:5px}
 }
 @media (max-height:680px) and (max-width:850px) {
   .intro {padding:calc(var(--head) + 1.5svh) 0 3.6svh}
   .intro p {margin-top:1.5svh}
-  .actions {margin-top:2px}
+  .actions {margin-top:12px}
 }
 @media (max-width:308px) and (max-height:540px) {
   :root {--foot:calc(58px + env(safe-area-inset-bottom)); --demo:min(89vw, 41svh)}
   .intro {padding-block:var(--head) 1.4svh}
   .intro p {font-size:1.0625rem; margin-top:8px}
   .actions {display:none}
-  .dock {bottom:calc(7px + env(safe-area-inset-bottom))}
 }
 @media (min-width:560px) and (max-width:980px) and (max-height:520px) and (pointer:coarse) {
   :root {--side:4vw; --foot:calc(54px + env(safe-area-inset-bottom)); --page:calc(100svh - var(--foot)); --demo:var(--page); --detail:min(70svh,310px)}
-  .dock {bottom:calc(5px + env(safe-area-inset-bottom))}
   .story {display:grid; grid-template-columns:50% 50%}
   .intro {
     display:flex; grid-row:1; align-items:flex-start; text-align:left;
     min-height:var(--page); padding:var(--head) 0 8px;
   }
   h1 {padding:0; font-size:min((100vw - 2 * var(--edge)) * .5 / 11.4, 13svh)}
-  .intro p {font-size:1.0625rem; margin-top:12px; max-width:96%; text-wrap:pretty}
-  .actions {margin:16px 0 0; gap:14px; font-size:.9375rem}
+  .intro p {font-size:1.0625rem; margin-top:12px; text-wrap:pretty}
+  .actions {margin:16px 0 0; gap:14px}
   .actions a {gap:6px; scroll-margin-top:12px}
   .track {grid-column:2; grid-row:1; min-height:0; padding:0}
   .demo {position:relative; top:auto; margin:0; padding-top:var(--head)}
@@ -574,35 +254,18 @@ footer address span {color:var(--gray); margin-top:10px}
   .catalog {grid-column:1/-1; grid-row:2}
   .catalog-head h2 {font-size:6.5vw}
   .sample {width:min(60svh,240px)}
-  .rail {width:min(clamp(51vw,82svh,72vw), 100% - 2 * var(--dock-space)); margin-inline:auto}
-  .rail img {height:53svh}
-  .rail span {padding-top:8px}
-  .heading {margin-bottom:10px}
-  .heading h2 {font-size:clamp(1.9rem,5.5vw,3rem)}
   .tools {gap:18px}
 }
 @media (min-width:560px) and (max-width:620px) and (max-height:520px) and (pointer:coarse) {
   .actions {gap:10px}
 }
 @media (prefers-color-scheme:dark) {
-  :root {--paper:#141416; --ink:#f8f8f7; --gray:#bcbcc2; --line:#434345; --soft:#303035; --field:#6c6c71; color-scheme:dark}
-  .logo img {filter:none}
-  .line img {mix-blend-mode:normal; background:white; border-radius:6px}
-  .clients img {filter:grayscale(1) invert(1); mix-blend-mode:screen}
   .shadow {background:#000; opacity:.7}
-  .button .i-whatsapp {color:#096f36}
-  .dock .i-whatsapp {color:#55c781}
-  #cotizar :is(.error .error-message, .form-status.error) {color:#ff9895}
+  .thumb[data-encuadre=blanco] {background:#fff}
 }
 @media print {
-  .dock, #menu, .track, .arrows, .clients [aria-hidden=true], dialog {display:none !important}
+  .track {display:none !important}
   .story {display:block}
   .chapter {min-height:0}
   h1 {font-size:2.6rem}
-}
-@media (prefers-reduced-motion:reduce) {
-  :root {scroll-behavior:auto}
-  *, *::before, *::after {animation:none !important; transition:none !important}
-  .clients {overflow-x:auto; cursor:auto}
-  .clients [aria-hidden=true] {display:none}
 }

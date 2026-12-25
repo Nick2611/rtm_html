@@ -1,0 +1,35 @@
+---
+/**
+ * "Qué hacemos": lo que hace RTM en el orden en que lo necesita quien compra. A la izquierda queda fija una foto
+ * real de obra. Cada servicio lleva a WhatsApp o a una landing. Los placement services_* son eventos nuevos.
+ */
+import { Image } from 'astro:assets';
+import Icon from '../Icon.astro';
+import { foto } from '../../lib/fotos';
+import { wa } from '../../data/site';
+import { servicios } from '../../data/servicios';
+---
+<section class="pg-banda" aria-labelledby="hacemos-title">
+  <div class="wrap servicios">
+    <div class="servicios__cabeza">
+      <h2 id="hacemos-title">Qué hacemos</h2>
+      <figure>
+        <Image src={foto('proyectos_imagenes/proyecto_2.webp')} alt="Pantalla LED de Shell Helix instalada sobre un surtidor de una estación de servicio."
+               widths={[480, 720, 960, 1280]} sizes="(max-width: 850px) calc(100vw - 40px), 42vw" loading="lazy" />
+        <figcaption>Estación de servicio Shell</figcaption>
+      </figure>
+    </div>
+    <ol>
+      {servicios.map(s => (
+        <li>
+          <h3>{s.titulo}</h3>
+          <p>{s.texto}</p>
+          {s.wa
+            ? <a class="text-link" href={wa(s.wa)} target="_blank" rel="noopener noreferrer"
+                 data-conversion="whatsapp_click" data-conversion-placement={s.placement} data-context="services"><Icon name="whatsapp-logo" />{s.enlace}</a>
+            : <a class="text-link" href={s.href}>{s.enlace}<Icon name="arrow-right" /></a>}
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>
