@@ -144,6 +144,27 @@ async function deslizar(page, cdp, desde, hasta, y) {
         ver(Math.abs(camino.at(-1) - y) < 40, T + `Atrás deja en ${camino.at(-1)} y estaba en ${Math.round(y)}`);
         ver(new Set(camino).size < 6, T + `al volver la página se desplaza sola (${new Set(camino).size} posiciones)`);
       }
+      // El menú cerrado no se ve en ningún cuadro de la carga, y al cerrarlo se desvanece.
+      if (tel) for (const url of ['/', '/productos.html', '/proyectos.html', ...landings.map(n => `/productos/${n}.html`)]) {
+        const carga = await contexto.newPage();
+        await carga.addInitScript(() => {
+          window.menuVisto = 0; const t0 = performance.now();
+          (function cuadro() {
+            const nav = document.querySelector('.hdr__nav'), s = nav && getComputedStyle(nav);
+            if (s && s.position === 'fixed' && s.visibility === 'visible' && +s.opacity > .01) window.menuVisto++;
+            if (performance.now() - t0 < 700) requestAnimationFrame(cuadro);
+          })();
+        });
+        await carga.goto(O + url); await espera(750);
+        const cuadros = await carga.evaluate(() => window.menuVisto);
+        ver(cuadros === 0, `${motor} ${width} ${url} · el menú cerrado se ve ${cuadros} cuadros al cargar`);
+        if (url === '/') {
+          await carga.locator('.hdr__burger').tap(); await espera(300); await carga.locator('.hdr__burger').tap();
+          const salida = await carga.evaluate(() => document.querySelector('.hdr__nav').getAnimations().length);
+          ver(salida > 0, `${motor} ${width} · el menú se cierra sin desvanecerse`);
+        }
+        await carga.close();
+      }
       await contexto.close();
     }
     await browser.close();
