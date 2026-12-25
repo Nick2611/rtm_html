@@ -1,0 +1,306 @@
+---
+/**
+ * Cabecera única del sitio: logo, navegación centrada y "Consultar". Va en el flujo de la página, arriba de
+ * todo, con el mismo alto y la misma posición en todas: en la transición entre páginas queda quieta
+ * (view-transition-name en layouts/Base.astro). El alto es --head y sale de continuo.css.
+ * - Escritorio: "Productos" abre un panel con las líneas agrupadas por uso (lib/menu.ts).
+ * - Teléfono: el botón de menú abre la misma navegación a pantalla completa. Atrás la cierra.
+ * tone="dark": letra clara y sin fondo sobre una portada oscura a sangre, en los dos temas. En ese caso la
+ * cabecera no ocupa lugar: la portada arranca arriba de todo y le deja --head de aire.
+ *
+ * CONTRATO Ads/GA4: cada página conserva su evento. Las landings usan whatsapp_click|landing_header (el valor
+ * por defecto); servicios, form_header hacia su formulario (cta.href) y form_menu_mobile adentro del menú del
+ * teléfono (mobileCta); el resto, whatsapp_header sin placement. Un placement va una sola vez por página.
+ * Todo enlace a WhatsApp lleva data-conversion: sin él, Google Ads no cuenta el toque.
+ */
+import { Image } from 'astro:assets';
+import logo from '@repo/rtm_logo/rtmLogo-transparente.png';
+import Icon from './Icon.astro';
+import { wa } from '../data/site';
+import { menuGroups, paginas } from '../lib/menu';
+
+interface Cta { conversion: string; placement?: string; context?: string; href?: string }
+interface Props {
+  context: string;
+  advice: string;
+  /** La página actual ("/proyectos.html"). Una landing pasa "/productos.html" y se marca por su context. */
+  current?: string;
+  cta?: Cta;
+  mobileCta?: Cta;
+  tone?: 'dark';
+}
+const {
+  context, advice, current,
+  cta = { conversion: 'whatsapp_click', placement: 'landing_header' },
+  mobileCta,
+  tone,
+} = Astro.props;
+
+const isProduct = menuGroups.some(g => g.items.some(i => i.slug === context));
+const inProducts = isProduct || current === '/productos.html';
+const link = (c: Cta) => {
+  const href = c.href ?? wa(advice);
+  const outside = !href.startsWith('#') && !href.startsWith('/');
+  return {
+    outside,
+    attrs: {
+      href,
+      ...(outside && { target: '_blank', rel: 'noopener noreferrer' }),
+      'data-conversion': c.conversion, 'data-conversion-placement': c.placement || undefined, 'data-context': c.context ?? context,
+    },
+  };
+};
+const contact = link(cta);
+const inMenu = mobileCta && link(mobileCta);
+---
+<header class="hdr" id="inicio" data-tone={tone}>
+  <svg class="hdr__defs" width="0" height="0" aria-hidden="true">
+    <!-- El logo es blanco, rojo y rosa. Para el fondo claro sólo el blanco pasa a tinta: el verde de cada color
+         (rojo .2, rosa .7, blanco 1) elige su lugar en las tablas. También lo usa el pie. -->
+    <filter id="positivo" color-interpolation-filters="sRGB">
+      <feColorMatrix type="matrix" values="0 1 0 0 0  0 1 0 0 0  0 1 0 0 0  0 0 0 1 0"/>
+      <feComponentTransfer>
+        <feFuncR type="table" tableValues="1 1 1 1 .078"/>
+        <feFuncG type="table" tableValues=".21 .21 .48 .74 .078"/>
+        <feFuncB type="table" tableValues=".14 .14 .46 .76 .086"/>
+      </feComponentTransfer>
+    </filter>
+  </svg>
+  <div class="hdr__bar">
+    <a class="hdr__logo" href="/index.html">
+      <Image src={logo} alt="RTM Pantallas LED, inicio" widths={[240, 368, 510]} sizes="(max-width: 850px) 118px, 200px" loading="eager" />
+    </a>
+
+    <button id="menu" class="hdr__burger" type="button" aria-label="Menú principal" aria-expanded="false" aria-controls="nav">
+      <Icon name="list" /><Icon name="x" />
+    </button>
+
+    <nav id="nav" class="hdr__nav" aria-label="Principal">
+      <button class="hdr__toggle" type="button" aria-expanded="false" aria-controls="hdr-products" data-current={inProducts || undefined}>
+        Productos<Icon name="caret-down" />
+      </button>
+      <div class="hdr__panel" id="hdr-products">
+        <div class="hdr__groups">
+          {menuGroups.map(g => (
+            <div>
+              <p>{g.title}</p>
+              <ul>
+                {g.items.map(i => <li><a href={i.href} aria-current={i.slug === context ? 'page' : undefined}>{i.label}</a></li>)}
+              </ul>
+            </div>
+          ))}
+        </div>
+        <a class="hdr__all" href="/productos.html" aria-current={current === '/productos.html' && !isProduct ? 'page' : undefined}>
+          Ver el catálogo<Icon name="arrow-right" />
+        </a>
+      </div>
+      {paginas.map(p => <a class="hdr__page" href={p.href} aria-current={p.href === current ? 'page' : undefined}>{p.label}</a>)}
+      {inMenu && <a class="button hdr__inmenu" {...inMenu.attrs}>Completar formulario</a>}
+    </nav>
+
+    <a class="hdr__cta contact-link" {...contact.attrs}>
+      Consultar{contact.outside && <span class="sr"> por WhatsApp</span>}<Icon name={contact.outside ? 'whatsapp-logo' : 'arrow-down'} />
+    </a>
+  </div>
+</header>
+<!-- Sin JavaScript la navegación queda a la vista: Productos lleva al catálogo y, en el teléfono, ocupa una
+     segunda fila de la cabecera. -->
+<noscript><style is:inline>
+  .hdr .hdr__toggle, .hdr .hdr__burger {display:none}
+  .hdr .hdr__panel {position:static; visibility:visible; opacity:1; transform:none; width:auto; padding:0; border:0; background:none}
+  .hdr .hdr__groups {display:none}
+  .hdr .hdr__all {margin:0; padding:0}
+  @media (max-width:850px), (max-width:980px) and (max-height:520px) and (pointer:coarse) {
+    :root {--head:calc(clamp(60px,9svh,78px) + env(safe-area-inset-top,0px) + 44px)}
+    .hdr .hdr__bar {grid-template-rows:1fr 44px}
+    .hdr .hdr__nav {position:static; grid-area:2 / 1 / 3 / -1; display:flex; visibility:visible; opacity:1; padding:0; gap:0 20px; overflow-x:auto; background:none}
+    .hdr .hdr__nav > a, .hdr .hdr__all {font-size:1.0625rem; min-height:44px; white-space:nowrap}
+    .hdr .hdr__inmenu {display:none}
+  }
+</style></noscript>
+
+<script>
+  import { conAtras } from '../scripts/sitio/atras';
+
+  const header = document.querySelector<HTMLElement>('.hdr');
+  if (header) {
+    // El mismo corte que usa continuo.css para el diseño de teléfono.
+    const phone = matchMedia('(max-width:850px), (max-width:980px) and (max-height:520px) and (pointer:coarse)');
+    const burger = header.querySelector<HTMLButtonElement>('.hdr__burger')!;
+    const nav = header.querySelector<HTMLElement>('.hdr__nav')!;
+    const toggle = header.querySelector<HTMLButtonElement>('.hdr__toggle')!;
+    const panel = header.querySelector<HTMLElement>('.hdr__panel')!;
+    const open = (button: Element) => button.getAttribute('aria-expanded') === 'true';
+
+    // Lo que se abre con el teclado aparece de una, sin animación.
+    addEventListener('keydown', () => { header.dataset.keys = ''; }, true);
+    addEventListener('pointerdown', () => { delete header.dataset.keys; }, true);
+    // El contorno del foco es para quien navega con Tab (continuo.css).
+    // Arranca sin contorno: una ficha que abre sola desde un enlace directo le da el foco a la cruz.
+    const root = document.documentElement;
+    root.toggleAttribute('data-puntero', true);
+    addEventListener('pointerdown', () => root.toggleAttribute('data-puntero', true), true);
+    addEventListener('keydown', event => { if (event.key === 'Tab') root.removeAttribute('data-puntero'); }, true);
+
+    // ---------- Panel de productos (escritorio) ----------
+    const setPanel = (value: boolean) => {
+      if (value) toggle.dataset.used = '';
+      toggle.setAttribute('aria-expanded', String(value));
+    };
+    toggle.addEventListener('click', () => setPanel(!open(toggle)));
+    toggle.addEventListener('keydown', event => {
+      if (event.key !== 'ArrowDown') return;
+      event.preventDefault();
+      setPanel(true);
+      panel.querySelector('a')!.focus();
+    });
+    document.addEventListener('click', event => {
+      const target = event.target as Element;
+      if (target.closest('.hdr__panel a') || !target.closest('.hdr__panel, .hdr__toggle')) setPanel(false);
+    });
+    header.addEventListener('focusout', event => {
+      const next = event.relatedTarget as Element | null;
+      if (next && !next.closest('.hdr__panel, .hdr__toggle')) setPanel(false);
+    });
+
+    // ---------- Menú del teléfono ----------
+    const setMenu = (value: boolean) => {
+      if (value === open(burger)) return;
+      burger.setAttribute('aria-expanded', String(value));
+      if (value) nav.scrollTop = 0;
+      for (const el of document.querySelectorAll<HTMLElement>('.skip-link, main, body > footer, .dock')) el.inert = value;
+    };
+    const back = conAtras('menu', () => setMenu(false));
+    const closeMenu = () => { setMenu(false); back.cerrada(); };
+    burger.addEventListener('click', () => {
+      if (open(burger)) closeMenu();
+      else { setMenu(true); back.abierta(); }
+    });
+    nav.addEventListener('click', event => {
+      const link = (event.target as Element).closest('a');
+      if (!link || !open(burger)) return;
+      // Un ancla de esta misma página: cierra y baja. Otra página: ocupa la entrada del menú en el historial,
+      // así desde la siguiente Atrás vuelve acá con un solo toque.
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.target) return;
+      event.preventDefault();
+      setMenu(false);
+      // Safari le pasa el modo manual a la página que ocupa la entrada, y Atrás la abriría desde arriba.
+      history.scrollRestoration = 'auto';
+      if (back.encima()) location.replace(link.href);
+      else location.href = link.href;
+    });
+    phone.addEventListener('change', () => { closeMenu(); setPanel(false); });
+
+    document.addEventListener('keydown', event => {
+      if (event.key !== 'Escape') return;
+      if (open(burger)) { closeMenu(); burger.focus(); }
+      else if (open(toggle)) { setPanel(false); toggle.focus(); }
+    });
+  }
+</script>
+
+<style is:global>
+  .hdr {position:relative; z-index:4; height:var(--head); color:var(--ink)}
+  /* Los tokens del tema oscuro, para la portada oscura y para el panel que se abre encima. */
+  .hdr[data-tone=dark] {
+    --paper:#141416; --ink:#f8f8f7; --gray:#bcbcc2; --line:#434345; --soft:#303035;
+    position:absolute; inset:0 0 auto; color-scheme:dark;
+  }
+  .hdr__defs {position:absolute}
+  .hdr__bar {
+    position:relative; width:min(var(--max), 100% - 2 * var(--edge)); height:100%; margin-inline:auto;
+    display:grid; grid-template-columns:1fr auto 1fr; align-items:center;
+  }
+  .hdr svg {width:1.2em; height:1.2em; flex:none; fill:currentColor}
+  /* El archivo trae un 4 % de aire a la izquierda: el isotipo queda alineado con el texto de la página. */
+  .hdr__logo {justify-self:start; grid-column:1}
+  .hdr__logo img {width:clamp(150px,13vw,200px); margin-left:-4.2%; filter:url(#positivo)}
+  .hdr[data-tone=dark] .hdr__logo img {filter:none}
+  .hdr__burger {display:none}
+  .hdr__nav {grid-column:2; display:flex; align-items:center; gap:clamp(24px,3vw,52px)}
+  .hdr :is(.hdr__toggle, .hdr__page, .hdr__cta) {font-size:var(--text-min); font-weight:520; letter-spacing:-.01em}
+  .hdr__toggle {gap:6px}
+  .hdr__toggle svg {transition:transform .18s var(--ease)}
+  .hdr__toggle[aria-expanded=true] svg {transform:rotate(180deg)}
+  .hdr__cta {
+    grid-column:3; justify-self:end; gap:12px; min-height:46px; padding-inline:19px;
+    border:1px solid var(--line); border-radius:999px; transition:transform .16s var(--ease), border-color .16s ease;
+  }
+  .hdr__cta:active {transform:scale(.97)}
+  /* Dónde está parada la visita. */
+  .hdr :is([aria-current], .hdr__toggle[data-current]) {
+    text-decoration:underline; text-decoration-color:var(--red); text-decoration-thickness:2px; text-underline-offset:8px;
+  }
+
+  /* El panel sale de "Productos" y queda centrado en la página. */
+  .hdr__panel {
+    position:absolute; z-index:1; top:calc(100% - 10px); left:50%; width:min(940px,100%);
+    padding:28px 32px 14px; border:1px solid var(--line); border-radius:20px;
+    background:var(--paper);
+    visibility:hidden; opacity:0; transform:translate(-50%,-8px) scale(.985); transform-origin:34% 0;
+  }
+  /* La salida se anima recién después de usarlo: al cruzar el corte de teléfono el panel no parpadea. */
+  .hdr__toggle[data-used] + .hdr__panel {transition:opacity .13s ease, transform .13s ease, visibility 0s .13s}
+  .hdr .hdr__toggle[aria-expanded=true] + .hdr__panel {
+    visibility:visible; opacity:1; transform:translate(-50%,0);
+    transition:opacity .18s var(--ease), transform .18s var(--ease), visibility 0s;
+  }
+  .hdr[data-keys] :is(.hdr__panel, .hdr__nav, .hdr__toggle svg) {transition:none !important}
+  .hdr__groups {display:grid; grid-template-columns:repeat(4,auto); justify-content:space-between; gap:24px}
+  .hdr__groups p {font-size:.9375rem; line-height:1.35; margin-bottom:4px}
+  .hdr__groups a {justify-content:flex-start; font-size:var(--text-min); font-weight:570; letter-spacing:-.018em; line-height:1.2; text-align:left}
+  .hdr__all {justify-content:flex-start; width:100%; min-height:52px; margin-top:12px; font-size:var(--text-min); font-weight:570; letter-spacing:-.018em}
+  .hdr__inmenu {display:none}
+  @media (hover:hover) and (pointer:fine) {
+    .hdr :is(.hdr__toggle, .hdr__page, .hdr__groups a, .hdr__all):hover {text-decoration:underline; text-decoration-thickness:auto; text-underline-offset:5px}
+    .hdr__cta:hover {border-color:var(--ink)}
+    .hdr__all svg {transition:transform .16s var(--ease)}
+    .hdr__all:hover svg {transform:translateX(3px)}
+  }
+
+  @media (max-width:850px), (max-width:980px) and (max-height:520px) and (pointer:coarse) {
+    .hdr__bar {grid-template-columns:1fr auto 44px; column-gap:14px; padding-top:var(--inset); isolation:isolate}
+    .hdr__logo img {width:118px}
+    .hdr :is(.hdr__logo, .hdr__cta, .hdr__burger) {position:relative; z-index:1; grid-row:1}
+    .hdr__cta {grid-column:2; min-height:44px; padding:0; border:0; gap:6px}
+    .hdr__burger {display:flex; grid-column:3; width:44px; margin-right:max(-10px, env(safe-area-inset-right, 0px) - var(--edge))}
+    .hdr__burger svg {width:26px; height:26px}
+    .hdr__burger svg:last-child, .hdr__burger[aria-expanded=true] svg:first-child {display:none}
+    .hdr__burger[aria-expanded=true] svg:last-child {display:block}
+
+    /* La navegación ocupa la pantalla por debajo de la barra: el botón que la abre es el que la cierra. */
+    .hdr__nav {
+      position:fixed; inset:0; z-index:0; display:block; overflow:auto; overscroll-behavior:contain;
+      padding:calc(var(--head) + 8px) var(--edge) calc(24px + env(safe-area-inset-bottom)); background:var(--paper);
+      visibility:hidden; opacity:0; transition:opacity .14s ease, visibility 0s .14s;
+    }
+    .hdr__burger[aria-expanded=true] + .hdr__nav {visibility:visible; opacity:1; transition:opacity .2s ease, visibility 0s}
+    /* Con el menú abierto la barra se fija y la página queda quieta detrás. */
+    .hdr:has(.hdr__burger[aria-expanded=true]) .hdr__bar {position:fixed; inset:0 0 auto; width:auto; height:var(--head); margin:0; padding-inline:var(--edge)}
+    :root:has(.hdr__burger[aria-expanded=true]) {overflow:hidden; scrollbar-gutter:stable}
+    .hdr__toggle {display:none}
+    .hdr .hdr__panel, .hdr .hdr__toggle + .hdr__panel {
+      position:static; width:auto; padding:0; border:0; border-radius:0; background:none;
+      visibility:inherit; opacity:1; transform:none; transition:none;
+    }
+    .hdr__groups {grid-template-columns:repeat(2,minmax(0,1fr)); gap:22px 20px}
+    .hdr__all {min-height:56px}
+    .hdr .hdr__page {display:flex; justify-content:flex-start; min-height:56px; border-top:1px solid var(--line); font-size:1.375rem; font-weight:590; letter-spacing:-.035em}
+    .hdr__inmenu {display:flex; margin-top:16px}
+  }
+  @media (max-width:370px) {
+    .hdr__bar {column-gap:8px}
+    .hdr__logo img {width:102px}
+  }
+  @media (max-width:308px) {
+    .hdr__logo img {width:min(34vw,88px)}
+    .hdr__cta svg {display:none}
+    .hdr__groups {grid-template-columns:minmax(0,1fr)}
+  }
+  @media (prefers-color-scheme:dark) {
+    .hdr__logo img {filter:none}
+  }
+  @media print {
+    .hdr__nav, .hdr__burger {display:none}
+  }
+</style>

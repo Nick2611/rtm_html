@@ -1,0 +1,28 @@
+---
+/**
+ * Busca entre todos los modelos mientras se escribe (scripts/catalogo/catalogo.ts). No es un <form>: no envía nada, y
+ * el acceso fijo de WhatsApp se esconde donde hay un formulario (Dock.astro).
+ */
+import Icon from '../Icon.astro';
+---
+<div class="buscador" role="search">
+  <label class="sr" for="global-search">Buscar un modelo</label>
+  <Icon name="magnifying-glass" />
+  <input type="search" id="global-search" placeholder="Buscar un modelo" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-controls="todos" />
+</div>
+
+<style>
+  .buscador {position:relative; flex:none; width:clamp(260px, 24vw, 340px)}
+  .buscador :global(svg) {position:absolute; left:16px; top:50%; width:20px; height:20px; margin-top:-10px; color:var(--gray); pointer-events:none}
+  /* La cruz para borrar es la del navegador, que en Chrome es azul. */
+  .buscador input::-webkit-search-cancel-button {filter:grayscale(1)}
+  input {
+    width:100%; height:48px; padding:0 14px 0 46px; border:1px solid var(--field); border-radius:999px;
+    font-size:var(--text-min); -webkit-appearance:none; appearance:none;
+  }
+  input::placeholder {color:var(--gray); opacity:1}
+  input:focus-visible {outline-offset:1px}
+  @media (max-width:850px) {
+    .buscador {width:100%}
+  }
+</style>

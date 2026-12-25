@@ -1,0 +1,211 @@
+/* Guía, servicios, privacidad y la página de error, sobre la base común (continuo.css).
+   Superficies: --paper, y --soft en .pg-banda, que ocupa todo el ancho. El pie también es --soft, así que la última
+   sección de cada página va sobre --paper. */
+@import './continuo.css';
+body {font-size:var(--text-min)}
+h2 {font-size:clamp(2.6rem,4.2vw,4.6rem)}
+summary svg {width:1.26em; height:1.26em; flex:none; transition:transform .28s var(--ease)}
+/* El borde de los campos, 3:1 también contra --soft. */
+.pg-banda {--field:#7c7c82; background:var(--soft); padding-block:var(--air)}
+
+/* Portada de guía y servicios: el texto en el 45 % y una foto real 4:3. */
+.pg-portada {
+  display:grid; grid-template-columns:45% minmax(0,1fr); column-gap:clamp(24px,4vw,72px); align-items:center;
+  padding-block:clamp(24px,4svh,56px) var(--air);
+}
+.pg-portada h1 {font-size:clamp(2.6rem,4.7vw,5.2rem)}
+.pg-portada p {margin-top:clamp(20px,2vw,34px); font-size:clamp(1.1rem,1.45vw,1.52rem); line-height:1.46}
+.pg-portada img {
+  width:100%; max-width:calc(560px * 4 / 3); justify-self:end; aspect-ratio:4/3; object-fit:cover;
+  border-radius:var(--r-photo); background:var(--soft);
+}
+
+/* Cómo elegir: las preguntas a la izquierda y la respuesta a la derecha. */
+.elegidor {display:grid; grid-template-columns:minmax(0,5fr) minmax(0,7fr); gap:clamp(32px,5vw,88px); align-items:start}
+.elegidor fieldset {min-width:0; margin:clamp(24px,2.4vw,36px) 0 0; padding:0; border:0}
+.elegidor legend {padding:0; font-weight:570; font-size:1.18rem; letter-spacing:-.018em}
+.opciones {display:flex; flex-wrap:wrap; gap:10px; margin-top:12px}
+.opciones label {position:relative; display:flex; cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent}
+.opciones input {position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer}
+.opciones span {
+  display:flex; align-items:center; min-height:52px; padding:10px 22px; border:1px solid var(--field); border-radius:999px;
+  font-weight:540; letter-spacing:-.012em; line-height:1.2; transition:transform .16s var(--ease);
+  pointer-events:none; /* con el scale quedaría por encima del radio y le sacaría el toque */
+}
+.opciones label:active span {transform:scale(.97)}
+.opciones :checked + span {background:var(--ink); border-color:var(--ink); color:var(--paper)}
+.opciones :focus-visible + span {outline:var(--ring) solid var(--ink); outline-offset:3px}
+.respuesta h3 {margin-top:clamp(20px,2vw,30px); font-size:clamp(1.7rem,2.5vw,2.6rem)}
+.respuesta h3 a {gap:.35em; text-align:left}
+.respuesta h3 svg {width:.72em; height:.72em; flex:none; fill:currentColor; transition:transform .16s var(--ease)}
+.respuesta > p {margin-top:12px; font-size:1.18rem}
+.elegidor__respuesta .button {margin-top:20px}
+.respuesta:not([hidden]) ~ .respuesta:not([hidden]) {margin-top:48px}
+.muestra {position:relative}
+.muestra img {width:100%; aspect-ratio:16/9; object-fit:cover; border-radius:var(--r-photo); background:#050505}
+.muestra figcaption {margin-top:10px; color:var(--gray)}
+/* La lupa mide 40 mm de pantalla de lado a lado: cada punto es un LED y --mm, la distancia entre dos. */
+.lupa {
+  container-type:inline-size; position:absolute; left:5%; top:calc((100% - 1.5em - 10px) / 2); width:32%; aspect-ratio:1; translate:0 -50%;
+  overflow:hidden; border-radius:50%; background:#0b0606; box-shadow:0 0 0 1px rgb(255 255 255 / .38);
+}
+.lupa::before {
+  content:""; position:absolute; inset:0;
+  background:linear-gradient(152deg, #48090a 8%, #ff2a24 34%, #ffb3a4 45%, #ff2a24 55%, #5c0c0d 82%);
+  --led:calc(var(--mm) / 40 * 100cqw);
+  -webkit-mask:radial-gradient(circle closest-side, #000 60%, transparent 70%) 50% 50% / var(--led) var(--led);
+  mask:radial-gradient(circle closest-side, #000 60%, transparent 70%) 50% 50% / var(--led) var(--led);
+}
+
+/* Qué va con cada uso: el índice queda a la vista mientras se recorre la lista. En el teléfono no está: iría pegado a la lista. */
+.productos {
+  display:grid; grid-template-columns:minmax(0,4fr) minmax(0,8fr); gap:clamp(32px,5vw,88px); align-items:start;
+  padding-block:var(--air); padding-inline-end:var(--clearance);
+}
+.productos__indice {position:sticky; top:32px}
+.productos__indice ul {margin-top:clamp(20px,2vw,32px)}
+.productos__indice a {justify-content:flex-start; color:var(--gray); font-weight:520}
+.productos__indice a::after {content:""; width:7px; height:7px; border-radius:50%; background:var(--red); opacity:0; transition:opacity .16s}
+.productos__indice a[aria-current] {color:var(--ink)}
+.productos__indice a[aria-current]::after {opacity:1}
+.grupo + .grupo {margin-top:clamp(44px,4vw,72px)}
+.grupo > h3 {font-size:1.125rem; font-weight:600; letter-spacing:-.02em; line-height:1.2}
+.producto {
+  display:grid; grid-template-columns:minmax(0,3fr) minmax(0,5fr); gap:clamp(20px,2.6vw,44px); align-items:start;
+  position:relative; padding-block:clamp(24px,2.4vw,36px); scroll-margin-top:24px;
+}
+.producto + .producto {border-top:1px solid var(--line)}
+.producto:last-child {padding-bottom:0}
+.producto__foto {display:block; border-radius:var(--r-photo); overflow:hidden; background:var(--soft)}
+.producto__foto img {width:100%; aspect-ratio:1; object-fit:cover; transition:transform .42s var(--ease)}
+.producto h4 {margin:0; font-size:clamp(1.7rem,2.3vw,2.4rem); font-weight:590; letter-spacing:-.045em; line-height:1.05}
+/* Toda la fila lleva a la landing; los modelos van encima de ese enlace. */
+.producto h4 a {display:flex; justify-content:space-between; min-height:0; text-align:left}
+.producto h4 a::after {content:""; position:absolute; inset:0}
+.producto h4 svg {width:.72em; height:.72em; flex:none; fill:currentColor; transition:transform .16s var(--ease)}
+.producto p {margin-top:12px; font-size:1.18rem}
+.producto details {position:relative; z-index:1; margin-top:8px}
+.producto summary {font-weight:520}
+.producto details[open] summary svg {transform:rotate(180deg)}
+.producto h5 {margin:14px 0 2px; color:var(--gray); font-size:var(--text-min); font-weight:520}
+.producto details a {display:grid; grid-template-columns:minmax(0,9.5em) minmax(0,1fr); gap:2px 16px; align-items:baseline; justify-content:start; padding-block:9px; line-height:1.35}
+.producto details strong {font-weight:580; letter-spacing:-.02em}
+.producto details a span {color:var(--gray)}
+
+/* Cierre de la guía. */
+.cierre {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; gap:24px clamp(32px,5vw,88px); align-items:center;
+  padding-block:0 var(--air);
+}
+.cierre p {padding-inline-end:var(--clearance); margin-top:16px; font-size:1.18rem}
+.cierre .actions {margin-top:0}
+
+/* Servicios. */
+.servicios {display:grid; grid-template-columns:minmax(0,5fr) minmax(0,6fr); gap:clamp(32px,6vw,112px); align-items:start}
+.servicios__cabeza {position:sticky; top:32px}
+.servicios figure {margin-top:clamp(24px,2.6vw,40px)}
+.servicios img {width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:var(--r-photo)}
+.servicios figcaption {margin-top:10px; color:var(--gray)}
+.servicios li {padding-block:clamp(26px,2.8vw,44px)}
+.servicios li + li {border-top:1px solid var(--line)}
+.servicios li:first-child {padding-top:0}
+.servicios li:last-child {padding-bottom:0}
+.servicios h3 {font-size:clamp(1.7rem,2.6vw,2.7rem)}
+.servicios li p {margin-block:14px 8px; font-size:1.18rem}
+.formatos {padding-block:var(--air) calc(var(--air) / 2)}
+.formatos__cabeza {display:flex; flex-wrap:wrap; justify-content:space-between; align-items:end; gap:8px 32px}
+.formatos ul {display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:clamp(16px,1.8vw,28px); margin-top:clamp(24px,2.8vw,44px)}
+.formatos li a {display:block; border-radius:var(--r-photo)}
+.formatos img {width:100%; aspect-ratio:4/5; object-fit:cover; border-radius:var(--r-photo); background:var(--soft)}
+.formatos strong {display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:16px; font-size:1.48rem; font-weight:580; letter-spacing:-.04em; line-height:1.15}
+.formatos strong svg {width:1em; height:1em; flex:none; fill:currentColor; transition:transform .16s var(--ease)}
+.formatos li span {display:block; margin-top:6px; color:var(--gray); line-height:1.4}
+#contacto {padding-top:calc(var(--air) / 2)}
+
+/* Privacidad: el texto legal en una columna que se lee de corrido. */
+.legal {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(0,42em); gap:0 clamp(32px,6vw,112px); align-items:start;
+  padding-block:clamp(24px,4svh,56px) var(--air);
+}
+.legal > header {position:sticky; top:32px}
+.legal h1 {font-size:clamp(2.6rem,4.2vw,4.8rem)}
+.legal > header p {margin-top:20px}
+.legal > ol {counter-reset:punto}
+.legal > ol > li {counter-increment:punto; padding-block:clamp(26px,2.4vw,36px); border-bottom:1px solid var(--line)}
+.legal > ol > li:first-child {padding-top:8px}
+.legal h2 {display:flex; gap:.6em; margin:0; font-size:1.5rem; line-height:1.15; letter-spacing:-.035em}
+.legal h2::before {content:counter(punto); min-width:.7em; color:var(--gray); font-weight:470; font-variant-numeric:tabular-nums}
+.legal :is(li p, li li) {color:var(--ink); line-height:1.6; letter-spacing:-.005em}
+.legal li > :is(p, ul) {margin-top:12px; font-size:1.125rem}
+.legal li ul {padding-left:1.15em; list-style:disc}
+.legal li li::marker {color:var(--gray)}
+.legal li a {display:inline; min-height:0; text-decoration:underline; text-underline-offset:.18em; overflow-wrap:anywhere}
+.legal .tel {white-space:nowrap}
+.legal__cierre {grid-column:2; padding-top:clamp(28px,2.6vw,40px)}
+.legal__cierre p {font-size:1.18rem}
+.legal__cierre .button {margin-top:20px}
+
+/* Error: el número está hecho con puntos de luz, como una pantalla vista de cerca. */
+.error404 {display:grid; align-content:center; min-height:calc(82svh - var(--head)); padding-block:24px var(--air)}
+.error404 h1 {
+  width:fit-content; font-size:clamp(9rem,27vw,25rem); line-height:.86; letter-spacing:-.06em; padding-right:.06em;
+  --led:.034em;
+  -webkit-mask:radial-gradient(circle closest-side, #000 74%, transparent 88%) 0 0 / var(--led) var(--led);
+  mask:radial-gradient(circle closest-side, #000 74%, transparent 88%) 0 0 / var(--led) var(--led);
+}
+.error404 h2 {margin-top:.55em; font-size:clamp(1.9rem,3.4vw,3.4rem)}
+.error404 .actions {margin-top:clamp(20px,2vw,32px)}
+
+@media (hover:hover) and (pointer:fine) {
+  .opciones label:hover :not(:checked) + span {border-color:var(--ink)}
+  .productos__indice a:hover, .producto details a:hover span {color:var(--ink)}
+  .producto:has(h4 a:hover) .producto__foto img {transform:scale(1.025)}
+  .producto h4 a:hover svg, .respuesta h3 a:hover svg, .formatos li a:hover svg {transform:translateX(3px)}
+  .text-link[href^="/"]:hover svg {transform:translateX(3px)}
+  .text-link[href^="#"]:hover svg {transform:translateY(3px)}
+  .producto details a:hover strong, .legal li a:hover {text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:.2em}
+}
+@media (max-width:1100px) {
+  .producto {grid-template-columns:minmax(0,2fr) minmax(0,5fr)}
+  .producto details a {grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:850px), (max-width:980px) and (max-height:520px) and (pointer:coarse) {
+  h2 {font-size:clamp(2.3rem,10vw,4rem)}
+  .pg-portada {grid-template-columns:minmax(0,1fr); justify-items:center; text-align:center; padding-block:20px var(--air)}
+  .pg-portada h1 {font-size:clamp(2.5rem,min(11.4vw,13svh),4.6rem)}
+  .pg-portada p {margin:16px auto 0; font-size:clamp(1.0625rem,4.25vw,1.22rem); text-wrap:balance}
+  .pg-portada .actions {justify-content:center; margin-top:20px}
+  .pg-portada img {max-width:none; margin-top:28px}
+  .elegidor, .productos, .servicios, .cierre, .legal {grid-template-columns:minmax(0,1fr)}
+  .elegidor {gap:36px}
+  .lupa {left:4%; width:36%}
+  .productos {gap:24px; padding-inline-end:0}
+  .productos__indice, .servicios__cabeza, .legal > header {position:static}
+  .productos__indice nav {display:none}
+  .producto {grid-template-columns:clamp(96px,30vw,220px) minmax(0,1fr); gap:18px}
+  .producto h4 {font-size:clamp(1.5rem,6.4vw,2.2rem)}
+  .producto p {margin-top:8px; font-size:var(--text-min)}
+  .cierre .actions {margin-top:4px}
+  .servicios {gap:36px}
+  .servicios li p, .respuesta > p, .cierre p {font-size:1.0625rem}
+  .formatos ul {grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px 14px}
+  .formatos strong {font-size:1.25rem}
+  .legal h1 {font-size:clamp(2.4rem,10.6vw,4.4rem)}
+  .legal > header {margin-bottom:28px}
+  .legal__cierre {grid-column:1}
+  .error404 {min-height:calc(76svh - var(--head))}
+  .error404 h1 {font-size:min(43vw,16rem); --led:.05em}
+}
+@media (max-width:370px) {
+  .pg-portada .button {gap:7px; letter-spacing:-.02em}
+}
+@media (prefers-color-scheme:dark) {
+  .pg-banda {--field:#86868c}
+}
+@media (prefers-reduced-motion:reduce) {
+  .producto:has(h4 a:hover) .producto__foto img {transform:none}
+}
+@media print {
+  .productos__indice, .elegidor fieldset {display:none}
+  .productos {display:block}
+}

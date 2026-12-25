@@ -1,0 +1,35 @@
+---
+/**
+ * "Según tu negocio": las líneas de producto agrupadas por uso, una fila por línea que lleva a su
+ * página, y el panel suelto que llega desde la pantalla de la portada (.sample, scripts/home/pantalla.ts).
+ * CONTRATO: cada fila es servicios_category_click|servicios_home con data-conversion-category=<slug>,
+ * como las tarjetas de la home de producción. El id "productos" es el destino del menú.
+ * El título va en dos renglones: en una sola línea llegaba a la trayectoria del panel.
+ */
+import { Image } from 'astro:assets';
+import Icon from '../Icon.astro';
+import { grupos } from '../../data/home/productos';
+---
+<section class="chapter catalog" id="productos" aria-labelledby="productos-title">
+  <div class="catalog-head">
+    <h2 id="productos-title">Según tu<br>negocio</h2>
+    <div class="sample" role="slider" aria-keyshortcuts="P" aria-describedby="motion-help" tabindex="0" aria-label="Girar panel. Tocá, arrastrá o usá las flechas." aria-valuemin="0" aria-valuemax="359" aria-valuenow="0" aria-valuetext="Frente" hidden></div>
+  </div>
+  <div class="lines">
+    {grupos.map(g => (
+      <div class="use">
+        <h3>{g.titulo}</h3>
+        <ul>
+          {g.lineas.map(l => (
+            <li><a class="line" href={`/productos/${l.slug}.html`}
+                   data-conversion="servicios_category_click" data-conversion-category={l.slug} data-conversion-placement="servicios_home">
+              <span class="thumb" data-encuadre={l.encuadre}><Image src={l.foto} alt="" widths={[160, 320, 480]} sizes="160px" loading="lazy" fetchpriority="low" /></span>
+              <span><strong>{l.nombre}</strong><small>{l.frase}</small></span>
+              <span><Icon name="arrow-right" /></span>
+            </a></li>
+          ))}
+        </ul>
+      </div>
+    ))}
+  </div>
+</section>

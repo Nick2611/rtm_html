@@ -1,0 +1,67 @@
+---
+/**
+ * Galería de obras. Las filas se arman solas: cada foto se ve entera y ocupa un ancho proporcional a su forma (--r),
+ * así una fila siempre llega de borde a borde y el filtro no deja huecos. Tocar una obra abre el visor en esa obra;
+ * sin JavaScript el enlace abre la foto o el video. Al principio se ven doce (proyectos.css) y un botón muestra el resto.
+ */
+import { Image, getImage } from 'astro:assets';
+import Icon from '../Icon.astro';
+import Filtro from '../catalogo/Filtro.astro';
+import { jsonScript } from '../../lib/visor';
+import { obras, portada, tipo, tipos, type Obra } from '../../data/proyectos';
+import type { ObraVisor } from '../../scripts/proyectos/visor';
+
+const conVideo = obras.filter(o => o.medios.some(m => m.video));
+const opciones = [
+  { id: 'todos', label: 'Todos' },
+  ...tipos.map(t => ({ id: t.slug, label: t.label })),
+  { id: 'con-video', label: 'Con video' },
+];
+
+const plural = (n: number, uno: string, varios: string) => (n === 0 ? '' : n === 1 ? uno : `${n} ${varios}`);
+/** Lo que abre la obra, para el lector de pantalla: "3 fotos y 2 videos". Una sola foto no lleva ícono. */
+function contenido(o: Obra) {
+  if (o.medios.length === 1) return o.medios[0].video ? 'Video' : '';
+  const videos = o.medios.filter(m => m.video).length, fotos = o.medios.length - videos;
+  return [plural(fotos, '1 foto', 'fotos'), plural(videos, '1 video', 'videos')].filter(Boolean).join(' y ');
+}
+/** Proporción hasta la que una foto va de a dos por fila en el teléfono. */
+const VERTICAL = 1.1;
+const ratio = (o: Obra) => o.medios[0].src.width / o.medios[0].src.height;
+
+const visor: ObraVisor[] = await Promise.all([portada, ...obras].map(async o => {
+  const t = tipo(o.tipos[0]);
+  return {
+    id: o.id, titulo: o.titulo, detalle: o.detalle ?? '', tipo: t.label, href: t.href,
+    medios: await Promise.all(o.medios.map(async m => {
+      const img = await getImage({ src: m.src, width: Math.min(m.src.width, 1600), format: 'webp' });
+      return { src: img.src, w: Number(img.attributes.width), h: Number(img.attributes.height), alt: m.alt, video: m.video };
+    })),
+  };
+}));
+const tapa = (o: Obra) => o.medios[0].video ?? visor.find(v => v.id === o.id)!.medios[0].src;
+---
+<section class="galeria" aria-label="Proyectos" data-galeria>
+  <Filtro label="Filtrar proyectos" opciones={opciones} anclas />
+  <ul class="wrap obras">
+    {obras.map((o, i) => {
+      const r = ratio(o), extra = contenido(o);
+      return (
+        <li id={`obra-${o.id}`} data-tipos={[...o.tipos, ...(conVideo.includes(o) ? ['con-video'] : [])].join(' ')} data-vertical={r < VERTICAL || undefined}
+            style={`--r:${r.toFixed(4)}`}>
+          <a class="obra" href={tapa(o)} data-obra={o.id} aria-haspopup="dialog">
+            <span class="obra__foto">
+              <Image src={o.medios[0].src} alt={o.medios[0].alt} widths={[320, 480, 720, 960, 1280]}
+                     sizes={`(max-width: 850px) ${r < VERTICAL ? '45vw' : '92vw'}, ${Math.round(Math.min(r * 34, 62))}vw`} loading={i < 2 ? 'eager' : 'lazy'} />
+              {extra && <span class="obra__extra"><Icon name={o.medios.some(m => m.video) ? 'play' : 'images'} /><span class="sr">{extra}</span></span>}
+            </span>
+            <strong>{o.titulo}</strong>
+            {o.detalle && <span>{o.detalle}</span>}
+          </a>
+        </li>
+      );
+    })}
+  </ul>
+  <div class="wrap obras-mas" data-mas><button type="button" class="text-link">Ver más proyectos<Icon name="arrow-down" /></button></div>
+  <script type="application/json" data-obras set:html={jsonScript(visor)} />
+</section>

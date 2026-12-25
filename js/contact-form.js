@@ -6,8 +6,22 @@
   'use strict';
 
   const API_ENDPOINT = 'https://2j77uv25gk.execute-api.us-east-1.amazonaws.com/Prod/send-email';
-  const NAME_PATTERN = /^[\p{L}\p{M}][\p{L}\p{M}'’ -]*$/u;
-  const PHONE_PATTERN = /^\+?[0-9][0-9 ()-]*$/;
+  // Los mismos patrones que backend/lambda/send-email/validation.js.
+  const NAME_PATTERN = /^[\p{L}\p{M}][\p{L}\p{M}'’. -]*$/u;
+  const PHONE_PATTERN = /^\+?[0-9(][0-9 ()-]*$/;
+  const LINE_BREAK_PATTERN = /\r\n?|[\u000B\u000C]/g;
+  // Holgado para una Lambda lenta: cortar mientras sigue enviando deja la consulta enviada y lleva a
+  // repetirla.
+  const REQUEST_TIMEOUT_MS = 25000;
+  const WHATSAPP_URL = 'https://wa.me/5491151531530';
+  const WHATSAPP_LINK_SELECTOR = 'a[href*="wa.me/"]';
+  const WHATSAPP_DEFAULT_TEXT = 'Hola, quiero asesoramiento para una pantalla LED.';
+  const FAILURE_MESSAGES = Object.freeze({
+    network: 'No pudimos enviar la consulta. Revisá tu conexión.',
+    timeout: 'No recibimos confirmación del envío.',
+    http: 'No pudimos enviar la consulta.'
+  });
+  const editedFields = new WeakSet();
   const SOLUTION_OPTIONS = Object.freeze([
     'Pantallas LED Indoor',
     'Pantallas LED Outdoor',
@@ -68,6 +82,7 @@
     'soluciones:unidades-de-colectivos': 'Cartelería LED para colectivos',
     'soluciones:unidades-comercios': 'Unidades LED para comercios',
     'soluciones:porticos': 'Pórticos y señalización vial',
+    porticos: 'Pórticos y señalización vial',
     'soluciones:disenos-especiales': 'Diseños especiales y proyectos a medida',
     'iluminacion-profesional:beam': 'Iluminación: cabezales móviles Beam',
     'iluminacion-profesional:3en1': 'Iluminación: cabezales móviles 3 en 1',
@@ -229,8 +244,8 @@
 
     const referrer = sanitizeContextValue(documentLike?.referrer, 1000);
     const referrerUrl = referrer ? locationUrl({ href: referrer }) : null;
-    const product = queryValue(url.searchParams, QUERY_PARAM_NAMES.product)
-      || (referrerUrl ? queryValue(referrerUrl.searchParams, QUERY_PARAM_NAMES.product) : '');
+    // El modelo sale sólo de esta URL: el de la página anterior puede ser una ficha que ya se cerró.
+    const product = queryValue(url.searchParams, QUERY_PARAM_NAMES.product);
     const category = queryValue(url.searchParams, QUERY_PARAM_NAMES.category)
       || (referrerUrl ? queryValue(referrerUrl.searchParams, QUERY_PARAM_NAMES.category) : '');
     const page = sanitizeContextValue(url.pathname || '/', 500);
@@ -341,7 +356,8 @@
   }
 
   function sanitizePhoneInput(value) {
-    const allowedCharacters = String(value).replace(/[^0-9+()\s-]/g, '');
+    // Sin el espacio inicial de un número pegado, que si no deja al + fuera de la primera posición.
+    const allowedCharacters = String(value).replace(/[^0-9+()\s-]/g, '').trimStart();
     const withoutExtraPlusSigns = allowedCharacters
       .split('')
       .filter((character, index) => character !== '+' || index === 0)
@@ -350,9 +366,18 @@
     return withoutExtraPlusSigns.replace(/\s+/g, ' ').slice(0, 25);
   }
 
+  // El mismo recorte que hace la Lambda antes de validar (readText en validation.js): la consulta
+  // conserva los saltos de línea y el resto colapsa cualquier espacio, incluido el duro.
+  function normalizeFieldValue(fieldName, value) {
+    const trimmed = String(value).trim();
+    return fieldName === 'consulta'
+      ? trimmed.replace(LINE_BREAK_PATTERN, '\n')
+      : trimmed.replace(/\s+/g, ' ');
+  }
+
   function validateName(value) {
     if (value.length < 2 || value.length > 80 || !NAME_PATTERN.test(value)) {
-      return 'Usá entre 2 y 80 caracteres: letras, espacios, apóstrofes o guiones.';
+      return 'Usá solo letras (mínimo 2).';
     }
     return '';
   }
@@ -360,23 +385,22 @@
   function validatePhone(value) {
     const digitCount = value.replace(/\D/g, '').length;
     if (value.length > 25 || !PHONE_PATTERN.test(value) || digitCount < 8 || digitCount > 15) {
-      return 'Ingresá un teléfono válido de entre 8 y 15 números.';
+      return 'Ingresá entre 8 y 15 números.';
     }
     return '';
   }
 
   function validateMessage(value) {
     if (value.length < 10 || value.length > 2000) {
-      return 'La consulta debe tener entre 10 y 2000 caracteres.';
+      return 'Usá entre 10 y 2000 caracteres.';
     }
     return '';
   }
 
-  function validateField(field) {
-    const value = field.value.trim();
-    const fieldName = field.name;
+  function validateFieldValue(fieldName, rawValue, required = false) {
+    const value = normalizeFieldValue(fieldName, rawValue);
 
-    if (field.required && !value) return 'Este campo es obligatorio.';
+    if (required && !value) return 'Este campo es obligatorio.';
     if (!value) return '';
 
     if (fieldName === 'nombre' || fieldName === 'apellido') return validateName(value);
@@ -397,6 +421,10 @@
     return '';
   }
 
+  function validateField(field) {
+    return validateFieldValue(field.name, field.value, field.required);
+  }
+
   function fieldContainer(field) {
     return field.closest('.form-field, .field');
   }
@@ -407,12 +435,30 @@
 
     container?.classList.toggle('error', Boolean(message));
     field.setAttribute('aria-invalid', message ? 'true' : 'false');
+    if (!errorElement) return;
 
-    if (errorElement) {
-      errorElement.textContent = message;
-      if (!errorElement.id) errorElement.id = `${field.id || field.name}-error`;
-      field.setAttribute('aria-describedby', errorElement.id);
-    }
+    errorElement.textContent = message;
+    if (!errorElement.id) errorElement.id = `${field.id || field.name}-error`;
+    const otherIds = describedByIds(field).filter(id => id !== errorElement.id);
+    setDescribedBy(field, message ? [errorElement.id, ...otherIds] : otherIds);
+  }
+
+  function describedByIds(field) {
+    return (field.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
+  }
+
+  function setDescribedBy(field, ids) {
+    if (ids.length) field.setAttribute('aria-describedby', ids.join(' '));
+    else field.removeAttribute('aria-describedby');
+  }
+
+  // La ayuda de un campo (la del teléfono) se lee siempre, también junto al error.
+  function linkFieldHint(field) {
+    const hint = fieldContainer(field)?.querySelector('.field-hint');
+    if (!hint) return;
+    if (!hint.id) hint.id = `${field.id || field.name}-hint`;
+    const ids = describedByIds(field);
+    if (!ids.includes(hint.id)) setDescribedBy(field, [...ids, hint.id]);
   }
 
   function populateSelect(select, options) {
@@ -447,30 +493,34 @@
     }
   }
 
+  // Abre cada panel opcional que tenga un campo con error.
+  function revealErrors(invalidFields) {
+    invalidFields.forEach(field => {
+      const optionalGroup = field.closest('details');
+      if (optionalGroup) optionalGroup.open = true;
+    });
+  }
+
   function validateForm(form) {
     const fields = Array.from(form.querySelectorAll('input:not([type="hidden"]), select, textarea'));
-    let firstInvalidField = null;
-
-    fields.forEach(field => {
+    const invalidFields = fields.filter(field => {
       const message = validateField(field);
       setFieldError(field, message);
-      if (message && !firstInvalidField) firstInvalidField = field;
+      return Boolean(message);
     });
 
-    if (firstInvalidField) {
-      const optionalGroup = firstInvalidField.closest('details');
-      if (optionalGroup) optionalGroup.open = true;
-      firstInvalidField.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      firstInvalidField.focus();
-      return false;
-    }
+    if (invalidFields.length === 0) return true;
 
-    return true;
+    revealErrors(invalidFields);
+    invalidFields[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+    // Sin preventScroll el foco corta el desplazamiento suave y el campo queda tapado arriba.
+    invalidFields[0].focus({ preventScroll: true });
+    return false;
   }
 
   function getFormValue(formData, fieldName) {
     const value = formData.get(fieldName);
-    return typeof value === 'string' ? value.trim() : '';
+    return typeof value === 'string' ? normalizeFieldValue(fieldName, value) : '';
   }
 
   function buildPayload(form) {
@@ -482,6 +532,10 @@
       tipoCliente: getFormValue(formData, 'tipoCliente'),
       otroTipoCliente: getFormValue(formData, 'otroTipoCliente'),
       telefono: getFormValue(formData, 'telefono'),
+      // Los selectores del formulario de la home; las demás páginas los mandan vacíos.
+      tipoProyecto: getFormValue(formData, 'tipoProyecto'),
+      inversion: getFormValue(formData, 'inversion'),
+      plazo: getFormValue(formData, 'plazo'),
       tipoSolucion: getFormValue(formData, 'tipoSolucion'),
       consulta: getFormValue(formData, 'consulta')
     };
@@ -495,46 +549,83 @@
     return field && typeof field.value === 'string' ? field : null;
   }
 
+  // Marca los campos que rechazó la Lambda y enfoca el primero. Devuelve si marcó alguno.
   function applyServerErrors(form, errors) {
-    let firstInvalidField = null;
-
-    Object.entries(errors || {}).forEach(([name, message]) => {
+    const invalidFields = Object.entries(errors || {}).flatMap(([name, message]) => {
       const field = findField(form, name);
-      if (!field) return;
+      if (!field || typeof message !== 'string') return [];
       setFieldError(field, message);
-      if (!firstInvalidField) firstInvalidField = field;
+      return [field];
     });
 
-    if (firstInvalidField) {
-      const optionalGroup = firstInvalidField.closest('details');
-      if (optionalGroup) optionalGroup.open = true;
-      firstInvalidField.focus();
-    }
+    revealErrors(invalidFields);
+    invalidFields[0]?.focus();
+    return invalidFields.length > 0;
   }
 
-  function setFormStatus(form, message, type = '') {
+  /**
+   * El enlace a WhatsApp del estado de error, para que la consulta no se pierda. Lleva el mensaje del
+   * enlace a WhatsApp más cercano al formulario, sin la marca de origen que `conversion-tracking.js`
+   * le agrega al tocarlo (el texto original queda en `data-rtm-wa-base-text`).
+   */
+  function whatsappFallbackLink(form) {
+    const source = form.closest('section')?.querySelector(WHATSAPP_LINK_SELECTOR)
+      || globalScope.document.querySelector(WHATSAPP_LINK_SELECTOR);
+    let text = source?.dataset.rtmWaBaseText;
+    if (typeof text !== 'string') {
+      try {
+        text = source ? new URL(source.href).searchParams.get('text') : '';
+      } catch (_error) {
+        text = '';
+      }
+    }
+
+    const link = globalScope.document.createElement('a');
+    link.href = `${WHATSAPP_URL}?text=${encodeURIComponent(text || WHATSAPP_DEFAULT_TEXT)}`;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.dataset.conversion = 'whatsapp_click';
+    link.dataset.conversionPlacement = 'form_error';
+    link.textContent = 'Escribinos por WhatsApp';
+    return link;
+  }
+
+  function setFormStatus(form, message, type = '', { whatsapp = false } = {}) {
     const status = form.querySelector('[data-form-status]');
-    if (!status) return;
+    if (!status) return null;
 
     status.textContent = message;
     status.classList.toggle('success', type === 'success');
     status.classList.toggle('error', type === 'error');
+    if (whatsapp) status.append(' ', whatsappFallbackLink(form));
+    return status;
+  }
+
+  // El botón queda deshabilitado mientras envía y el foco se pierde: el resultado lo recupera.
+  function focusStatus(status) {
+    status.tabIndex = -1;
+    status.focus();
   }
 
   function setSubmitting(button, submitting) {
     if (!button) return;
 
-    const hasStructuredLabel = button.querySelector('.btn-text, .btn-loading');
+    const label = button.querySelector('.btn-text');
+    const loadingLabel = button.querySelector('.btn-loading');
     button.classList.toggle('loading', submitting);
     button.disabled = submitting;
+    if (submitting) button.setAttribute('aria-busy', 'true');
+    else button.removeAttribute('aria-busy');
 
-    if (!hasStructuredLabel) {
-      if (submitting) {
-        button.dataset.defaultLabel = button.textContent;
-        button.textContent = 'Enviando...';
-      } else if (button.dataset.defaultLabel) {
-        button.textContent = button.dataset.defaultLabel;
-      }
+    if (label && loadingLabel) {
+      // Inline, porque "Enviando..." empieza con display:none inline y no todas las hojas lo pisan.
+      label.style.display = submitting ? 'none' : '';
+      loadingLabel.style.display = submitting ? '' : 'none';
+    } else if (submitting) {
+      button.dataset.defaultLabel = button.textContent;
+      button.textContent = 'Enviando...';
+    } else if (button.dataset.defaultLabel) {
+      button.textContent = button.dataset.defaultLabel;
     }
   }
 
@@ -549,7 +640,51 @@
       return;
     }
 
-    setFormStatus(form, 'Consulta enviada correctamente. Nos pondremos en contacto a la brevedad.', 'success');
+    const status = setFormStatus(form, 'Consulta enviada correctamente. Nos pondremos en contacto a la brevedad.', 'success');
+    if (status) focusStatus(status);
+  }
+
+  function resetForm(form) {
+    form.reset();
+    syncOtherClientField(form);
+    form.querySelectorAll('input, select, textarea').forEach(field => editedFields.delete(field));
+    form.querySelectorAll('[aria-invalid]').forEach(field => setFieldError(field, ''));
+    // El reset vacía la solución que eligió la URL; se repone para que coincida con "Estás consultando por".
+    applyQueryPrefill(form);
+  }
+
+  /**
+   * Envía la consulta y traduce cualquier resultado a `{ ok: true }` o a
+   * `{ ok: false, reason, message, fields }`. `message` es sólo el texto de la Lambda, que está en
+   * español; el de fetch ("Failed to fetch", "Load failed") y el de API Gateway nunca se muestran.
+   */
+  async function sendInquiry(payload) {
+    const controller = new AbortController();
+    const timeoutId = globalScope.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+    try {
+      const response = await fetch(API_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        mode: 'cors',
+        credentials: 'omit',
+        signal: controller.signal
+      });
+      const result = await response.json().catch(() => ({}));
+      if (response.ok && result.success === true) return { ok: true };
+
+      return {
+        ok: false,
+        reason: `http_${response.status}`,
+        message: typeof result.error === 'string' ? result.error : '',
+        fields: result.fields
+      };
+    } catch (error) {
+      return { ok: false, reason: error.name === 'AbortError' ? 'timeout' : 'network', message: '' };
+    } finally {
+      globalScope.clearTimeout(timeoutId);
+    }
   }
 
   async function submitForm(event) {
@@ -573,51 +708,29 @@
     }
 
     setSubmitting(submitButton, true);
-    const controller = new AbortController();
-    const timeoutId = globalScope.setTimeout(() => controller.abort(), 12000);
-    let failureReason = 'network';
+    const outcome = await sendInquiry(buildPayload(form));
+    setSubmitting(submitButton, false);
 
-    try {
-      const response = await fetch(API_ENDPOINT, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(buildPayload(form)),
-        mode: 'cors',
-        credentials: 'omit',
-        signal: controller.signal
-      });
-
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok || result.success !== true) {
-        applyServerErrors(form, result.fields);
-        failureReason = `http_${response.status}`;
-        throw new Error(result.error || 'No pudimos enviar la consulta.');
-      }
-
+    if (outcome.ok) {
       trackConversion('form_success', trackingContext(form));
-      form.reset();
-      syncOtherClientField(form);
-      form.querySelectorAll('[aria-invalid]').forEach(field => setFieldError(field, ''));
+      resetForm(form);
       showSuccess(form);
-    } catch (error) {
-      if (error.name === 'AbortError') failureReason = 'timeout';
-      const message = error.name === 'AbortError'
-        ? 'La solicitud tardó demasiado. Intentá nuevamente.'
-        : error.message || 'No pudimos enviar la consulta. Intentá nuevamente.';
-
-      setFormStatus(form, message, 'error');
-      trackConversion('form_error', {
-        ...trackingContext(form),
-        action: `submission_${failureReason}`
-      });
-
-      if (!form.querySelector('[data-form-status]')) {
-        globalScope.alert(message);
-      }
-    } finally {
-      globalScope.clearTimeout(timeoutId);
-      setSubmitting(submitButton, false);
+      return;
     }
+
+    trackConversion('form_error', {
+      ...trackingContext(form),
+      action: `submission_${outcome.reason}`
+    });
+
+    // Un rechazo con campos marcados se corrige en el formulario. Cualquier otra falla ofrece
+    // WhatsApp: la consulta ya está escrita y no tiene que perderse.
+    const fieldsMarked = applyServerErrors(form, outcome.fields);
+    const message = outcome.message || FAILURE_MESSAGES[outcome.reason] || FAILURE_MESSAGES.http;
+    const status = setFormStatus(form, message, 'error', { whatsapp: !fieldsMarked });
+
+    if (!status) globalScope.alert(message);
+    else if (!fieldsMarked) focusStatus(status);
   }
 
   function initializeForm(form) {
@@ -637,21 +750,25 @@
     });
 
     form.querySelectorAll('input, select, textarea').forEach(field => {
-      if (field.name === 'telefono') {
-        field.addEventListener('input', () => {
-          field.value = sanitizePhoneInput(field.value);
-          if (field.getAttribute('aria-invalid') === 'true') {
-            setFieldError(field, validateField(field));
-          }
-        });
-      } else {
-        field.addEventListener('input', () => {
-          if (field.getAttribute('aria-invalid') === 'true') setFieldError(field, validateField(field));
-        });
-      }
+      linkFieldHint(field);
+      // Al salir de un campo se valida sólo si se editó o ya estaba marcado: recorrer el
+      // formulario con Tab no debe llenarlo de "obligatorio".
+      const revalidate = () => {
+        if (editedFields.has(field) || field.getAttribute('aria-invalid') === 'true') {
+          setFieldError(field, validateField(field));
+        }
+      };
 
-      field.addEventListener('blur', () => setFieldError(field, validateField(field)));
-      field.addEventListener('change', () => setFieldError(field, validateField(field)));
+      field.addEventListener('input', () => {
+        if (field.name === 'telefono') field.value = sanitizePhoneInput(field.value);
+        editedFields.add(field);
+        if (field.getAttribute('aria-invalid') === 'true') setFieldError(field, validateField(field));
+      });
+      field.addEventListener('blur', revalidate);
+      field.addEventListener('change', () => {
+        editedFields.add(field);
+        revalidate();
+      });
     });
 
     form.addEventListener('submit', submitForm);
@@ -663,9 +780,11 @@
 
   const publicApi = {
     deriveCommercialContext,
+    normalizeFieldValue,
     requestedSolution,
     sanitizeContextValue,
     sanitizePhoneInput,
+    validateFieldValue,
     validateMessage,
     validateName,
     validatePhone

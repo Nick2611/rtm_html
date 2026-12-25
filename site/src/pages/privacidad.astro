@@ -1,0 +1,91 @@
+---
+/**
+ * Política de privacidad (/privacidad.html). El texto legal es, palabra por palabra, el de la página anterior: no
+ * se reescribe sin que lo revise quien responde por él. Sin canonical y con noindex, follow, como siempre.
+ * CONTRATO GA4: email_privacidad, phone_privacidad, email_derechos y phone_footer, todos con contexto privacidad.
+ */
+import '../styles/paginas.css';
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { EMAIL, PHONE, PHONE_LABEL } from '../data/site';
+
+const advice = 'Hola, estoy en el sitio de RTM y quiero hacer una consulta.';
+---
+<Base
+  title="Política de Privacidad — RTM Pantallas LED"
+  description="Política de privacidad y protección de datos personales de RTM Pantallas LED."
+  path="/privacidad.html"
+  canonical={false}
+  robots="noindex, follow"
+>
+  <Header context="privacidad" advice={advice} current="/privacidad.html" cta={{ conversion: 'whatsapp_header' }} />
+  <main id="contenido" tabindex="-1">
+    <article class="wrap legal">
+      <header>
+        <h1>Política de Privacidad</h1>
+        <p>Última actualización: agosto de 2026</p>
+      </header>
+      <ol>
+        <li>
+          <h2>Quién recibe los datos</h2>
+          <p>RTM Sistemas S.R.L. ("RTM Pantallas LED"), con domicilio en la Provincia de Buenos Aires, Argentina, recibe las consultas enviadas desde este sitio.</p>
+          <p>Podés contactarnos en: <a href={`mailto:${EMAIL}`} data-conversion="email_privacidad" data-context="privacidad">{EMAIL}</a> o al teléfono <a class="tel" href={`tel:+${PHONE}`} data-conversion="phone_privacidad" data-context="privacidad">{PHONE_LABEL}</a>.</p>
+        </li>
+        <li>
+          <h2>Qué datos recopilamos</h2>
+          <p>Los formularios solicitan estos datos obligatorios:</p>
+          <ul>
+            <li>Nombre</li>
+            <li>Teléfono o WhatsApp</li>
+            <li>Necesidad o consulta. En la página de inicio, para qué es la pantalla y la inversión estimada</li>
+          </ul>
+          <p>De forma opcional, podés indicar para cuándo lo necesitás, apellido, empresa u organización, tipo de cliente y tipo de solución. Si elegís "Otro" como tipo de cliente, también podés aclarar tu actividad.</p>
+          <p>Al enviar el formulario también puede incorporarse contexto comercial disponible: página visitada, producto, categoría, página de referencia y parámetros UTM de origen, medio, campaña, término y contenido.</p>
+          <p>No incluyas datos sensibles, datos de tarjetas ni información bancaria en la consulta.</p>
+        </li>
+        <li>
+          <h2>Para qué usamos tus datos</h2>
+          <p>Usamos la información para:</p>
+          <ul>
+            <li>Responder la consulta y preparar una orientación comercial</li>
+            <li>Entender qué producto, categoría o campaña originó el contacto</li>
+            <li>Coordinar una reunión o visita si lo solicitás</li>
+          </ul>
+        </li>
+        <li>
+          <h2>Solicitud de contacto</h2>
+          <p>Cuando enviás el formulario, solicitás que RTM use esos datos para responderte y dar seguimiento comercial a tu consulta.</p>
+          <p>Podés consultar información oficial sobre protección de datos personales en el sitio de la Agencia de Acceso a la Información Pública: <a href="https://www.argentina.gob.ar/aaip/datospersonales" target="_blank" rel="noopener noreferrer">www.argentina.gob.ar/<wbr />aaip/<wbr />datospersonales</a>.</p>
+        </li>
+        <li>
+          <h2>Conservación de los datos</h2>
+          <p>La información enviada se recibe en los canales comerciales de RTM y puede conservarse mientras sea necesaria para atender la consulta, una relación comercial derivada de ella u obligaciones aplicables.</p>
+        </li>
+        <li>
+          <h2>Solicitudes sobre tus datos</h2>
+          <p>Para consultar, corregir o pedir la eliminación de datos asociados con tu contacto, escribinos a <a href={`mailto:${EMAIL}`} data-conversion="email_derechos" data-context="privacidad">{EMAIL}</a>.</p>
+        </li>
+        <li>
+          <h2>Seguridad</h2>
+          <p>El formulario se envía mediante una conexión HTTPS. Ningún servicio en línea ofrece seguridad absoluta, por eso te pedimos que no incluyas información sensible o bancaria.</p>
+        </li>
+        <li>
+          <h2>Analítica, cookies e identificadores</h2>
+          <p>Usamos Microsoft Clarity para analizar la interacción con el sitio, por ejemplo visitas, clics, desplazamientos y navegación. Clarity puede utilizar cookies propias y de terceros e identificadores seudónimos para relacionar páginas visitadas y sesiones.</p>
+          <p>También enviamos eventos personalizados con contexto técnico y comercial, como página, sección, producto, categoría y origen UTM. Esos eventos no incluyen los valores escritos en los campos del formulario.</p>
+          <p>Consultá la <a href="https://learn.microsoft.com/en-us/clarity/setup-and-installation/clarity-cookies" target="_blank" rel="noopener noreferrer">documentación oficial sobre cookies de Microsoft Clarity</a>.</p>
+        </li>
+        <li>
+          <h2>Cambios en esta política</h2>
+          <p>Podemos actualizar esta Política de Privacidad ocasionalmente. Cualquier cambio será publicado en esta misma página con la fecha de actualización correspondiente. Te recomendamos revisarla periódicamente.</p>
+        </li>
+      </ol>
+      <div class="legal__cierre">
+        <p>¿Tenés alguna pregunta sobre cómo manejamos tus datos?<br />Escribinos y te respondemos a la brevedad.</p>
+        <a class="button" href="/#contacto">Contactanos</a>
+      </div>
+    </article>
+  </main>
+  <Footer context="privacidad" advice={advice} email={false} wa={null} />
+</Base>

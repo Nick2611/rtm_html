@@ -1,0 +1,104 @@
+---
+/**
+ * "Cómo elegir": tres preguntas y una respuesta con la línea que conviene, que lleva a sus modelos, y su paso de
+ * píxel. Lo elegido queda en el hash (#elegir=afuera-lejos-fija).
+ * La lupa dibuja los LED del paso recomendado a escala: cubre 4 cm de pantalla, sin importar su tamaño.
+ * La guía no publica metros porque RTM no los tiene publicados: con la distancia sólo cambia la punta del rango.
+ * Las cuatro respuestas ya vienen en el HTML; el script muestra una. Sin JavaScript se ven las cuatro, sin preguntas.
+ * CONTRATO: #como-elegir es un ancla de la guía anterior. whatsapp_guide_helper es un evento nuevo.
+ */
+import { Image } from 'astro:assets';
+import Icon from '../Icon.astro';
+import { escena, foto } from '../../lib/fotos';
+import { wa } from '../../data/site';
+import { preguntas, resultados } from '../../data/guia';
+
+const imagen = (slug: string) => escena(slug)?.ancha ?? foto(slug === 'tour-series' ? 'proyectos_imagenes/proyecto_14.webp' : 'proyectos_imagenes/proyecto_17.webp');
+---
+<section class="pg-banda" id="como-elegir" aria-labelledby="elegir-title">
+  <div class="wrap">
+    <div class="elegidor" data-elegidor>
+      <div class="elegidor__preguntas">
+        <h2 id="elegir-title">Cómo elegir</h2>
+        {preguntas.map(p => (
+          <fieldset>
+            <legend>{p.titulo}</legend>
+            <div class="opciones">
+              {p.opciones.map(([valor, texto], i) => (
+                <label><input type="radio" name={p.name} value={valor} checked={i === 0} /><span>{texto}</span></label>
+              ))}
+            </div>
+          </fieldset>
+        ))}
+      </div>
+
+      <div class="elegidor__respuesta" role="status">
+        {resultados.map((r, i) => (
+          <div class="respuesta" data-lugar={r.lugar} data-uso={r.uso} hidden={i > 0}>
+            <figure class="muestra">
+              <Image src={imagen(r.escena)} alt="" widths={[480, 720, 960, 1280]}
+                     sizes="(max-width: 850px) calc(100vw - 40px), (max-width: 1660px) 50vw, 800px" loading={i ? 'lazy' : 'eager'} />
+              <span class="lupa" style={`--mm:${r.cerca.mm}`} data-cerca={r.cerca.mm} data-lejos={r.lejos.mm} aria-hidden="true"></span>
+              <figcaption>La lupa muestra 4 cm de pantalla.</figcaption>
+            </figure>
+            <h3><a href={r.href}>{r.titulo}<Icon name="arrow-right" /></a></h3>
+            <p><span data-distancia="cerca">{r.cerca.texto}</span><span data-distancia="lejos" hidden>{r.lejos.texto}</span></p>
+          </div>
+        ))}
+        <a class="button" href={wa('Hola, estoy viendo la guía de RTM y quiero cotizar.\n\nDónde va: \nDesde dónde se mira: \nMedida aproximada: ')}
+           target="_blank" rel="noopener noreferrer" data-conversion="whatsapp_guide_helper" data-context="guide">
+          <Icon name="whatsapp-logo" />Consultar con estos datos
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+<noscript><style is:inline>
+  .elegidor fieldset {display:none}
+  .elegidor .respuesta[hidden] {display:grid !important}
+</style></noscript>
+
+<script>
+  import { wa } from '../../data/site';
+  import { escribirHash, leerHash } from '../../scripts/sitio/hash';
+
+  const raiz = document.querySelector<HTMLElement>('[data-elegidor]');
+  if (raiz) {
+    const respuestas = [...raiz.querySelectorAll<HTMLElement>('.respuesta')];
+    const boton = raiz.querySelector<HTMLAnchorElement>('[data-conversion]')!;
+    const PREGUNTAS = ['lugar', 'distancia', 'uso'];
+    const elegida = (name: string) => raiz.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`)!;
+    // Con el teclado la respuesta cambia de una, sin animación.
+    let puntero = false;
+    raiz.addEventListener('pointerdown', () => { puntero = true; });
+    raiz.addEventListener('keydown', () => { puntero = false; });
+
+    const actualizar = () => {
+      const [lugar, distancia, uso] = PREGUNTAS.map(elegida);
+      for (const r of respuestas) r.hidden = r.dataset.lugar !== lugar.value || r.dataset.uso !== uso.value;
+      const actual = respuestas.find(r => !r.hidden)!;
+      for (const t of actual.querySelectorAll<HTMLElement>('[data-distancia]')) t.hidden = t.dataset.distancia !== distancia.value;
+      const lupa = actual.querySelector<HTMLElement>('.lupa')!;
+      lupa.style.setProperty('--mm', lupa.dataset[distancia.value]!);
+      if (puntero && matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+        const entrada = { duration: 200, easing: 'cubic-bezier(.32,.72,0,1)' };
+        actual.animate([{ opacity: .35 }, { opacity: 1 }], entrada);
+        lupa.animate([{ transform: 'scale(.94)' }, { transform: 'none' }], entrada);
+      }
+      const texto = (input: HTMLInputElement) => input.nextElementSibling!.textContent;
+      boton.href = wa(`Hola, estoy viendo la guía de RTM y quiero cotizar.\n\nEquipo: ${actual.querySelector('h3')!.textContent}\nDónde va: ${texto(lugar)}\nDesde dónde se mira: ${texto(distancia)}\nMedida aproximada: `);
+      // conversion-tracking.js guarda el mensaje del primer toque y lo reusa: si cambia la respuesta, hay que borrarlo.
+      delete boton.dataset.rtmWaBaseText;
+    };
+    raiz.addEventListener('change', () => {
+      actualizar();
+      escribirHash('elegir', PREGUNTAS.map(p => elegida(p).value).join('-'));
+    });
+    leerHash('elegir', raiz.closest('section')!)?.split('-').forEach((valor, i) => {
+      const opcion = raiz.querySelector<HTMLInputElement>(`input[name="${PREGUNTAS[i]}"][value="${CSS.escape(valor)}"]`);
+      if (opcion) opcion.checked = true;
+    });
+    // Al volver con Atrás, el navegador puede restaurar otras opciones.
+    addEventListener('pageshow', () => { puntero = false; actualizar(); });
+  }
+</script>

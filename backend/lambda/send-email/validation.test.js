@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 
 const { buildEmail } = require('./email-template');
 const {
+    QUOTE_OPTIONS,
     hasValidationErrors,
     parseEmailList,
     sanitizeCommercialContext,
@@ -23,19 +24,97 @@ const validPayload = Object.freeze({
     consulta: 'Necesito cotizar una pantalla para exterior.'
 });
 
+// La consulta de la home: dice para qué es y la inversión, y puede no traer mensaje.
+const homePayload = Object.freeze({
+    nombre: 'Laura Gómez',
+    telefono: '11 4555-1234',
+    tipoProyecto: 'Local o empresa',
+    inversion: 'USD 15.000 a 50.000',
+    plazo: '',
+    consulta: ''
+});
+// Los campos que el formulario de la home exige; check-form.cjs comprueba que el marcado sea este.
+const HOME_REQUIRED = new Set(['nombre', 'telefono', 'tipoProyecto', 'inversion']);
+
 test('acepta y normaliza una consulta válida', () => {
     const result = validateSubmission(validPayload);
 
     assert.equal(hasValidationErrors(result.errors), false);
-    assert.deepEqual(result.value, validPayload);
+    assert.deepEqual(result.value, { ...validPayload, tipoProyecto: '', inversion: '', plazo: '' });
+});
+
+test('acepta la consulta de la home sin mensaje porque dice para qué es', () => {
+    const result = validateSubmission(homePayload);
+
+    assert.equal(hasValidationErrors(result.errors), false);
+    assert.equal(result.value.inversion, 'USD 15.000 a 50.000');
+    assert.equal(result.value.consulta, '');
+});
+
+test('sin para qué es, el mensaje sigue siendo obligatorio', () => {
+    for (const body of [{ ...validPayload, consulta: '' }, { ...homePayload, tipoProyecto: '' }]) {
+        assert.equal(validateSubmission(body).errors.consulta, 'La consulta es obligatoria.');
+    }
+    assert.match(validateSubmission({ ...homePayload, consulta: 'corta' }).errors.consulta, /entre 10 y 2000/);
+});
+
+test('acepta sólo las opciones de la lista para qué es, inversión y plazo', () => {
+    for (const [field, options] of Object.entries(QUOTE_OPTIONS)) {
+        for (const option of options) {
+            assert.equal(validateSubmission({ ...homePayload, [field]: option }).errors[field], undefined, `${field} ${option}`);
+        }
+        for (const other of ['x', options[0].toLowerCase(), `${options[0]} `.repeat(2), 'USD 1.000.000']) {
+            assert.equal(validateSubmission({ ...homePayload, [field]: other }).errors[field], 'Elegí una opción de la lista.', `${field} ${other}`);
+        }
+        assert.equal(validateSubmission({ ...homePayload, [field]: ['x'] }).errors[field], 'El valor ingresado no es válido.');
+    }
 });
 
 test('rechaza letras y cantidades inválidas de dígitos en el teléfono', () => {
     const withLetters = validateSubmission({ ...validPayload, telefono: 'once 5153 1530' });
     const tooShort = validateSubmission({ ...validPayload, telefono: '1234567' });
 
-    assert.match(withLetters.errors.telefono, /teléfono válido/i);
-    assert.match(tooShort.errors.telefono, /teléfono válido/i);
+    assert.match(withLetters.errors.telefono, /entre 8 y 15 números/);
+    assert.match(tooShort.errors.telefono, /entre 8 y 15 números/);
+});
+
+test('acepta teléfonos con el código de área entre paréntesis', () => {
+    for (const telefono of ['(011) 4555-1234', '(11) 4555-1234', '+54 (11) 4555-1234']) {
+        assert.equal(validateSubmission({ ...validPayload, telefono }).errors.telefono, undefined, telefono);
+    }
+    for (const telefono of [')011 4555-1234', '-11 4555-1234', '(011) 455']) {
+        assert.match(validateSubmission({ ...validPayload, telefono }).errors.telefono, /entre 8 y 15 números/, telefono);
+    }
+});
+
+test('acepta nombres y apellidos abreviados con punto', () => {
+    for (const nombre of ['Ma. Laura', 'Juan C. Pérez', 'Pérez Jr.']) {
+        const { errors } = validateSubmission({ ...validPayload, nombre, apellido: nombre });
+        assert.equal(errors.nombre, undefined, nombre);
+        assert.equal(errors.apellido, undefined, nombre);
+    }
+    assert.match(validateSubmission({ ...validPayload, nombre: '.Laura' }).errors.nombre, /solo letras/);
+});
+
+test('trata el espacio duro de un nombre como un espacio', () => {
+    const { value, errors } = validateSubmission({ ...validPayload, nombre: 'María\u00A0José' });
+
+    assert.equal(errors.nombre, undefined);
+    assert.equal(value.nombre, 'María José');
+});
+
+test('convierte en saltos de línea los U+000B y U+000C que pega PowerPoint', () => {
+    const { value, errors } = validateSubmission({
+        ...validPayload,
+        consulta: 'Pantalla para vidriera\u000BMedida: 3 x 2 m\u000CPara marzo\r\nGracias'
+    });
+
+    assert.equal(errors.consulta, undefined);
+    assert.equal(value.consulta, 'Pantalla para vidriera\nMedida: 3 x 2 m\nPara marzo\nGracias');
+    assert.match(
+        validateSubmission({ ...validPayload, consulta: 'Pantalla para\u0001 vidriera' }).errors.consulta,
+        /entre 10 y 2000/
+    );
 });
 
 test('el frontend elimina letras del teléfono y conserva formatos permitidos', () => {
@@ -44,7 +123,81 @@ test('el frontend elimina letras del teléfono y conserva formatos permitidos', 
         '+54 11 5153-1530'
     );
     assert.equal(frontendValidation.validatePhone('+54 9 11 5153-1530'), '');
-    assert.match(frontendValidation.validatePhone('11 teléfono'), /teléfono válido/i);
+    assert.match(frontendValidation.validatePhone('11 teléfono'), /8 y 15 números/);
+});
+
+/**
+ * El formulario y la Lambda tienen que coincidir: un valor que el formulario deja pasar y la Lambda
+ * rechaza es una consulta perdida. Se valida lo que el formulario manda, ya normalizado.
+ */
+test('el formulario y la Lambda aceptan los mismos valores reales', () => {
+    const accepted = {
+        nombre: ['Ma. Laura', 'Juan C. Pérez', 'Pérez Jr.', 'María\u00A0José', '  Ana  ', 'O’Brien', 'Ana-Lía'],
+        telefono: ['(011) 4555-1234', '+54 (11) 4555-1234', '11\u00A04555\u00A01234', '+54 9 11 5153-1530'],
+        consulta: [
+            'Pantalla para vidriera\u000BMedida: 3 x 2 m\u000CPara marzo',
+            'Línea uno\r\nLínea dos',
+            '\u00A0 Necesito una pantalla \u000B'
+        ]
+    };
+    const rejected = {
+        nombre: ['.Laura', 'A', 'Ana2', 'x'.repeat(81)],
+        telefono: [')011 4555-1234', '1234567', '+5411455512345678', 'once 4555 1234'],
+        consulta: ['corta', '\u000B\u000C corta \u000B', 'x'.repeat(2001)]
+    };
+
+    for (const [verdict, cases] of [['acepta', accepted], ['rechaza', rejected]]) {
+        for (const [field, values] of Object.entries(cases)) {
+            for (const raw of values) {
+                const label = `${field} ${JSON.stringify(raw)}`;
+                const frontError = frontendValidation.validateFieldValue(field, raw, true);
+                const sent = frontendValidation.normalizeFieldValue(field, raw);
+                const backError = validateSubmission({ ...validPayload, [field]: sent }).errors[field];
+                assert.equal(frontError === '', verdict === 'acepta', `el formulario no ${verdict} ${label}`);
+                assert.equal(backError === undefined, verdict === 'acepta', `la Lambda no ${verdict} ${label}`);
+            }
+        }
+    }
+});
+
+/**
+ * El formulario de la home exige para qué es y la inversión, y deja opcional el mensaje. Lo que deja
+ * pasar, la Lambda lo acepta, y lo que frena por un campo vacío la Lambda también lo rechaza. Un valor
+ * fuera de la lista no sale de un selector: sólo llega en una solicitud armada a mano, y la Lambda lo
+ * rechaza (prueba de arriba).
+ */
+test('el formulario de la home y la Lambda coinciden en los campos obligatorios', () => {
+    const verdicts = body => {
+        const front = Object.keys(body).filter(field =>
+            frontendValidation.validateFieldValue(field, body[field], HOME_REQUIRED.has(field)) !== '');
+        return { front, back: Object.keys(validateSubmission(body).errors) };
+    };
+    for (const [field, options] of Object.entries(QUOTE_OPTIONS)) {
+        for (const option of options) {
+            const body = { ...homePayload, [field]: frontendValidation.normalizeFieldValue(field, option) };
+            assert.deepEqual(verdicts(body), { front: [], back: [] }, `${field} ${option}`);
+        }
+    }
+    assert.deepEqual(verdicts({ ...homePayload, consulta: 'Va en la vidriera, unos 3 x 2 m.' }), { front: [], back: [] });
+    assert.deepEqual(verdicts({ ...homePayload, consulta: 'corta' }), { front: ['consulta'], back: ['consulta'] });
+    // Sin para qué es el formulario no envía; la Lambda tampoco lo acepta, porque falta el mensaje.
+    const empty = verdicts({ ...homePayload, tipoProyecto: '' });
+    assert.deepEqual(empty.front, ['tipoProyecto']);
+    assert.notDeepEqual(empty.back, []);
+});
+
+test('el formulario manda la consulta con saltos de línea en vez de U+000B y U+000C', () => {
+    assert.equal(
+        frontendValidation.normalizeFieldValue('consulta', ' Pantalla\u000BMedida\u000CMarzo\r\nGracias '),
+        'Pantalla\nMedida\nMarzo\nGracias'
+    );
+    assert.equal(frontendValidation.normalizeFieldValue('nombre', 'María\u00A0\u00A0José '), 'María José');
+});
+
+test('el frontend conserva el + de un teléfono pegado con un espacio delante', () => {
+    assert.equal(frontendValidation.sanitizePhoneInput(' +54 9 11 5153-1530'), '+54 9 11 5153-1530');
+    assert.equal(frontendValidation.sanitizePhoneInput('Tel: +54 11 4555-1234'), '+54 11 4555-1234');
+    assert.equal(frontendValidation.sanitizePhoneInput('11 +54'), '11 54');
 });
 
 test('rechaza tipos no string sin producir una excepción', () => {
@@ -108,6 +261,26 @@ test('valida la solución y los límites del mensaje', () => {
 
     assert.match(result.errors.tipoSolucion, /solución válida/i);
     assert.match(result.errors.consulta, /entre 10 y 2000/i);
+});
+
+test('el correo muestra para qué es, la inversión y el plazo junto al nombre', () => {
+    const { value, errors } = validateSubmission({ ...homePayload, plazo: 'Este mes' });
+    assert.equal(hasValidationErrors(errors), false);
+    const email = buildEmail(value, new Date('2026-08-01T15:00:00Z'));
+
+    assert.match(email.text, /Nombre: Laura Gómez\nPara qué es: Local o empresa\nInversión estimada: USD 15\.000 a 50\.000\nPara cuándo: Este mes\n/);
+    assert.match(email.html, />Inversión estimada<\/td>[\s\S]*?>USD 15\.000 a 50\.000</);
+    // Sin mensaje no queda un recuadro de consulta vacío.
+    assert.doesNotMatch(email.html, />Consulta</);
+    assert.doesNotMatch(email.text, /Consulta:/);
+    assert.doesNotMatch(email.html, /undefined|null/);
+});
+
+test('el correo de las demás páginas no suma filas vacías', () => {
+    const email = buildEmail(validateSubmission(validPayload).value, new Date('2026-08-01T15:00:00Z'));
+
+    assert.doesNotMatch(email.html, /Para qué es|Inversión estimada|Para cuándo/);
+    assert.match(email.text, /Teléfono: \+54 9 11 5153-1530\n\nConsulta:\nNecesito cotizar/);
 });
 
 test('escapa los valores antes de incorporarlos al correo HTML', () => {

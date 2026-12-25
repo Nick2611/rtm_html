@@ -1,0 +1,55 @@
+---
+/**
+ * Portada y pantalla modular en 3D (scripts/home/pantalla.ts). Las dos piezas viven en la
+ * grilla .story de la página junto a "Según tu negocio": la pantalla queda fija al costado mientras
+ * se desarma hasta dejar un gabinete junto a la lista.
+ * CONTRATO: "Cotizar mi proyecto" lleva al formulario, form_hero con data-context="home" (GA4:
+ * form_cta_click, placement hero). "Ver proyectos" es projects_hero, sin contexto.
+ */
+import Icon from '../Icon.astro';
+
+// h1: una entrada por renglón. El punto rojo lo pone el CSS.
+interface Props { h1: string[]; lead: string }
+const { h1, lead } = Astro.props;
+---
+<section class="chapter intro" aria-labelledby="title">
+  <h1 id="title">{h1.map((line, i) => <>{i > 0 && <br />}{line}</>)}</h1>
+  <p>{lead}</p>
+  <div class="actions">
+    <a class="button" href="#cotizar" data-conversion="form_hero" data-context="home">Cotizar mi proyecto</a>
+    <a class="text-link" href="#proyectos" data-conversion="projects_hero">Ver proyectos<Icon name="arrow-down" /></a>
+  </div>
+</section>
+
+<div class="track">
+  <figure class="demo" aria-label="Pantalla LED modular en 3D">
+    <div class="scene">
+      <div class="stage" role="slider" tabindex="0" aria-keyshortcuts="P" aria-describedby="motion-help" aria-label="Girar pantalla. Arrastrá o usá las flechas. Tocá o presioná Enter para unir y separar los paneles." aria-valuemin="0" aria-valuemax="359" aria-valuenow="0" aria-valuetext="Frente">
+        <div class="shadow" aria-hidden="true"></div>
+        <div class="flight">
+          <div class="camera">
+            <div class="wall" aria-hidden="true">
+              <noscript><img class="fallback" src="/imagenes_productos/pantallas_led/outdoor/VP960.webp" alt="Panel LED con una montaña nevada"></noscript>
+            </div>
+          </div>
+        </div>
+      </div>
+      <template id="tile">
+        <div class="panel">
+          <div class="cabinet">
+            <div class="front"><canvas></canvas></div>
+            <div class="rear"></div>
+            <div class="edge left"></div><div class="edge right"></div>
+            <div class="cap top"></div><div class="cap bottom"></div>
+          </div>
+        </div>
+      </template>
+      <div class="tools" hidden>
+        <button id="join" type="button"><Icon name="squares-four" /><span>Separar</span></button>
+        <button id="turn" type="button"><Icon name="arrow-clockwise" />Girar</button>
+      </div>
+      <p class="sr" id="motion-help">Mantené presionado el panel o usá la tecla P para pausar o reanudar la animación.</p>
+      <p id="view" class="sr" role="status"></p>
+    </div>
+  </figure>
+</div>

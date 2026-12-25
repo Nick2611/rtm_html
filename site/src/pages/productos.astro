@@ -1,0 +1,110 @@
+---
+/**
+ * Catálogo: todos los modelos en una página, por categoría, completa sin JavaScript. El script suma el filtro, el
+ * buscador, la ficha en el lugar y los enlaces directos ?cat=&sub=&model= de los sitelinks de Google Ads.
+ * CONTRATO Ads/GA4: product_detail_click|product-card en cada tarjeta, whatsapp_click y form_cta_click|model-detail en
+ * la ficha, los dos |special-footer en LED Trucks, whatsapp_click|catalog-footer en el cierre, catalog-persistent en
+ * el acceso fijo (cambia con la categoría), phone_footer y email_footer. La cabecera no se mide.
+ * Estado en el hash: #<categoría> filtra, #buscar=<texto> busca y #ficha-<modelo> abre la ficha. location.search queda como llegó.
+ */
+import '../styles/catalogo.css';
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import Dock from '../components/Dock.astro';
+import Icon from '../components/Icon.astro';
+import Ficha from '../components/sitio/Ficha.astro';
+import Buscador from '../components/catalogo/Buscador.astro';
+import Categoria from '../components/catalogo/Categoria.astro';
+import Cierre from '../components/catalogo/Cierre.astro';
+import Filtro from '../components/catalogo/Filtro.astro';
+import { catalogo } from '../data/catalogo';
+import { organization } from '../data/schema';
+import { wa } from '../data/site';
+
+const advice = 'Hola, estoy viendo el catálogo de RTM y quiero asesoramiento para elegir un equipo.';
+// En el orden en que se ven: así los recorre la ficha.
+const modelos = catalogo.flatMap(c => c.grupos).flatMap(g => g.models);
+const categoriaDe = Object.fromEntries(catalogo.flatMap(c => [[c.slug, c.slug], ...c.grupos.flatMap(g => g.models.map(m => [m.slug, c.slug]))]));
+---
+<Base
+  title="Productos — RTM Pantallas LED"
+  description="Catálogo completo de productos RTM: Pantallas LED, Tour Series, Totems, Pisos LED, Soluciones especiales, LED Trucks e Iluminación Profesional."
+  path="/productos.html"
+  ogImage="/rtm_logo/rtmLogo.png"
+  viewport="width=device-width, initial-scale=1, viewport-fit=cover"
+  themeColor={{ light: '#f8f8f7', dark: '#141416' }}
+  breadcrumb={[]}
+  jsonLd={[organization]}
+>
+  <!-- Sin JavaScript no hay buscador; el filtro baja hasta cada categoría. -->
+  <noscript><style is:inline>.buscador {display:none !important}</style></noscript>
+  <Header context="productos" advice={advice} current="/productos.html" cta={{ conversion: 'whatsapp_header' }} />
+  <main id="contenido" tabindex="-1">
+    <div class="wrap encabezado">
+      <h1>Productos LED</h1>
+      <Buscador />
+    </div>
+    <div>
+      <Filtro label="Categorías" opciones={[{ id: 'todos', label: 'Todos' }, ...catalogo.map(c => ({ id: c.slug, label: c.corto }))]} />
+      <!-- El enlace de un anuncio muestra su categoría desde el primer cuadro, sin esperar a los módulos. catalogo.ts
+           aplica después el mismo filtro y borra esta regla. Con ?sub= baja hasta el grupo, si no se ve junto con el título. -->
+      <script is:inline define:vars={{ categoriaDe }}>
+        const q = new URLSearchParams(location.search), hash = location.hash.slice(1);
+        const cat = q.get('cat') === 'soluciones' && q.get('sub') === 'porticos' ? 'porticos' : q.get('cat');
+        const id = hash === 'todos' || hash.startsWith('buscar=') || q.get('search') ? '' : categoriaDe[hash] || categoriaDe[q.get('model')] || categoriaDe[cat];
+        if (id) document.head.insertAdjacentHTML('beforeend', `<style id="directo" data-id="${id}">#todos > :not(#${id}) {display:none}</style>`);
+      </script>
+      <div class="catalogo" id="todos">
+        {catalogo.map((c, i) => (
+          <Categoria categoria={c} primera={i === 0}>
+            {c.slug === 'led-trucks' && (
+              <div class="actions">
+                <a class="button" target="_blank" rel="noopener noreferrer"
+                   href={wa('Hola, estoy viendo LED Trucks y quisiera recibir información y una cotización. El uso que tengo pensado es: ')}
+                   data-conversion="whatsapp_click" data-conversion-placement="special-footer" data-context="special-footer" data-category={c.slug}><Icon name="whatsapp-logo" />Cotizar un LED Truck</a>
+                <a class="text-link" href="/index.html?categoria=LED+Trucks&origen=catalogo#contacto"
+                   data-conversion="form_cta_click" data-conversion-placement="special-footer" data-context="special-footer" data-category={c.slug}>Completar formulario</a>
+              </div>
+            )}
+          </Categoria>
+        ))}
+        <div class="wrap vacio" data-vacio hidden>
+          <p></p>
+          <button type="button" class="text-link">Ver todos los modelos<Icon name="arrow-right" /></button>
+        </div>
+      </div>
+    </div>
+    <Cierre title="¿No sabés cuál elegir?" lead="Contanos dónde va y para qué lo querés."
+            boton="Consultar por WhatsApp" href={wa(advice)} conversion="whatsapp_click" placement="catalog-footer" context="catalog-footer" />
+  </main>
+  <Footer context="productos" advice={advice} wa={null} />
+  <!-- Con el pie ya en la página: antes, el alto no alcanza para bajar hasta el grupo. -->
+  <script is:inline>
+    (() => {
+      const directo = document.getElementById('directo');
+      if (!directo) return;
+      for (const a of document.querySelectorAll('[data-filtro]')) {
+        if (a.dataset.filtro === directo.dataset.id) a.setAttribute('aria-current', 'true');
+        else a.removeAttribute('aria-current');
+      }
+      if (location.hash || history.state?.visto) return;
+      const seccion = document.getElementById(directo.dataset.id), sub = new URLSearchParams(location.search).get('sub');
+      // Cabezales móviles no tiene modelos propios: es un enlace viejo que lleva a Beam.
+      const grupo = [...seccion.querySelectorAll('[data-grupo]')].find(g => g.dataset.grupo === (sub === 'cabezales-moviles' ? 'beam' : sub));
+      const rotulo = grupo?.querySelector('h3[id]');
+      const lejos = rotulo && rotulo.getBoundingClientRect().top - seccion.getBoundingClientRect().top > innerHeight * .4;
+      (lejos ? rotulo : seccion).scrollIntoView({ behavior:'instant' });
+    })();
+  </script>
+  <Dock href={wa('Hola, estoy viendo el catálogo de RTM y quiero asesoramiento para elegir una solución LED.')}
+        conversion="whatsapp_click" placement="catalog-persistent" context="catalog-persistent" id="catalog-whatsapp-cta" />
+  <Ficha models={modelos} context="model-detail" placement="model-detail" />
+  <!-- El script lo pasa al pie de la ficha y le pone el modelo. -->
+  <a class="text-link" href="/index.html?origen=catalogo#contacto" hidden data-formulario
+     data-conversion="form_cta_click" data-conversion-placement="model-detail" data-context="model-detail">Completar formulario</a>
+  <script>
+    import { iniciarCatalogo } from '../scripts/catalogo/catalogo';
+    iniciarCatalogo();
+  </script>
+</Base>

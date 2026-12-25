@@ -1,0 +1,65 @@
+---
+/**
+ * "¿Dónde la querés instalar?": tres espacios reales. El selector cambia la foto, la frase y la consulta;
+ * la foto con su epígrafe es un solo botón que abre el visor (scripts/pantallas-led/casos.ts).
+ * CONTRATO: la consulta por WhatsApp es whatsapp_click|landing_modelos (el placement de las consultas de
+ * producto en la mitad de la página; el otro landing_modelos es "Cotizar" de la ficha). El acceso fijo
+ * se oculta mientras esa consulta está en pantalla (components/Dock.astro).
+ */
+import { Image } from 'astro:assets';
+import Icon from '../Icon.astro';
+import { wa } from '../../data/site';
+import { casos, type Caso } from '../../data/pantallas-led/casos';
+import { jsonScript, visorFoto, visorVideo } from '../../lib/visor';
+import type { CasoData } from '../../scripts/pantallas-led/casos';
+
+interface Props { context: string }
+const { context } = Astro.props;
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+function contenido(c: Caso) {
+  const fotos = c.galeria.filter(m => m.tipo === 'foto').length, videos = c.galeria.length - fotos;
+  return [fotos && plural(fotos, 'foto', 'fotos'), videos && plural(videos, 'video', 'videos')].filter(Boolean).join(' y ');
+}
+// Nombre accesible del botón de la foto: el espacio y lo que abre, con el recuento.
+const abrir = (c: Caso) => `${c.titulo}. ${c.galeria.length ? `Ver ${contenido(c)}` : 'Ampliar foto'}`;
+const data: CasoData[] = await Promise.all(casos.map(async c => ({
+  id: c.id, titulo: c.titulo, texto: c.texto, cta: c.cta, href: wa(c.wa), nota: c.nota, abrir: abrir(c),
+  items: c.galeria.length
+    ? await Promise.all(c.galeria.map(m => (m.tipo === 'foto'
+      ? visorFoto(m.src, { alt: m.texto, title: c.titulo, text: m.texto })
+      : visorVideo(m.src, m.poster, m.w, m.h, { alt: m.texto, title: c.titulo, text: m.texto }))))
+    : [await visorFoto(c.portada.src, { alt: c.portada.alt, title: c.titulo, text: c.portada.alt })],
+})));
+const [first] = casos;
+---
+<section id="casos" class="wrap casos" aria-labelledby="casos-title">
+  <h2 id="casos-title">¿Dónde la querés instalar?</h2>
+  <div class="choice" role="group" aria-label="Elegí tu espacio">
+    {casos.map((c, i) => <button type="button" aria-pressed={String(i === 0)}>{c.boton}</button>)}
+  </div>
+  <figure class="case-photo">
+    <button type="button" aria-haspopup="dialog" id="zoom-work" aria-label={data[0].abrir}>
+      <span class="case-media">
+        {casos.map((c, i) => (
+          <Image src={c.portada.src} alt={c.portada.alt} widths={[480, 800, 1200, 1600]} sizes="(max-width: 850px) 92vw, 50vw" hidden={i !== 0} />
+        ))}
+      </span>
+      <span class="case-caption"><span class="case-title">{first.titulo}</span><Icon name="arrows-out-simple" /></span>
+    </button>
+  </figure>
+  <div class="case-copy">
+    <p aria-live="polite">{first.texto}</p>
+    <div class="actions">
+      <a class="button inquiry" href={data[0].href} target="_blank" rel="noopener noreferrer"
+         data-conversion="whatsapp_click" data-conversion-placement="landing_modelos" data-context={context}><Icon name="whatsapp-logo" /><span>{first.cta}</span></a>
+      <a class="text-link by-form" href="#cotizar">Completar formulario<Icon name="arrow-down" /></a>
+    </div>
+  </div>
+  <script type="application/json" data-casos set:html={jsonScript(data)} />
+</section>
+
+<script>
+  import { iniciarCasos } from '../../scripts/pantallas-led/casos';
+  iniciarCasos(document.getElementById('casos')!);
+</script>

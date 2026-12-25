@@ -1,0 +1,184 @@
+---
+/**
+ * Fotos y videos de obras en una fila que se desliza, y la foto ampliada con anterior y siguiente. La usan la
+ * home, las landings y Proyectos. El movimiento está en scripts/sitio/rail.ts; puede haber varias por página.
+ * Va suelta en <main>, fuera de .wrap: el título se alinea con la columna y las fotos siguen hasta el borde.
+ * Sin JavaScript la fila se desliza igual y cada foto abre su archivo.
+ * Sólo fotos reales: una escena generada no va acá (docs/imagenes/direccion.md).
+ */
+import { Image, getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import Icon from '../Icon.astro';
+
+interface Props {
+  id?: string;
+  titleId: string;
+  title: string;
+  lead?: string;
+  items: { image: ImageMetadata; alt: string; caption: string; video?: string }[];
+}
+const { id, titleId, title, lead, items } = Astro.props;
+const photos = await Promise.all(items.map(async item => {
+  const widths = [800, 1600].filter(w => w < item.image.width).concat(Math.min(item.image.width, 2000));
+  return { ...item, full: await getImage({ src: item.image, format: 'webp', widths, sizes: '94vw' }) };
+}));
+---
+<section class="fotos" id={id} aria-labelledby={titleId}>
+  <div class="heading">
+    <div>
+      <h2 id={titleId}>{title}</h2>
+      {lead && <p>{lead}</p>}
+    </div>
+    <div class="arrows">
+      <span class="count sr" aria-live="polite">1 de {photos.length}</span>
+      <button type="button" class="prev" aria-label="Foto anterior" aria-disabled="true"><Icon name="arrow-left" /></button>
+      <button type="button" class="next" aria-label="Foto siguiente"><Icon name="arrow-right" /></button>
+    </div>
+  </div>
+  <ul class="rail" tabindex="0" aria-label={title}>
+    {photos.map(p => (
+      <li>
+        <a href={p.video ?? p.full.src} data-astro-prefetch="false">
+          <span class="frame">
+            <Image src={p.image} alt={p.alt} widths={[480, 800, 1200, 1600]} sizes="(max-width: 850px) 86vw, min(72vw, 1150px)" loading="lazy" />
+            {p.video && <video src={p.video} muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" />}
+          </span>
+          <span class="caption">{p.caption}<Icon name={p.video ? 'play' : 'arrows-out-simple'} /></span>
+        </a>
+      </li>
+    ))}
+  </ul>
+
+  <dialog class="visor" aria-label={`${title}, foto ampliada`}>
+    <ul class="visor__strip">
+      {photos.map(p => (
+        <li>
+          <figure>
+            {p.video
+              ? <video src={p.video} poster={p.full.src} controls playsinline preload="none" width={p.image.width} height={p.image.height} aria-label={p.alt} />
+              : <img src={p.full.src} srcset={p.full.srcSet.attribute} sizes="94vw" width={p.image.width} height={p.image.height} alt={p.alt} loading="lazy" decoding="async" />}
+            <figcaption>{p.caption}</figcaption>
+          </figure>
+        </li>
+      ))}
+    </ul>
+    <button type="button" class="close" aria-label="Cerrar" autofocus><Icon name="x" /></button>
+    <div class="visor__bar">
+      <button type="button" class="prev" aria-label="Foto anterior"><Icon name="arrow-left" /></button>
+      <span class="count" aria-live="polite">1 de {photos.length}</span>
+      <button type="button" class="next" aria-label="Foto siguiente"><Icon name="arrow-right" /></button>
+    </div>
+  </dialog>
+</section>
+
+<script>
+  import { iniciarRails } from '../../scripts/sitio/rail';
+  iniciarRails();
+</script>
+
+<style is:global>
+  .fotos {padding-block:calc(var(--air) / 2)}
+  .fotos .heading {
+    display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:12px 32px;
+    width:min(var(--max), 100% - 2 * var(--edge)); margin:0 auto clamp(22px,2.6vw,44px);
+  }
+  /* Las flechas bajan sólo si la palabra más larga del título no entra al lado (letra al 200 %). */
+  .fotos .heading > :first-child {flex:1 1 50%}
+  .fotos h2 {width:fit-content}
+  .fotos .heading p {margin-top:clamp(10px,1vw,16px); font-size:var(--text-min)}
+  .fotos .arrows {display:flex; align-items:center; gap:10px; flex:none}
+  .fotos :is(.prev, .next, .close) {
+    width:48px; height:48px; flex:none; border:1px solid var(--line); border-radius:50%;
+    transition:transform .16s var(--ease), border-color .16s ease, opacity .16s ease;
+  }
+  .fotos :is(.prev, .next, .close) svg {width:21px; height:21px; fill:currentColor}
+  .fotos button:active {transform:scale(.97)}
+  .fotos button[aria-disabled=true] {opacity:.35; cursor:default; transform:none}
+
+  /* La primera foto arranca en la columna de texto y la fila sigue hasta el borde de la pantalla. */
+  .rail {
+    --card:min(72vw,1150px);
+    position:relative; display:grid; grid-auto-flow:column; grid-auto-columns:max-content; gap:clamp(14px,2vw,32px);
+    padding:4px var(--edge) 4px max(var(--edge), (100% - var(--max)) / 2); scroll-padding-inline-start:max(var(--edge), (100% - var(--max)) / 2);
+    overflow:auto hidden; overscroll-behavior-x:contain; scroll-snap-type:x mandatory; scrollbar-width:none;
+  }
+  .rail::-webkit-scrollbar {display:none}
+  .rail li {scroll-snap-align:start; min-width:0}
+  .rail a {display:block; cursor:zoom-in}
+  .rail .frame {display:block; position:relative; overflow:hidden; border-radius:var(--r-photo); background:var(--soft)}
+  /* Cada foto toma el ancho de su proporción, hasta --card: una vertical se ve entera. */
+  .rail :is(img, video) {height:clamp(340px,40vw,66svh); object-fit:cover}
+  .rail img {width:auto; max-width:var(--card)}
+  .rail video {position:absolute; inset:0; width:100%; opacity:0; transition:opacity .3s ease}
+  .rail video[data-on] {opacity:1}
+  /* El epígrafe se acomoda al ancho de la foto y no la ensancha. */
+  .rail .caption {width:0; min-width:100%; display:flex; align-items:baseline; justify-content:space-between; gap:16px; padding-top:14px; font-size:var(--text-min); font-weight:540; line-height:1.4; letter-spacing:-.012em}
+  .rail .caption svg {width:1.2em; height:1.2em; flex:none; fill:currentColor; align-self:center}
+  /* La fila recorta lo que sobresale: su anillo de foco va adentro. */
+  .rail:focus-visible {outline-offset:-3px}
+  .rail .frame {transition:transform .16s var(--ease)}
+  .rail a:active .frame {transform:scale(.985)}
+  .rail a:focus-visible {outline:none}
+  .rail a:focus-visible .frame {outline:var(--ring) solid var(--ink); outline-offset:1px}
+
+  /* La foto ampliada no llega al lugar de la barra de desplazamiento: se pinta de su mismo negro. */
+  html:has(.visor[open]) {background:#0c0c0e}
+  html:has(.visor[open]) body {background:var(--paper)}
+  /* La foto ampliada: la misma fila, de a una por pantalla. */
+  .visor {
+    width:100vw; height:100dvh; max-width:none; max-height:none; margin:0; padding:0; border:0; border-radius:0;
+    background:#0c0c0e; --ink:#f8f8f7; color:var(--ink); overflow:hidden; overscroll-behavior:contain;
+    --line:#5a5a5f; --gray:#bcbcc2; color-scheme:dark;
+    opacity:0; transition:opacity .18s ease, overlay .18s allow-discrete, display .18s allow-discrete;
+  }
+  .visor[open] {opacity:1; transition-duration:.28s; transition-timing-function:cubic-bezier(.32,.72,0,1)}
+  @starting-style {.visor[open] {opacity:0}}
+  .visor::backdrop {background:none}
+  .visor__strip {
+    position:relative; display:grid; grid-auto-flow:column; grid-auto-columns:100%; height:100%;
+    overflow:auto hidden; overscroll-behavior:contain; scroll-snap-type:x mandatory; scrollbar-width:none;
+  }
+  .visor__strip::-webkit-scrollbar {display:none}
+  .visor__strip li {scroll-snap-align:start; scroll-snap-stop:always; min-width:0; height:100dvh; padding:calc(70px + env(safe-area-inset-top)) max(3vw, env(safe-area-inset-left), env(safe-area-inset-right)) calc(82px + env(safe-area-inset-bottom))}
+  .visor figure {display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; height:100%}
+  .visor figure :is(img, video) {width:auto; height:auto; max-width:100%; max-height:calc(100% - 4em); border-radius:14px} /* 4em: dos renglones de epígrafe */
+  .visor figcaption {max-width:44em; font-size:var(--text-min); line-height:1.4; text-align:center; text-wrap:balance}
+  .visor .close {position:absolute; top:calc(12px + env(safe-area-inset-top)); right:max(16px, env(safe-area-inset-right))}
+  .visor__bar {position:absolute; inset:auto 0 calc(16px + env(safe-area-inset-bottom)); display:flex; align-items:center; justify-content:center; gap:18px; pointer-events:none}
+  .visor__bar button {pointer-events:auto; background:#2a2a2e}
+  .visor :is(.prev, .next, .close) {border-color:transparent}
+  .visor .count {min-width:4.2em; font-size:.9375rem; font-variant-numeric:tabular-nums; text-align:center; color:var(--gray)}
+  /* Con lugar, las flechas van a los lados y el contador arriba, como en los visores de Pantallas LED y Proyectos. */
+  @media (min-width:851px) and (min-height:521px) {
+    .visor__strip li {padding:72px 104px 34px}
+    .visor__bar {inset:0}
+    .visor__bar button {position:absolute; top:calc(50% - 24px)}
+    .visor__bar .prev {left:28px}
+    .visor__bar .next {right:28px}
+    .visor .count {position:absolute; top:24px; left:28px; text-align:left; color:#e6e6e8; font-size:var(--text-min)}
+  }
+  @media (hover:hover) and (pointer:fine) {
+    .fotos button:not([aria-disabled=true]):hover {border-color:currentColor}
+    .rail a:hover .caption svg {transform:scale(1.12)}
+    .rail .caption svg {transition:transform .16s var(--ease)}
+  }
+  @media (max-width:850px), (max-width:980px) and (max-height:520px) and (pointer:coarse) {
+    .fotos .heading {margin-bottom:18px}
+    .rail {--card:calc(100vw - 2 * var(--edge)); gap:12px}
+    .rail :is(img, video) {height:clamp(240px,64vw,420px)}
+    .fotos .arrows {gap:6px}
+    .fotos .arrows button {width:44px; height:44px}
+  }
+  @media (max-width:980px) and (max-height:520px) and (pointer:coarse) {
+    /* Apaisado, la fila termina antes del notch. */
+    .rail {--card:58vw; margin-right:env(safe-area-inset-right)}
+    .rail :is(img, video) {height:56svh}
+    .visor__strip li {padding-block:12px 14px; padding-inline:max(84px, env(safe-area-inset-left) + 70px)}
+    .visor__bar {inset:auto max(14px, env(safe-area-inset-right)) 12px auto; flex-direction:column; gap:8px}
+    .visor .count {position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden}
+  }
+  @media print {
+    .fotos .arrows, .visor {display:none}
+    .rail {grid-auto-flow:row; grid-template-columns:1fr 1fr; overflow:visible}
+  }
+</style>

@@ -1,0 +1,49 @@
+---
+/**
+ * Barra de filtros que queda fija arriba. La usan el catálogo y Proyectos. Cada opción es un enlace al hash
+ * (#totems): el script filtra en el lugar. En el catálogo cada destino es una sección, así que sin JavaScript el
+ * enlace baja hasta ella; en Proyectos no hay secciones y el id lo lleva la propia opción (`anclas`).
+ * Comportamiento en scripts/catalogo/filtro.ts.
+ */
+interface Opcion { id: string; label: string }
+interface Props { label: string; opciones: Opcion[]; anclas?: boolean }
+const { label, opciones, anclas = false } = Astro.props;
+---
+<div class="filtro">
+  <nav class="wrap" aria-label={label}>
+    <ul>
+      {opciones.map((o, i) => (
+        <li><a id={anclas ? o.id : undefined} href={`#${o.id}`} data-filtro={o.id} aria-current={i === 0 ? 'true' : undefined}>{o.label}</a></li>
+      ))}
+    </ul>
+  </nav>
+  <p class="sr" role="status" data-filtro-estado></p>
+</div>
+
+<style>
+  .filtro {position:sticky; top:0; z-index:2; background:var(--paper); border-bottom:1px solid var(--line)}
+  nav {padding-block:12px}
+  /* En el teléfono la lista se desliza hasta los bordes de la pantalla. El margen interno deja lugar al anillo de foco. */
+  ul {
+    display:flex; gap:4px; padding:4px; margin:-4px; overflow-x:auto; overscroll-behavior-x:contain;
+    scrollbar-width:none; scroll-padding-inline:24px;
+  }
+  ul::-webkit-scrollbar {display:none}
+  li {flex:none}
+  a {
+    padding-inline:16px; border-radius:999px;
+    font-size:var(--text-min); font-weight:540; letter-spacing:-.012em; white-space:nowrap;
+    transition:transform .16s var(--ease), background-color .16s ease;
+  }
+  a:active {transform:scale(.97)}
+  a:focus-visible {outline-offset:1px}
+  a[aria-current] {background:var(--ink); color:var(--paper)}
+  @media (hover:hover) and (pointer:fine) {
+    a:not([aria-current]):hover {background:var(--soft)}
+  }
+  @media (max-width:850px) {
+    nav {width:auto; padding-block:10px}
+    ul {margin:0; padding-inline:var(--edge)}
+  }
+  @media print {.filtro {display:none}}
+</style>

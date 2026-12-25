@@ -1,0 +1,31 @@
+---
+/**
+ * Página de error. El servidor la devuelve para cualquier URL que no existe, a cualquier profundidad: todas las
+ * rutas son absolutas y data-page="404" le da el nombre al tracking.
+ * CONTRATO GA4: recovery_404 con placement home, productos y contacto. "contacto" ahora abre WhatsApp.
+ */
+import '../styles/paginas.css';
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import Icon from '../components/Icon.astro';
+import { wa } from '../data/site';
+
+const advice = 'Hola, no encontré una página en el sitio de RTM y quiero hacer una consulta.';
+---
+<Base title="404 - Página no encontrada | RTM Pantallas LED" path="/404.html" robots="noindex, nofollow" page="404">
+  <Header context="404" advice={advice} cta={{ conversion: 'whatsapp_header' }} />
+  <main id="contenido" tabindex="-1">
+    <section class="wrap error404" aria-labelledby="titulo">
+      <h1 id="titulo">404</h1>
+      <h2>No encontramos esta página.</h2>
+      <div class="actions">
+        <a class="button" href="/productos.html" data-conversion="recovery_404" data-conversion-placement="productos">Ver el catálogo</a>
+        <a class="text-link" href="/" data-conversion="recovery_404" data-conversion-placement="home">Ir al inicio<Icon name="arrow-right" /></a>
+        <a class="text-link" href={wa(advice)} target="_blank" rel="noopener noreferrer"
+           data-conversion="recovery_404" data-conversion-placement="contacto"><Icon name="whatsapp-logo" />Consultar por WhatsApp</a>
+      </div>
+    </section>
+  </main>
+  <Footer context="404" advice={advice} email={false} wa={null} />
+</Base>

@@ -1,0 +1,49 @@
+---
+/**
+ * Proyectos: sólo obras reales de RTM (data/proyectos.ts). Portada a sangre, galería con filtro por tipo y un visor
+ * que recorre fotos y videos sin salir de la página y enlaza la landing de cada producto.
+ * CONTRATO Ads/GA4: whatsapp_projects_final (projects_end, una vez, al final), phone_footer y
+ * whatsapp_floating|projects-persistent. La cabecera no se mide.
+ * Estado en el hash: #<slug de landing> o #con-video filtran; #obra-<id> abre el visor.
+ */
+import '../styles/proyectos.css';
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import Dock from '../components/Dock.astro';
+import Marcas from '../components/sitio/Marcas.astro';
+import Cierre from '../components/catalogo/Cierre.astro';
+import Portada from '../components/proyectos/Portada.astro';
+import Galeria from '../components/proyectos/Galeria.astro';
+import Visor from '../components/proyectos/Visor.astro';
+import { portada } from '../data/proyectos';
+import { wa } from '../data/site';
+
+const advice = 'Hola, vi los proyectos de RTM y quiero cotizar una instalación LED.';
+---
+<Base
+  title="Proyectos — RTM Pantallas LED"
+  description="Galería de proyectos realizados por RTM Pantallas LED: instalaciones de pantallas LED para eventos, comercios, transmisiones y espacios corporativos."
+  path="/proyectos.html"
+  ogImage="/proyectos_imagenes/proyecto_2.webp"
+  viewport="width=device-width, initial-scale=1, viewport-fit=cover"
+  themeColor={{ light: '#f8f8f7', dark: '#141416' }}
+  breadcrumb={[]}
+>
+  <!-- Sin JavaScript no hay filtro: se ven todos los proyectos. -->
+  <noscript><style is:inline>.filtro {display:none !important}</style></noscript>
+  <Header context="proyectos" advice={advice} current="/proyectos.html" cta={{ conversion: 'whatsapp_header' }} tone="dark" />
+  <main id="contenido" tabindex="-1">
+    <Portada title="Nuestros Proyectos" obra={portada} />
+    <Galeria />
+    <Marcas id="clientes" titleId="clientes-title" title="Clientes" />
+    <Cierre title="Cotizá tu proyecto" boton="Pedir cotización" href={wa(advice)} conversion="whatsapp_projects_final" context="projects_end" />
+  </main>
+  <Footer context="proyectos" advice={advice} email={false} wa={null} />
+  <Dock href={wa(advice)} conversion="whatsapp_floating" placement="projects-persistent" context="projects" />
+  <Visor />
+  <script>
+    import { iniciarGaleria } from '../scripts/proyectos/galeria';
+    iniciarGaleria();
+  </script>
+</Base>

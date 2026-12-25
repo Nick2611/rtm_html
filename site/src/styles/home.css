@@ -1,0 +1,271 @@
+/* Home: el prototipo Continuo v7 (prototipos/continuo/estilos.css). Sólo la carga esta página.
+   La base común (fuente, tokens, reset, tipografía, botones, filas, pasos, contacto y formulario) está en
+   continuo.css, que va primero; acá queda lo propio de la home: la historia con la pantalla 3D, el panel
+   suelto y los ajustes de la portada que dependen de la escena. */
+@import './continuo.css';
+:root {
+  --page: max(100svh, 650px);
+}
+/* La pantalla y el panel tocan el borde de un contenedor que recorta: el anillo va adentro. */
+:is(.stage, .sample):focus-visible {outline-offset:-3px}
+/* La cabecera va encima de la portada, que le deja su lugar: la pantalla 3D arranca arriba de todo. */
+body > .hdr {position:absolute; inset:0 0 auto}
+
+/* La pantalla se desarma hasta dejar un gabinete junto al catálogo. */
+.story {display:grid; grid-template-columns:45% 55%}
+.chapter {
+  position:relative;
+  grid-column:1;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:center;
+  min-height:var(--page);
+  padding-block:76px calc(var(--air) / 2);
+}
+/* El catálogo ocupa las dos columnas: la lista se extiende sobre parte de la columna de la pantalla y el
+   panel se corre a la derecha de la lista (pantalla.ts, measure). */
+.catalog {grid-column:1/-1; grid-row:2; justify-content:flex-start; padding-top:clamp(40px,6svh,76px); pointer-events:none}
+/* La sección se pinta sobre la escena: sólo su contenido recibe el puntero, así Girar y el arrastre siguen
+   andando en la columna de la pantalla. */
+.catalog-head > *, .lines {pointer-events:auto}
+/* La portada mide lo que su texto más un margen ligado al alto: ese alto es el recorrido de la
+   pantalla 3D (pantalla.ts, travel). Con la portada de un alto de pantalla y el texto centrado, el
+   resto del alto quedaba vacío entre los botones y Productos: 697 px a 2000 × 1160. */
+.intro {grid-row:1; min-height:0; padding-top:calc(var(--head) + clamp(32px,14svh,180px)); padding-bottom:clamp(96px,14svh,180px)}
+/* El renglón más largo del H1, "Pantallas LED para que", mide 9,11em: llena la columna de 45 %. */
+.intro h1 {font-size:calc(min(var(--max), 100vw - 2 * var(--edge)) * .45 / 9.3)}
+.track {display:contents}
+.demo {
+  position:sticky;
+  top:calc((100svh - var(--page)) * .5);
+  align-self:start;
+  grid-column:2;
+  grid-row:1/3;
+  height:var(--page);
+  display:grid;
+  place-items:center;
+  pointer-events:none;
+}
+.scene {width:min(103%, max(540px, 83svh)); position:relative; margin-left:3%; padding-top:4%; pointer-events:auto}
+.stage {
+  position:relative; container-type:inline-size; width:100%; aspect-ratio:1.46;
+  isolation:isolate; display:grid; place-items:center; cursor:grab;
+  touch-action:pan-y pinch-zoom; user-select:none; -webkit-user-select:none;
+}
+.stage:active {cursor:grabbing}
+.shadow {
+  position:absolute; top:92%; width:78%; height:4%; opacity:.17;
+  border-radius:50%; background:#211d1c; filter:blur(1.65cqw); pointer-events:none;
+}
+.camera, .wall, .panel {transform-style:preserve-3d}
+.flight {will-change:transform; pointer-events:none}
+.wall {
+  --side:28cqw; --depth:calc(var(--side) * .10156);
+  position:relative; width:84cqw; height:56cqw;
+}
+/* Sin JavaScript o sin canvas: la foto del panel, centrada. Dentro de la escena 3D el multiply no llega
+   al fondo de la página, así que va como foto sobre su blanco. */
+.fallback {position:absolute; inset:0; margin:auto; width:50cqw; border-radius:12px}
+.panel {
+  position:absolute; top:calc(50% + (var(--y) - .5) * var(--side)); left:calc(50% + (var(--x) - .5) * var(--side));
+  width:var(--side); height:var(--side);
+}
+.cabinet {position:absolute; inset:0; transform-style:preserve-3d}
+.cabinet>div {position:absolute; backface-visibility:hidden; background-color:#171717}
+.front, .rear {inset:0}
+/* En WebKit, la textura del dorso puede quedar sobre el canvas al componer varias capas 3D. */
+:is(.wall, .sample):not(.flipped) .front {z-index:1}
+.flipped .front {visibility:hidden}
+.front {inset:-.14%; transform:translateZ(calc(var(--depth) / 2))}
+.front canvas {width:100%; height:100%}
+.front::after {
+  content:""; position:absolute; inset:0;
+  background:radial-gradient(circle,transparent 31%,rgb(0 0 0 / .34) 68%) 0 0 / 2.6px 2.6px;
+  box-shadow:inset 0 0 0 .5px #17171999;
+}
+.rear {
+  transform:rotateY(180deg) translateZ(calc(var(--depth) / 2));
+  background:#171717 url("/imagenes_productos/pantallas_led/indoor/ri640/ri640-3.webp") center 63%/121% 121%;
+  filter:brightness(.88);
+}
+.edge {
+  height:100%; width:calc(var(--depth) + .5px); top:0; left:calc(50% - var(--depth) / 2);
+  background:#161618 url("/imagenes_productos/pantallas_led/indoor/ri640/ri640-4.webp") 21% 55%/653% 112%; filter:brightness(.68);
+}
+.cap {
+  width:100%; height:calc(var(--depth) + .5px); top:calc(50% - var(--depth) / 2);
+  background:#222 url("/imagenes_productos/pantallas_led/indoor/ri640/ri640-2.webp") 50% 12%/122% auto; filter:brightness(.69);
+}
+.left {transform:rotateY(-90deg) translateZ(calc(var(--side) / 2))}
+.right {transform:rotateY(90deg) translateZ(calc(var(--side) / 2))}
+.top {transform:rotateX(90deg) translateZ(calc(var(--side) / 2))}
+.bottom {transform:rotateX(-90deg) translateZ(calc(var(--side) / 2))}
+.tools {
+  display:flex; position:relative; gap:clamp(20px,2.2vw,44px); justify-content:center;
+  margin:clamp(18px,2.1vw,40px) auto 0; font-size:.9375rem; color:var(--gray);
+}
+.tools button {gap:8px; font-weight:520; white-space:nowrap}
+.tools svg {width:22px; height:22px; fill:currentColor; transition:transform .28s var(--ease)}
+.tools button:hover {color:var(--ink)}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  #turn:hover svg {transform:rotate(25deg)}
+  #join:hover svg {transform:scale(1.16)}
+  .line:hover > :last-child svg {transform:translateX(3px)}
+  .line:hover .thumb img {transform:scale(1.05)}
+}
+.thumb {transition:transform .16s var(--ease)}
+.line:active .thumb {transform:scale(.985)}
+
+/* Según tu negocio: las líneas de producto agrupadas por uso */
+.catalog-head {display:contents}
+.sample {display:none}
+/* El fondo tapa a la pantalla mientras cruza hacia la derecha; el borde se funde para que no se vea un corte. */
+.lines {width:min(60%,860px); margin-top:clamp(36px,3.8vw,64px); background:var(--paper); box-shadow:34px 0 26px -4px var(--paper)}
+.use + .use {margin-top:clamp(56px,5.6vw,96px)}
+/* El grupo es un rótulo, más chico que el nombre del producto. */
+.use h3 {font-size:1.125rem; font-weight:600; letter-spacing:-.02em; line-height:1.2}
+.use ul {margin-top:clamp(6px,.6vw,10px)}
+.use li + li {border-top:1px solid var(--line)}
+.line {display:grid; align-items:center; grid-template-columns:176px minmax(0,1fr) auto; gap:clamp(24px,2.4vw,40px); padding:22px 0}
+.line strong {display:block; font-size:1.7rem; line-height:1.2; letter-spacing:-.04em; font-weight:580}
+.line small {display:block; margin-top:6px; color:var(--gray); font-size:1.0625rem}
+.line > :last-child svg {width:26px; height:26px; fill:currentColor; transition:transform .16s var(--ease)}
+/* La fila mide lo que el recuadro: sin eso el alto de la foto no tenía contra qué medirse y el equipo salía cortado. */
+.thumb {display:grid; grid-template:minmax(0,1fr) / minmax(0,1fr); height:132px; overflow:hidden; border-radius:14px; background:var(--tile)}
+.thumb img {width:100%; height:100%; padding:12px 14px; object-fit:contain; transition:transform .3s var(--ease)}
+/* Sin recorte el fondo blanco de la foto se funde con la superficie; en oscuro la superficie entera es blanca. */
+.thumb[data-encuadre=blanco] img {mix-blend-mode:multiply}
+.thumb[data-encuadre=foto] img {padding:0; object-fit:cover}
+@media (max-width:1100px) {
+  .tools {gap:22px}
+}
+@media (min-width:851px) and (max-height:649px) {
+  :root {--page:max(400px,100svh)}
+  .intro {min-height:var(--page); padding-block:calc(var(--head) + 16px) 14px}
+  .intro p {margin-top:14px; font-size:1.0625rem}
+  .actions {margin-top:18px}
+  .scene {width:min(99%,91svh); padding-top:44px}
+  .tools {margin-top:8px}
+  .catalog {padding-block:20px 34px}
+}
+@media (max-width:850px), (max-width:980px) and (max-height:520px) and (pointer:coarse) {
+  :root {
+    --demo:min(90vw, max(224px, calc(48svh - 42px)));
+    --page:calc(100svh - var(--demo));
+    --detail:clamp(196px,64vw,365px);
+  }
+  /* En vertical, la pantalla y todos los controles ocupan su lugar en el flujo de la página. */
+  .chapter {min-height:0; min-width:0; padding:0}
+  .intro {align-items:center; text-align:center; padding:calc(var(--head) + 2.7svh) 0 2.1svh}
+  .intro h1 {font-size:min((100vw - 2 * var(--edge)) / 9.3, 7.6svh, 5.75rem)}
+  .track {display:block}
+  .story {display:block; overflow:clip; width:100%; padding-inline:var(--edge)}
+  .demo {
+    position:relative; top:auto; height:var(--demo); z-index:1;
+    margin-inline:calc(-1 * var(--edge));
+  }
+  .scene {margin:0; padding:0; width:min(100vw,calc((var(--demo) - 50px) * 1.46))}
+  .tools {gap:28px; margin:6px 0 0}
+  .tools button {gap:7px; font-size:inherit}
+  .tools svg {width:20px; height:20px}
+  .stage.arrived .camera {visibility:hidden}
+  .stage.arrived {pointer-events:none}
+  .catalog, #proyectos, #clientes, #servicios, #cotizar {scroll-margin-top:var(--inset)}
+  .catalog-head {
+    width:100%; min-height:var(--detail); display:grid;
+    grid-template-columns:1fr 1fr; align-items:center;
+  }
+  .catalog-head h2 {font-size:min(10.2vw,4rem); width:fit-content}
+  .catalog {padding-bottom:calc(var(--air) / 2)}
+  .lines {width:calc(100% - var(--clearance)); margin-top:0}
+  .use + .use {margin-top:52px}
+  .line {grid-template-columns:104px minmax(0,1fr) auto; gap:16px; padding:18px 0}
+  .line strong {font-size:1.35rem}
+  .line small {margin-top:4px; line-height:1.35}
+  .line > :last-child svg {width:22px; height:22px}
+  .thumb {height:104px}
+  .thumb img {padding:8px}
+  .sample {
+    display:block; width:min(100%,270px); aspect-ratio:1; justify-self:center; perspective:560px;
+    position:relative; container-type:inline-size; touch-action:pan-y pinch-zoom;
+    user-select:none; -webkit-user-select:none; cursor:grab;
+  }
+  .sample:active {cursor:grabbing}
+  .sample .panel {
+    --side:91cqw; --depth:9.24cqw; --x:0; --y:0;
+  }
+  .sample .front {inset:.2%}
+  .sample:not(.ready) .panel {visibility:hidden}
+  @supports (animation-timeline:view()) {
+    .lines {
+      animation:enter-mobile linear both;
+      animation-timeline:view();
+      animation-range:entry 0% entry 100%;
+    }
+    @keyframes enter-mobile {from {transform:translateY(14px)}}
+  }
+}
+/* Debajo de 350 px las dos acciones no entran en un renglón y la portada empujaba la pantalla 3D
+   debajo de WhatsApp: queda sólo Cotizar mi proyecto. */
+@media (max-width:349px) {
+  .actions .text-link {display:none}
+}
+@media (max-width:308px) {
+  :root {--demo:92vw}
+  .catalog-head {grid-template-columns:minmax(0,1fr) 45%; padding:20px 0}
+  .tools {gap:12px}
+  .tools button {gap:4px}
+}
+/* En em, el corte sigue a la letra del navegador: 304 px con 16 px, 456 px con 24 px. */
+@media (max-width:19em) {
+  .line {grid-template-columns:60px minmax(0,1fr); column-gap:12px}
+  .line strong {font-size:1.15rem}
+  .line > span:nth-child(2) {hyphens:auto; overflow-wrap:anywhere}
+  .line > span:last-child {display:none}
+  .thumb {height:60px}
+  .thumb img {padding:5px}
+}
+@media (max-height:680px) and (max-width:850px) {
+  .intro {padding:calc(var(--head) + 1.5svh) 0 3.6svh}
+  .intro p {margin-top:1.5svh}
+  .actions {margin-top:12px}
+}
+@media (max-width:308px) and (max-height:540px) {
+  :root {--foot:calc(58px + env(safe-area-inset-bottom)); --demo:min(89vw, 41svh)}
+  .intro {padding-block:var(--head) 1.4svh}
+  .intro p {font-size:1.0625rem; margin-top:8px}
+  .actions {display:none}
+}
+@media (min-width:560px) and (max-width:980px) and (max-height:520px) and (pointer:coarse) {
+  :root {--side:4vw; --foot:calc(54px + env(safe-area-inset-bottom)); --page:calc(100svh - var(--foot)); --demo:var(--page); --detail:min(70svh,310px)}
+  .story {display:grid; grid-template-columns:50% 50%}
+  .intro {
+    display:flex; grid-row:1; align-items:flex-start; text-align:left;
+    min-height:var(--page); padding:var(--head) 0 8px;
+  }
+  h1 {padding:0; font-size:min((100vw - 2 * var(--edge)) * .5 / 11.4, 13svh)}
+  .intro p {font-size:1.0625rem; margin-top:12px; text-wrap:pretty}
+  .actions {margin:16px 0 0; gap:14px}
+  .actions a {gap:6px; scroll-margin-top:12px}
+  .track {grid-column:2; grid-row:1; min-height:0; padding:0}
+  .demo {position:relative; top:auto; margin:0; padding-top:var(--head)}
+  .scene {width:min(100%,calc((var(--page) - var(--head) - 52px) * 1.46))}
+  .catalog {grid-column:1/-1; grid-row:2}
+  .catalog-head h2 {font-size:6.5vw}
+  .sample {width:min(60svh,240px)}
+  .tools {gap:18px}
+}
+@media (min-width:560px) and (max-width:620px) and (max-height:520px) and (pointer:coarse) {
+  .actions {gap:10px}
+}
+@media (prefers-color-scheme:dark) {
+  .shadow {background:#000; opacity:.7}
+  .thumb[data-encuadre=blanco] {background:#fff}
+}
+@media print {
+  .track {display:none !important}
+  .story {display:block}
+  .chapter {min-height:0}
+  h1 {font-size:2.6rem}
+}

@@ -1,0 +1,84 @@
+---
+/**
+ * "Qué va con cada uso": las ocho líneas, agrupadas como en el menú, con un índice al costado. Toda la fila lleva a su
+ * landing; sus modelos (lib/fichas.ts), plegados, abren la ficha de la página.
+ * CONTRATO: el id de cada producto es un ancla de la guía anterior (data/guia.ts).
+ */
+import { Image } from 'astro:assets';
+import Icon from '../Icon.astro';
+import { escena, foto } from '../../lib/fotos';
+import { fichas, usoEn } from '../../lib/fichas';
+import { menuGroups } from '../../lib/menu';
+import { productos } from '../../data/guia';
+
+const FOTOS: Record<string, string> = {
+  'pantallas-led': 'proyecto_17', totems: 'conjunto_3_1', 'tour-series': 'proyecto_14', 'pisos-led': 'conjunto_1_1',
+  'iluminacion-profesional': 'conjunto_2_1', 'led-trucks': 'proyecto_1', soluciones: 'conjunto_7_1',
+};
+const imagen = (slug: string) => escena(slug)?.alta
+  ?? foto(slug === 'porticos' ? 'imagenes_productos/soluciones/LPR1264.webp' : `proyectos_imagenes/${FOTOS[slug]}.webp`);
+
+const grupos = menuGroups.map(g => ({
+  titulo: g.title,
+  lineas: g.items.map(i => {
+    const p = productos[i.slug];
+    if (!p) throw new Error(`Falta ${i.slug} en data/guia.ts`);
+    const modelos = fichas(i.slug);
+    return {
+      ...p, ...i, cantidad: modelos.length,
+      modelos: [...new Set(modelos.map(m => m.sub))].map(sub => ({ nombre: p.subs?.[sub], items: modelos.filter(m => m.sub === sub) })),
+    };
+  }),
+}));
+const lineas = grupos.flatMap(g => g.lineas);
+---
+<section class="wrap productos" aria-labelledby="usos-title">
+  <div class="productos__indice">
+    <h2 id="usos-title">Qué va con cada uso</h2>
+    <nav aria-label="Productos de la guía">
+      <ul>{lineas.map(l => <li><a href={`#${l.id}`}>{l.label}</a></li>)}</ul>
+    </nav>
+  </div>
+
+  <div class="productos__lista">
+    {grupos.map(g => (
+      <div class="grupo">
+        <h3>{g.titulo}</h3>
+        {g.lineas.map(l => (
+          <article class="producto" id={l.id} aria-labelledby={`${l.id}-nombre`}>
+            <span class="producto__foto">
+              <Image src={imagen(l.slug)} alt="" widths={[320, 480, 640, 860]} sizes="(max-width: 850px) calc(100vw - 40px), 300px" loading="lazy" />
+            </span>
+            <div>
+              <h4 id={`${l.id}-nombre`}><a href={l.href}>{l.label}<Icon name="arrow-right" /></a></h4>
+              <p>{l.usos}</p>
+              {l.cantidad > 0 && (
+                <details>
+                  <summary>Ver modelos<Icon name="caret-down" /></summary>
+                  {l.modelos.map(s => (
+                    <>
+                      {s.nombre && <h5>{s.nombre}</h5>}
+                      <ul>{s.items.map(m => <li><a href={m.href} data-ficha={m.slug}><strong>{m.name}</strong><span>{usoEn(s.nombre ?? '', m.use)}</span></a></li>)}</ul>
+                    </>
+                  ))}
+                </details>
+              )}
+            </div>
+          </article>
+        ))}
+      </div>
+    ))}
+  </div>
+</section>
+
+<script>
+  // Marca en el índice el producto que se está leyendo.
+  const enlaces = new Map([...document.querySelectorAll<HTMLAnchorElement>('.productos__indice a')].map(a => [a.hash.slice(1), a]));
+  const visibles = new Set<string>();
+  const observador = new IntersectionObserver(entradas => {
+    for (const e of entradas) e.isIntersecting ? visibles.add(e.target.id) : visibles.delete(e.target.id);
+    const actual = [...enlaces.keys()].find(id => visibles.has(id));
+    for (const [id, a] of enlaces) id === actual ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current');
+  }, { rootMargin: '-25% 0px -60% 0px' });
+  document.querySelectorAll('.producto').forEach(p => observador.observe(p));
+</script>

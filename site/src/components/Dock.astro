@@ -1,0 +1,93 @@
+---
+/**
+ * Acceso fijo a WhatsApp, el único del sitio: un círculo abajo a la derecha con el fondo de la página y el
+ * glifo en verde. Va después del pie. Se ve siempre, desde que se deja atrás la portada (sus .actions o, si no
+ * tiene, el h1) hasta el final. Se esconde sólo con un diálogo o el menú abierto y mientras tiene debajo un
+ * control que se podría tocar por error: un campo o botón de formulario, un .button, un summary, las flechas
+ * de una fila de fotos o un enlace del pie.
+ * Una columna de texto que llega al borde derecho le deja lugar con padding-inline-end:var(--clearance).
+ * CONTRATO Ads/GA4: el evento se llama distinto en cada página (whatsapp_floating en la home y proyectos,
+ * whatsapp_click|landing_persistent en las landings, catalog-persistent en el catálogo...). Una vez por página.
+ */
+import Icon from './Icon.astro';
+
+interface Props {
+  href: string;
+  conversion: string;
+  placement?: string;
+  /** data-context. Vacío, no se emite. */
+  context: string;
+  /** El catálogo lo pide: products.js actualiza el mensaje según el modelo que se está viendo. */
+  id?: string;
+}
+const { href, conversion, placement, context, id } = Astro.props;
+---
+<a class="dock" id={id} href={href} target="_blank" rel="noopener noreferrer" aria-label="Consultar por WhatsApp"
+   data-conversion={conversion} data-conversion-placement={placement || undefined} data-context={context || undefined}
+   data-off><span><Icon name="whatsapp-logo" /></span></a>
+<noscript><style is:inline>.dock[data-off], .dock[data-off] > span {visibility:visible; opacity:1; transform:none}</style></noscript>
+
+<script>
+  const dock = document.querySelector<HTMLElement>('.dock');
+  if (dock) {
+    const title = document.querySelector('main h1');
+    const start = title?.closest('section, header')?.querySelector('.actions') ?? title;
+    const controls = 'form :is(input, select, textarea, button), .button, summary, .arrows button, body > footer a';
+
+    // ¿Hay un control debajo? Se mira en nueve puntos del círculo; ningún control es más chico que el paso.
+    const covers = () => {
+      const { left, top, width, height } = dock.getBoundingClientRect();
+      return [0, .5, 1].some(x => [0, .5, 1].some(y =>
+        document.elementsFromPoint(left + width * x, top + height * y).some(el => el.closest(controls))));
+    };
+    // Se va en el acto y vuelve cuando el lugar sigue libre un momento: al pasar por un formulario no titila.
+    let wait = 0, frame = 0;
+    const show = (on: boolean) => dock.toggleAttribute('data-off', !on);
+    const free = () => (!start || start.getBoundingClientRect().bottom <= 0) && !covers();
+    // Mientras dura la transición entre páginas el navegador no dice qué hay debajo: se espera a que termine.
+    const changing = () => CSS.supports('selector(:active-view-transition)') && document.documentElement.matches(':active-view-transition');
+    const look = () => {
+      frame = 0;
+      if (changing()) { ask(); return; }
+      if (!free()) { clearTimeout(wait); wait = 0; show(false); }
+      else if (dock.hasAttribute('data-off') && !wait) wait = window.setTimeout(() => { wait = 0; show(free()); }, 120);
+    };
+    const ask = () => { frame ||= requestAnimationFrame(look); };
+    addEventListener('scroll', ask, { passive:true });
+    addEventListener('resize', ask);
+    // Una pregunta que se abre o un filtro del catálogo cambian lo que hay debajo sin desplazar la página.
+    new ResizeObserver(ask).observe(document.body);
+  }
+</script>
+
+<style is:global>
+  .dock {
+    position:fixed; z-index:3; bottom:calc(15px + env(safe-area-inset-bottom)); right:var(--dock-right);
+    width:var(--dock-size); height:var(--dock-size); min-height:0; border-radius:50%; color:#08763a;
+    transition:visibility 0s;
+  }
+  /* El que se mueve es el círculo de adentro: el recuadro del enlace queda fijo, porque la pantalla 3D de la
+     home lo mide (scripts/home/pantalla.ts). */
+  .dock > span {
+    display:grid; place-items:center; width:100%; height:100%; border:1px solid var(--line); border-radius:50%;
+    background:var(--paper); transition:opacity .2s ease, transform .2s var(--ease), border-color .16s ease;
+  }
+  .dock svg {width:24px; height:24px; fill:currentColor}
+  .dock:active > span {transform:scale(.97)}
+  .dock[data-off] {visibility:hidden; transition:visibility 0s .14s}
+  .dock[data-off] > span {opacity:0; transform:scale(.9); transition:opacity .14s ease, transform .14s ease}
+  body:has(dialog[open]) .dock, :root:has(.hdr__burger[aria-expanded=true]) .dock {visibility:hidden}
+  @media (hover:hover) and (pointer:fine) {
+    .dock:hover > span {border-color:currentColor}
+  }
+  /* Pantallas muy bajas: baja hasta el borde. */
+  @media (max-width:980px) and (max-height:520px) and (pointer:coarse) {
+    .dock {bottom:calc(5px + env(safe-area-inset-bottom))}
+  }
+  @media (prefers-color-scheme:dark) {
+    .dock {color:#55c781}
+  }
+  @media print {
+    .dock {display:none}
+  }
+</style>

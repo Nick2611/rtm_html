@@ -1,0 +1,25 @@
+---
+/**
+ * Cierre de servicios: el formulario y las preguntas frecuentes, con el aspecto del cierre de la home.
+ * CONTRATO: #contacto es el destino de form_header, form_menu_mobile y form_services_hero, y el ancla de siempre.
+ * El #cotizar de adentro es el que usan los estilos del formulario (continuo.css) y el acceso fijo (Dock.astro).
+ */
+import ContactForm from '../ContactForm.astro';
+import Icon from '../Icon.astro';
+import { wa } from '../../data/site';
+import { dudas } from '../../data/servicios';
+---
+<section id="contacto" aria-labelledby="contacto-title">
+  <div class="wrap contact" id="cotizar">
+    <div>
+      <h2 id="contacto-title">Cotizá tu proyecto</h2>
+      <a class="text-link wa-contact" href={wa('Hola, estoy viendo los servicios de RTM y quiero asesoramiento y cotización')} target="_blank" rel="noopener noreferrer"
+         data-conversion="whatsapp_services_final" data-context="servicios"><Icon name="whatsapp-logo" />Consultar por WhatsApp</a>
+    </div>
+    <noscript><style is:inline>#contact-form {display:none !important}</style></noscript>
+    <ContactForm />
+    <div class="faq">
+      {dudas.map(d => <details><summary>{d.pregunta}</summary><p>{d.respuesta}</p></details>)}
+    </div>
+  </div>
+</section>

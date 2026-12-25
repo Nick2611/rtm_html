@@ -1,0 +1,47 @@
+---
+/**
+ * Servicios (/servicios.html): qué hace RTM, en qué formatos y el formulario. Contenido en data/servicios.ts.
+ * CONTRATO Ads/GA4: form_header||services y form_menu_mobile||services (a #contacto), whatsapp_services_hero||services,
+ * form_services_hero||services y whatsapp_services_persistent|services-persistent| sin contexto. Nuevos:
+ * whatsapp_click|services_eleccion, services_instalacion y services_tecnico, y phone_footer||services.
+ */
+import '../styles/paginas.css';
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import Dock from '../components/Dock.astro';
+import Icon from '../components/Icon.astro';
+import Marcas from '../components/sitio/Marcas.astro';
+import Portada from '../components/guia/Portada.astro';
+import Servicios from '../components/servicios/Servicios.astro';
+import Formatos from '../components/servicios/Formatos.astro';
+import Contacto from '../components/servicios/Contacto.astro';
+import { foto } from '../lib/fotos';
+import { wa } from '../data/site';
+
+const advice = 'Hola, estoy viendo los servicios de RTM y quiero asesoramiento y cotización';
+---
+<Base
+  title="Servicios — RTM Pantallas LED"
+  description="Servicios RTM: diseño, fabricación e instalación de pantallas LED indoor y outdoor a medida para eventos, comercios y empresas en Argentina."
+  path="/servicios.html"
+  ogImage="/proyectos_imagenes/proyecto_18.webp"
+>
+  <Header context="services" advice={advice} current="/servicios.html"
+          cta={{ conversion: 'form_header', href: '#contacto' }} mobileCta={{ conversion: 'form_menu_mobile', href: '#contacto' }} />
+  <main id="contenido" tabindex="-1">
+    <Portada titulo="Pantallas, tótems y cartelería LED"
+             lead="Fabricamos, vendemos, instalamos y damos servicio técnico."
+             foto={foto('proyectos_imagenes/proyecto_18.webp')} alt="Una línea de pantallas LED recorre la pared de un local con iluminación roja.">
+      <a class="button" href={wa(advice)} target="_blank" rel="noopener noreferrer"
+         data-conversion="whatsapp_services_hero" data-context="services"><Icon name="whatsapp-logo" />Pedir cotización</a>
+      <a class="text-link" href="#contacto" data-conversion="form_services_hero" data-context="services">Completar formulario<Icon name="arrow-down" /></a>
+    </Portada>
+    <Servicios />
+    <Formatos />
+    <Marcas id="clientes" titleId="clientes-title" title="Clientes" />
+    <Contacto />
+  </main>
+  <Footer context="services" advice={advice} email={false} wa={null} />
+  <Dock href={wa(advice)} conversion="whatsapp_services_persistent" placement="services-persistent" context="" />
+</Base>

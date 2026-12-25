@@ -1,0 +1,59 @@
+---
+/**
+ * Guía de compra (/guia.html): cómo elegir, qué va con cada uso y una consulta. Contenido en data/guia.ts.
+ * CONTRATO Ads/GA4: whatsapp_guide_hero||guide, products_guide_hero|| (a #pantallas-led), whatsapp_guide_final||guide_end,
+ * whatsapp_guide_persistent|guide-persistent|guide y phone_footer||guia. Nuevos: whatsapp_header||guide y
+ * whatsapp_guide_helper||guide. Anclas: #guia-productos, #como-elegir y una por producto (data/guia.ts).
+ */
+import '../styles/paginas.css';
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import Dock from '../components/Dock.astro';
+import Icon from '../components/Icon.astro';
+import Ficha from '../components/sitio/Ficha.astro';
+import Portada from '../components/guia/Portada.astro';
+import Elegidor from '../components/guia/Elegidor.astro';
+import Productos from '../components/guia/Productos.astro';
+import { foto } from '../lib/fotos';
+import { fichas } from '../lib/fichas';
+import { wa } from '../data/site';
+
+const advice = 'Hola, estoy viendo la guía de RTM y necesito ayuda para elegir un equipo LED';
+const final = 'Hola, ya revisé la guía de RTM y quiero que me recomienden un equipo.\n\nDónde va: \nDesde qué distancia se mira: \nMedida aproximada: ';
+---
+<Base
+  title="Guía de Productos — RTM Pantallas LED"
+  description="Guía completa de productos RTM Pantallas LED. Conocé cada solución, sus modelos y cómo elegir la mejor opción para tu proyecto."
+  path="/guia.html"
+  ogImage="/proyectos_imagenes/proyecto_15.webp"
+>
+  <Header context="guide" advice={advice} current="/guia.html" cta={{ conversion: 'whatsapp_header' }} />
+  <main id="contenido" tabindex="-1">
+    <Portada id="guia-productos" titulo="Guía de Productos RTM"
+             lead="Qué equipo conviene según el lugar, la distancia y el uso."
+             foto={foto('proyectos_imagenes/proyecto_15.webp')} alt="Salón de eventos con una pantalla LED horizontal y dos verticales detrás de la mesa principal.">
+      <a class="button" href={wa(advice)} target="_blank" rel="noopener noreferrer"
+         data-conversion="whatsapp_guide_hero" data-context="guide"><Icon name="whatsapp-logo" />Consultar qué equipo necesito</a>
+      <a class="text-link" href="#pantallas-led" data-conversion="products_guide_hero">Ver productos<Icon name="arrow-down" /></a>
+    </Portada>
+    <Elegidor />
+    <Productos />
+    <section class="wrap" aria-labelledby="final-title">
+      <div class="cierre">
+        <div>
+          <h2 id="final-title">¿No sabés cuál elegir?</h2>
+          <p>Contanos dónde va y desde qué distancia se mira.</p>
+        </div>
+        <div class="actions">
+          <a class="button" href={wa(final)} target="_blank" rel="noopener noreferrer"
+             data-conversion="whatsapp_guide_final" data-context="guide_end"><Icon name="whatsapp-logo" />Consultar por WhatsApp</a>
+          <a class="text-link" href="/proyectos.html">Ver proyectos<Icon name="arrow-right" /></a>
+        </div>
+      </div>
+    </section>
+  </main>
+  <Footer context="guia" advice={advice} email={false} wa={null} />
+  <Dock href={wa(advice)} conversion="whatsapp_guide_persistent" placement="guide-persistent" context="guide" />
+  <Ficha models={fichas()} context="guide" placement="guide_ficha" />
+</Base>

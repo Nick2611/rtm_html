@@ -1,0 +1,20 @@
+---
+/**
+ * Portada de Proyectos: una obra real a sangre, con el título encima. El epígrafe dice qué se ve y abre esa obra en
+ * el visor. La cabecera va encima, en claro (tone="dark").
+ */
+import { Image } from 'astro:assets';
+import Icon from '../Icon.astro';
+import type { Obra } from '../../data/proyectos';
+
+interface Props { title: string; obra: Obra }
+const { title, obra } = Astro.props;
+const [foto] = obra.medios;
+---
+<section class="portada-obra" aria-labelledby="title">
+  <Image src={foto.src} alt={foto.alt} widths={[640, 960, 1280, 1600]} sizes="max(100vw, 110svh)" loading="eager" fetchpriority="high" />
+  <div class="wrap">
+    <h1 id="title">{title}</h1>
+    <a href={foto.src.src} data-obra={obra.id} aria-haspopup="dialog"><Icon name="arrows-out" /><span><strong>{obra.titulo}.</strong> {obra.detalle}</span></a>
+  </div>
+</section>

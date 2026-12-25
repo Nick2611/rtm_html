@@ -1,0 +1,174 @@
+---
+/**
+ * El documento de todas las páginas: head, etiquetas de medición, precarga y transición entre páginas.
+ * Transición: cada enlace es una carga completa (el código de referencia de WhatsApp y los UTM se calculan por
+ * página) y el navegador funde el contenido en 200 ms con la cabecera quieta. Donde no existe, la página cambia
+ * como siempre.
+ * Precarga: Astro pide el HTML del destino al pasar el puntero o enfocar un enlace; acá se suma el toque.
+ * PRECARGA, NUNCA PRERENDER: prerender ejecuta la página y contaría visitas falsas en Google Ads, GA4 y Clarity.
+ * No activar experimental.clientPrerender ni agregar reglas "prerender".
+ */
+import fuente from '@fontsource-variable/inter-tight/files/inter-tight-latin-wght-normal.woff2?url';
+
+interface Crumb { name: string; path: string }
+interface Props {
+  title: string;
+  /** Sin descripción (404) tampoco van las og. */
+  description?: string;
+  path: string;
+  ogImage?: string;
+  breadcrumb?: Crumb[];
+  trackingVersion?: string;
+  /** false: sin canonical (privacidad). */
+  canonical?: boolean;
+  /** Meta robots: privacidad lleva "noindex, follow" y la 404 "noindex, nofollow". */
+  robots?: string;
+  /** data-page del body: el nombre de página que toma conversion-tracking.js en lugar de la ruta (404). */
+  page?: string;
+  /** Datos estructurados extra. CONTRATO SEO (check D2): la home lleva Organization + WebSite y
+   *  el catálogo Organization, igual que producción. */
+  jsonLd?: Record<string, unknown>[];
+  viewport?: string;
+  /** El color de la barra del navegador. Una portada oscura a sangre pasa "#141416" en los dos temas. */
+  themeColor?: string | { light: string; dark: string };
+}
+const {
+  title, description, path, ogImage, breadcrumb = [], canonical = true, robots, page, jsonLd = [],
+  viewport = 'width=device-width, initial-scale=1, viewport-fit=cover',
+  themeColor = { light: '#f8f8f7', dark: '#141416' },
+} = Astro.props;
+const url = new URL(path, Astro.site).href;
+// Sin migas no se emite BreadcrumbList: un itemListElement vacío no aporta y rompe la paridad con producción.
+const schemas = [
+  ...(breadcrumb.length ? [{
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: breadcrumb.map((c, i) => ({
+      '@type': 'ListItem', position: i + 1, name: c.name, item: new URL(c.path, Astro.site).href,
+    })),
+  }] : []),
+  ...jsonLd,
+];
+---
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content={viewport}>
+  <!-- En el HTML y antes de las hojas de estilo: si llega en una de ellas, Chrome puede aplicar otra primero y cancelar la transición. -->
+  <style is:inline>@media (prefers-reduced-motion: no-preference) {@view-transition {navigation: auto}}</style>
+  <title>{title}</title>
+  {description && <meta name="description" content={description}>}
+  {robots && <meta name="robots" content={robots}>}
+  {canonical && <link rel="canonical" href={url}>}
+  {typeof themeColor === 'string'
+    ? <meta name="theme-color" content={themeColor}>
+    : <>
+        <meta name="theme-color" media="(prefers-color-scheme: light)" content={themeColor.light}>
+        <meta name="theme-color" media="(prefers-color-scheme: dark)" content={themeColor.dark}>
+      </>}
+
+  {description && <>
+    <meta property="og:type" content="website">
+    <meta property="og:url" content={url}>
+    <meta property="og:title" content={title}>
+    <meta property="og:description" content={description}>
+    {ogImage && <meta property="og:image" content={new URL(ogImage, Astro.site).href}>}
+  </>}
+
+  <link rel="preload" href={fuente} as="font" type="font/woff2" crossorigin>
+
+  <link rel="icon" href="/favicon.ico" type="image/x-icon" sizes="any">
+  <link rel="icon" type="image/png" sizes="48x48" href="/rtm_logo/favicon-48x48.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/rtm_logo/favicon-32x32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/rtm_logo/apple-touch-icon.png">
+
+  {schemas.map(schema => <script type="application/ld+json" set:html={JSON.stringify(schema)} />)}
+
+  <!-- Etiquetas de medición copiadas tal cual de las landings: todas con guard de producción. -->
+  <script is:inline>
+    if (/(^|\.)pantallasledrtm\.com$/i.test(location.hostname)) {
+      (function(c,l,a,r,i,t,y){
+          c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+          t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+          y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+      })(window, document, "clarity", "script", "xvo6v2qw7h");
+    }
+  </script>
+  <script is:inline>
+    if (/(^|\.)pantallasledrtm\.com$/i.test(location.hostname)) {
+      const googleTag = document.createElement('script');
+      googleTag.async = true;
+      googleTag.src = 'https://www.googletagmanager.com/gtag/js?id=AW-18364923277';
+      document.head.appendChild(googleTag);
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = function(){ window.dataLayer.push(arguments); };
+      window.gtag('js', new Date());
+      window.gtag('config', 'AW-18364923277');
+      window.gtag('config', 'G-6BP4Y1KSSK');
+    }
+  </script>
+  <script is:inline>
+    if (/(^|\.)pantallasledrtm\.com$/i.test(location.hostname)) {
+      !function(f,b,e,v,n,t,s)
+      {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+      n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+      if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+      n.queue=[];t=b.createElement(e);t.async=!0;
+      t.src=v;s=b.getElementsByTagName(e)[0];
+      s.parentNode.insertBefore(t,s)}(window, document,'script',
+      'https://connect.facebook.net/en_US/fbevents.js');
+      fbq('init', '1666229321733217');
+      fbq('track', 'PageView');
+    }
+  </script>
+</head>
+<body data-page={page}>
+  <a href="#contenido" class="skip-link">Saltar al contenido</a>
+  <slot />
+  <!-- Enlaces wa.me reales + este módulo: marca de origen, código de referencia y conversión. -->
+  <script is:inline src="/js/conversion-tracking.js?v=20261225-catalogo1" defer></script>
+  <script>
+    import { prefetch } from 'astro:prefetch';
+
+    // Astro escucha el puntero y el foco; en el teléfono la precarga arranca al apoyar el dedo.
+    document.addEventListener('touchstart', event => {
+      const link = (event.target as Element).closest('a');
+      if (link && link.dataset.astroPrefetch !== 'false') prefetch(link.href);
+    }, { passive: true });
+
+    // El segundo clic de un doble clic no abre ni cierra nada: sin esto, la foto que abrió el primero se cerraba
+    // sola, o al cerrarla se abría la que estaba detrás.
+    let clic = { hora: -1e4, capa: null as Element | null };
+    addEventListener('click', event => {
+      if (!event.detail) return; // teclado
+      const capa = document.querySelector('dialog[open]');
+      if (event.timeStamp - clic.hora < 500 && capa !== clic.capa) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      } else clic = { hora: event.timeStamp, capa };
+    }, true);
+
+    // Un enlace a otra parte de la misma página baja con desplazamiento suave; con el teclado, de una.
+    let fin = 0;
+    const root = document.documentElement;
+    const quieto = () => { clearTimeout(fin); root.removeAttribute('data-ancla'); };
+    addEventListener('click', event => {
+      const link = (event.target as Element).closest<HTMLAnchorElement>('a[href*="#"]');
+      if (!link || !event.detail || event.defaultPrevented || link.pathname !== location.pathname || !document.getElementById(link.hash.slice(1))) return;
+      root.setAttribute('data-ancla', '');
+      clearTimeout(fin);
+      fin = window.setTimeout(quieto, 1500);
+    });
+    for (const type of ['scrollend', 'popstate']) addEventListener(type, quieto);
+  </script>
+</body>
+</html>
+
+<style is:global>
+  @media (prefers-reduced-motion: no-preference) {
+    .hdr { view-transition-name: cabecera; }
+    ::view-transition-group(cabecera) { animation: none; }
+    ::view-transition-old(*), ::view-transition-new(*) { animation-duration: 200ms; animation-timing-function: ease; }
+  }
+</style>
