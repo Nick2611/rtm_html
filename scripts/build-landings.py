@@ -911,6 +911,7 @@ def build(cfg):
         <ul>
           <li><a href="tel:+5491151531530" data-conversion="phone_footer" data-context="{slug}"><i class="fas fa-phone"></i> +54 9 11 5153 1530</a></li>
           <li><a href="mailto:info@pantallasledrtm.com" data-conversion="email_footer" data-context="{slug}"><i class="fas fa-envelope"></i> info@pantallasledrtm.com</a></li>
+          <li><a href="https://www.google.com/maps/search/?api=1&amp;query=Tte.%20General%20Per%C3%B3n%202915%2C%20Florencio%20Varela%2C%20Buenos%20Aires" target="_blank" rel="noopener noreferrer"><i class="fas fa-location-dot" aria-hidden="true"></i> Tte. General Perón 2915, Florencio Varela, Buenos Aires</a></li>
           <li><a href="{wa(cfg['wa_dock'])}" target="_blank" rel="noopener noreferrer" data-conversion="whatsapp_click" data-conversion-placement="landing_footer" data-context="{slug}"><i class="fab fa-whatsapp"></i> WhatsApp</a></li>
         </ul>
       </div>
