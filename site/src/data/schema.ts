@@ -8,6 +8,13 @@ export const organization = {
   logo: 'https://pantallasledrtm.com/rtm_logo/rtmLogo.png',
   description: 'Especialistas en desarrollo, fabricación e instalación de pantallas LED para interior y exterior. Soluciones profesionales y a medida.',
   telephone: '+54 9 11 5153 1530',
+  address: {
+    '@type': 'PostalAddress',
+    streetAddress: 'Tte. General Perón 2915',
+    addressLocality: 'Florencio Varela',
+    addressRegion: 'Buenos Aires',
+    addressCountry: 'AR',
+  },
   areaServed: { '@type': 'Country', name: 'Argentina' },
   sameAs: [
     'https://www.instagram.com/pantallasledrtm/',
