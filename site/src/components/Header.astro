@@ -166,8 +166,8 @@ const inMenu = mobileCta && link(mobileCta);
     // ---------- Menú del teléfono ----------
     const setMenu = (value: boolean) => {
       if (value === open(burger)) return;
+      if (value) { burger.dataset.used = ''; nav.scrollTop = 0; }
       burger.setAttribute('aria-expanded', String(value));
-      if (value) nav.scrollTop = 0;
       for (const el of document.querySelectorAll<HTMLElement>('.skip-link, main, body > footer, .dock')) el.inert = value;
     };
     const back = conAtras('menu', () => setMenu(false));
@@ -272,8 +272,11 @@ const inMenu = mobileCta && link(mobileCta);
     .hdr__nav {
       position:fixed; inset:0; z-index:0; display:block; overflow:auto; overscroll-behavior:contain;
       padding:calc(var(--head) + 8px) var(--edge) calc(24px + env(safe-area-inset-bottom)); background:var(--paper);
-      visibility:hidden; opacity:0; transition:opacity .14s ease, visibility 0s .14s;
+      visibility:hidden; opacity:0;
     }
+    /* Como el panel, la salida se anima recién después de usarlo. Sin esto Safari anima el estado cerrado al
+       cargar: el menú tapaba la portada unos 100 ms. */
+    .hdr__burger[data-used] + .hdr__nav {transition:opacity .14s ease, visibility 0s .14s}
     .hdr__burger[aria-expanded=true] + .hdr__nav {visibility:visible; opacity:1; transition:opacity .2s ease, visibility 0s}
     /* Con el menú abierto la barra se fija y la página queda quieta detrás. */
     .hdr:has(.hdr__burger[aria-expanded=true]) .hdr__bar {position:fixed; inset:0 0 auto; width:auto; height:var(--head); margin:0; padding-inline:var(--edge)}
