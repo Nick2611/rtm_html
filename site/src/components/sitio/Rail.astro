@@ -86,7 +86,7 @@ const photos = await Promise.all(items.map(async item => {
   .fotos .heading > :first-child {flex:1 1 50%}
   .fotos h2 {width:fit-content}
   .fotos .heading p {margin-top:clamp(10px,1vw,16px); font-size:var(--text-min)}
-  .fotos .arrows {display:flex; align-items:center; gap:10px; flex:none}
+  .fotos .arrows {display:flex; align-items:center; gap:10px; flex:none; margin-inline-end:var(--clearance)}
   .fotos :is(.prev, .next, .close) {
     width:48px; height:48px; flex:none; border:1px solid var(--line); border-radius:50%;
     transition:transform .16s var(--ease), border-color .16s ease, opacity .16s ease;

@@ -2,10 +2,9 @@
 /**
  * Acceso fijo a WhatsApp, el único del sitio: un círculo abajo a la derecha con el fondo de la página y el
  * glifo en verde. Va después del pie. Se ve siempre, desde que se deja atrás la portada (sus .actions o, si no
- * tiene, el h1) hasta el final. Se esconde sólo con un diálogo o el menú abierto y mientras tiene debajo un
- * control que se podría tocar por error: un campo o botón de formulario, un .button, un summary, las flechas
- * de una fila de fotos o un enlace del pie.
- * Una columna de texto que llega al borde derecho le deja lugar con padding-inline-end:var(--clearance).
+ * tiene, el h1) hasta el final. Se esconde sólo con un diálogo o el menú abierto.
+ * No se esconde sobre los controles: lo que llega al borde derecho (texto, campos, botones, flechas, enlaces) le deja
+ * lugar con var(--clearance), que vale 0 donde el margen de la página alcanza. Lo prueba scripts/check-dock.cjs.
  * CONTRATO Ads/GA4: el evento se llama distinto en cada página (whatsapp_floating en la home y proyectos,
  * whatsapp_click|landing_persistent en las landings, catalog-persistent en el catálogo...). Una vez por página.
  */
@@ -32,30 +31,12 @@ const { href, conversion, placement, context, id } = Astro.props;
   if (dock) {
     const title = document.querySelector('main h1');
     const start = title?.closest('section, header')?.querySelector('.actions') ?? title;
-    const controls = 'form :is(input, select, textarea, button), .button, summary, .arrows button, body > footer a';
-
-    // ¿Hay un control debajo? Se mira en nueve puntos del círculo; ningún control es más chico que el paso.
-    const covers = () => {
-      const { left, top, width, height } = dock.getBoundingClientRect();
-      return [0, .5, 1].some(x => [0, .5, 1].some(y =>
-        document.elementsFromPoint(left + width * x, top + height * y).some(el => el.closest(controls))));
-    };
-    // Se va en el acto y vuelve cuando el lugar sigue libre un momento: al pasar por un formulario no titila.
-    let wait = 0, frame = 0;
-    const show = (on: boolean) => dock.toggleAttribute('data-off', !on);
-    const free = () => (!start || start.getBoundingClientRect().bottom <= 0) && !covers();
-    // Mientras dura la transición entre páginas el navegador no dice qué hay debajo: se espera a que termine.
-    const changing = () => CSS.supports('selector(:active-view-transition)') && document.documentElement.matches(':active-view-transition');
-    const look = () => {
-      frame = 0;
-      if (changing()) { ask(); return; }
-      if (!free()) { clearTimeout(wait); wait = 0; show(false); }
-      else if (dock.hasAttribute('data-off') && !wait) wait = window.setTimeout(() => { wait = 0; show(free()); }, 120);
-    };
+    let frame = 0;
+    const look = () => { frame = 0; dock.toggleAttribute('data-off', !!start && start.getBoundingClientRect().bottom > 0); };
     const ask = () => { frame ||= requestAnimationFrame(look); };
     addEventListener('scroll', ask, { passive:true });
     addEventListener('resize', ask);
-    // Una pregunta que se abre o un filtro del catálogo cambian lo que hay debajo sin desplazar la página.
+    // Da la primera mirada y vuelve a mirar si el contenido cambia de alto sin desplazar la página.
     new ResizeObserver(ask).observe(document.body);
   }
 </script>

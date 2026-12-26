@@ -39,7 +39,7 @@ summary svg {width:1.26em; height:1.26em; flex:none; transition:transform .28s v
 .respuesta h3 a {gap:.35em; text-align:left}
 .respuesta h3 svg {width:.72em; height:.72em; flex:none; fill:currentColor; transition:transform .16s var(--ease)}
 .respuesta > p {margin-top:12px; font-size:1.18rem}
-.elegidor__respuesta .button {margin-top:20px}
+.elegidor__respuesta .button {margin-top:20px; max-width:calc(100% - var(--clearance))}
 .respuesta:not([hidden]) ~ .respuesta:not([hidden]) {margin-top:48px}
 .muestra {position:relative}
 .muestra img {width:100%; aspect-ratio:16/9; object-fit:cover; border-radius:var(--r-photo); background:#050505}

@@ -129,7 +129,8 @@ h1 {font-size:calc(min(var(--max), 100vw - 2 * var(--edge)) * .45 / 11.4); lette
 .contact h2 {font-size:clamp(2.4rem,5vw,5rem); scroll-margin-top:24px}
 .wa-contact {margin-top:clamp(12px,1.2vw,20px)}
 #cotizar {font-size:var(--text-min)}
-#cotizar .contact-form {display:block}
+/* Los campos dejan libre la columna del acceso a WhatsApp, igual que las preguntas. */
+#cotizar .contact-form {display:block; padding-inline-end:var(--clearance)}
 #cotizar .form-field {display:grid; gap:6px; margin-bottom:10px; scroll-margin-block:64px}
 #cotizar .form-product-context {margin-bottom:18px; color:var(--ink); font-weight:570}
 #cotizar .form-field label {font-weight:570}
@@ -148,7 +149,7 @@ h1 {font-size:calc(min(var(--max), 100vw - 2 * var(--edge)) * .45 / 11.4); lette
 #cotizar :is(input, textarea)::placeholder {color:var(--gray); opacity:1}
 #cotizar :is(.privacy-notice, .optional-label, .form-optional span) {color:var(--gray)}
 /* El error ocupa su lugar desde el principio: al aparecer no corre el control siguiente. */
-#cotizar .error-message {display:block; visibility:hidden; min-height:1.3em; line-height:1.3}
+#cotizar .error-message {display:block; visibility:hidden; min-height:1.3em; line-height:1.3; margin-inline-end:calc(-1 * var(--clearance))}
 :root {--error:#ae2722}
 #cotizar .error :is(input, textarea, select) {border-color:var(--ink)}
 #cotizar :is(.error .error-message, .form-status.error) {color:var(--error); visibility:visible}
@@ -174,7 +175,7 @@ h1 {font-size:calc(min(var(--max), 100vw - 2 * var(--edge)) * .45 / 11.4); lette
 #cotizar .form-status.success {display:flex; gap:12px; margin-block:16px 0; padding:18px 20px; border-radius:var(--r-field); background:var(--soft); color:var(--ink); font-weight:570}
 #cotizar .form-status.success::before {content:"✓" / ""; flex:none; font-weight:700}
 /* El build comprime el espacio entre el aviso y el enlace. */
-#cotizar .privacy-notice {margin-top:14px; padding-inline-end:var(--clearance)}
+#cotizar .privacy-notice {margin-top:14px}
 #cotizar .privacy-notice a {text-decoration:underline; text-underline-offset:auto; min-height:0; display:inline; margin-left:.3em}
 @media (hover:hover) and (pointer:fine) {
   .button:hover, #submit-btn:hover {transform:translateY(-2px)}
